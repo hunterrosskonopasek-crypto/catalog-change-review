@@ -22,6 +22,6 @@ The program runs locally on Python 3.10 or later. Your team supplies two authori
 
 Partner referrals, white-label work and commissions require a separate signed agency addendum for the named client. The direct checkout grants internal use to the named buyer. [See the agency order terms and request the named-client schedule](./related-product-card-audit.md#agency-orders).
 
-For order or delivery questions, reply to HWC in your existing order thread or [contact HWC](https://form.jotform.com/263065301224041) with your checkout email and the name of the licensed entity. Keep catalog files on your own machine.
+For order or delivery questions, reply to HWC in your existing order thread or [contact HWC](https://form.jotform.com/263065301224041?whatIs=Catalog) with your checkout email and the name of the licensed entity. Keep catalog files on your own machine.
 
 Version 1.0 · November 20, 2026

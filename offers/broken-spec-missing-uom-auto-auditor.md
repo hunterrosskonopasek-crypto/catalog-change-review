@@ -17,4 +17,4 @@ The licensed buyer may run unlimited local audits during the term, modify its lo
 
 For a direct purchase, an authorized buyer enters the legal entity, catalog identifier and signer name at checkout. By paying, the buyer accepts these published terms and confirms its authority to purchase this license. HWC sends a restricted download to the checkout email within one business day after payment clears. For a signed purchase order, HWC confirms the same scope and delivers to the authorized order email after funds clear.
 
-For a signed order or a delivery inquiry, enter “Industrial Auto-Auditor license” and identify the catalog. [Contact HWC](https://form.jotform.com/263065301224041).
+For a signed order or a delivery inquiry, enter “Industrial Auto-Auditor license” and identify the catalog. [Contact HWC](https://form.jotform.com/263065301224041?whatIs=Catalog).

@@ -63,4 +63,4 @@ Flow groups documents by the collection key when reducing them. Here each schema
 
 The local harness checks reduced collection contents in memory. Flow collections retain an append-only history. This exercise uses fictional inputs and performs no capture, external materialization or cloud publication. [Collection keys](https://docs.estuary.dev/concepts/collections/#keys) · [Upstream test harness](https://github.com/estuary/flow/blob/v0.6.16/crates/catalog-tests/README.md)
 
-HWC created these rows for its [interactive price replay](https://hunterworkflowconsulting.com/contract-price-replay).
+HWC created these rows for its [interactive price replay](https://hunterworkflowconsulting.com/contract-price-replay). If you need to convert selling units to inventory units before staging a USD price list, the [SKU and UOM ERP Data Pack](https://hwc-catalog-check-pro.marinegnome.chatgpt.site/data-pack) includes an offline validator that holds a pack when its quantity lacks a source.

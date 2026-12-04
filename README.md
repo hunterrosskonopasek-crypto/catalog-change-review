@@ -35,7 +35,7 @@ Manufacturers can [compare the same part across up to three distributor exports]
 
 [Trace a pack mismatch from supplier to merchant to channel](examples/source-to-channel-feed/README.md). Five fictional SKUs show when to ask the catalog owner or the feed team for evidence, including a channel correction that masks a merchant discrepancy.
 
-[Review a price change when four rows share a SKU](examples/price-import-key/README.md). Compare the exports by price list, part number, selling unit and effective date to find the March carton priced as one clip. The SQLite example shows the effect on a three-carton order.
+[Review a price change when four rows share a SKU](examples/price-import-key/README.md). Compare the exports by price list, part number, selling unit and effective date to find the March carton priced as one clip. The SQLite example shows the effect on a three-carton order. To stage your own USD price list, the [SKU and UOM ERP Data Pack](https://hwc-catalog-check-pro.marinegnome.chatgpt.site/data-pack) includes editable CSVs and an offline validator. A license for one business costs $299 once and is included with an active Catalog Check Pro subscription.
 
 For a changed pack or price, [estimate annual pricing exposure for one supplier family](https://hunterworkflowconsulting.com/margin-leakage-calculator?from=github). The browser calculator shows its assumptions. A flagged row needs the applicable selling unit, net price, effective dates and eligible order volume before it can support an audit finding.
 

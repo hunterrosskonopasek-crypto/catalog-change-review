@@ -45,7 +45,7 @@ WordPress agencies can [open the catalog checker inside WordPress Playground or 
 
 [Teach a 25-minute, two-CSV verification exercise](teaching/two-csv-check/README.md). Learners can use a spreadsheet or paper to trace a pack change, a repeated identifier and a missing value. The facilitator key includes the source records and the Python results.
 
-[Download the v1.1.0 source ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/tags/v1.1.0.zip), unzip it and open the folder that contains `review.py`. Run the example from that folder.
+[Download the v1.2.0 source ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/tags/v1.2.0.zip), unzip it and open the folder that contains `review.py`. Run the example from that folder.
 
 ```sh
 python3 review.py examples/before.csv examples/after.csv

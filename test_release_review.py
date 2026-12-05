@@ -157,6 +157,34 @@ class ReleaseReviewTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "same format"):
             compare(self.before, self.after, review_out=self.directory / "third.json", prior_review=second, **options)
 
+    def test_withdrawn_prices_only_held_by_compatible_missing_keys(self):
+        header = "sku,uom,price\n"
+        approved = "BASE,EA,2\n"
+        proposed = "0017,CS,30\n0018,CS,28\n"
+        self.before.write_text(header + approved, encoding="utf-8")
+        self.after.write_text(header + approved + proposed, encoding="utf-8")
+        options = {"key": ("sku", "uom"), "fields": ("price",)}
+        first = self.directory / "first.json"
+        compare(self.before, self.after, review_out=first, **options)
+
+        for name, remaining, status_0018 in [
+            ("unrelated-duplicate", approved + approved, "closed"),
+            ("partial-key", approved + "0018,,28\n", "identity_unresolved"),
+        ]:
+            with self.subTest(name=name):
+                self.after.write_text(header + remaining, encoding="utf-8")
+                revised = self.directory / (name + ".json")
+                compare(self.before, self.after, prior_review=first, review_out=revised, **options)
+                saved = json.loads(revised.read_text(encoding="utf-8"))
+                items = {tuple(item["identifier"]): item for item in saved["items"]}
+                withdrawn = items["0017", "CS"]
+                self.assertEqual((withdrawn["status"], withdrawn["reason"]), ("closed", "absent_from_both"))
+                self.assertEqual(items["0018", "CS"]["status"], status_0018)
+                if name == "unrelated-duplicate":
+                    self.assertEqual(items["BASE", "EA"]["reason"], "ambiguous_key")
+                else:
+                    self.assertEqual(saved["unidentified_rows"][0]["after_records"], [2])
+
     def test_four_column_price_example_through_cli(self):
         sample = Path(__file__).parent / "examples" / "price-import-key"
         args = [str(sample / "prices.csv"), str(sample / "proposed-prices.csv")]

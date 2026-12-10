@@ -11,3 +11,7 @@ Open **Tools → Catalog CSV Review**. Check the fictional sample or choose a UT
 Run `python wordpress/package.py` to build the installable ZIP. The build reuses the CSV parser, mappings, diagnostic rules and styles from the MIT-licensed offline sample checker and embeds readable code and hash-based Content Security Policy in a local page. WordPress supplies the menu and access check. Browser inputs never go to WordPress.
 
 [Worked two-file WooCommerce import review](../examples/woocommerce-import/README.md)
+
+## How do I check a SKU sold both individually and by the carton?
+
+Find the approved selling unit, pack quantity and price for the same SKU, price list and effective date. In a test order, select three cartons and compare the extended price with the approved carton price. Repeat for one individual item. A carton can have its own price break. The [worked price-list example](../examples/price-import-key/README.md) includes four sample records and shows why matching on SKU alone can give three cartons the price of three individual items.

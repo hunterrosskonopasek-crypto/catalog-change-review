@@ -1,0 +1,6 @@
+ID,Type,SKU,Parent,Selling unit,Attribute 1 name,Attribute 1 value(s),Attribute 2 name,Attribute 2 value(s)
+100,variable,TRAY,,,Color,"Blue, Red",Size,"Small, Large"
+101,variation,000041,id:100,EACH,Color,Blue,Size,Small
+102,variation,000042,TRAY,EACH,Color,Red,Size,Small
+103,variation,000043,id:100,EACH,Color,Blue,Size,Large
+104,variation,000044,TRAY,EACH,Color,Red,Size,Large

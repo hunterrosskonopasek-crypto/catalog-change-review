@@ -1,0 +1,6 @@
+ID,Type,SKU,Parent,Meta: selling_unit,Attribute 1 name,Attribute 1 value(s),Attribute 2 name,Attribute 2 value(s)
+900,variable,TRAY,,,Size,"Small, Large",Color,"Blue, Red"
+904,variation,000044,id:900,EACH,Size,Large,Color,Red
+901,variation,000041,TRAY,EACH,Size,Small,Color,Blue
+903,variation,000043,TRAY,EACH,Size,Large,Color,Blue
+902,variation,000042,id:900,EACH,Size,Small,Color,Red

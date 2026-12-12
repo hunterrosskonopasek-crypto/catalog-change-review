@@ -18,6 +18,21 @@ The command reports three findings. Record 3 changes selling unit, one SKU disap
 
 Keep 000042 as text. The parent product also has a different numeric ID in each snapshot. Resolve each parent inside its own file and compare its SKU. WooCommerce documents how IDs and SKUs are used during an import. [WooCommerce CSV importer and exporter](https://woocommerce.com/document/product-csv-importer-exporter/)
 
+## When two colors trade places
+
+The SKU, type and selling unit can all match while a shopper gets the wrong color. In this separate five-row example, two small trays exchange colors. The large trays stay the same.
+
+[Try the WooCommerce color swap in your browser](https://hunterworkflowconsulting.com/free-25-sku-diagnostic?utm_source=github&utm_medium=example&utm_campaign=variation_choices#compare-sample). Select **Try a WooCommerce color swap**. The mapped Type field has zero differences. The separate option check catches both swaps.
+
+| SKU | Approved | Proposed | Decision |
+| --- | --- | --- | --- |
+| `000041` | Blue, Small | Red, Small | Restore Blue |
+| `000042` | Red, Small | Blue, Small | Restore Red |
+
+To reproduce the comparison, download the [approved export](variation-choices/approved.csv) and the [proposed import](variation-choices/proposed.csv). Load them as the approved source and proposed import. Keep the SKU key and Type field, then compare. Repeat with the [corrected import](variation-choices/corrected.csv) on the right. All four variations should match. The parent IDs, attribute positions and row order differ across exports. The checker resolves each parent within its own file and compares the named choices.
+
+Keep leading zeros when you open the CSVs. For a merchant file, include the complete family within the 25-record limit. Confirm each selection in a test store before release. This example checks assignments across exports. It cannot verify a live order.
+
 ## Have a merchant import scheduled?
 
 If the package change is intentional and you need to document its conversion before staging, the $299 SKU and UOM ERP Data Pack includes an offline validator and example files. Its free sample shows how a case with a known quantity can be staged and why a box with a missing quantity stays on hold. [Inspect the sample and purchase the pack](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=example&utm_campaign=woocommerce_import_qa#example)

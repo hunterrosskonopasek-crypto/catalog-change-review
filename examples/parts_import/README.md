@@ -4,7 +4,15 @@ A receiving clerk looks up part `00073`. The new list shows `73`. They might be 
 
 In the same fictional import, part `00851` now has a minimum of 14 and a maximum of 3. The report shows both what changed and why those values could cause a problem.
 
-## Run the example
+## Try it without installing Python
+
+Open the [browser checker](https://hunterworkflowconsulting.com/parts-import-check) and choose **Run the example**. For offline use, [download the kit](https://hunterworkflowconsulting.com/downloads/parts-import-check.zip), extract it and open `parts-import-check.html`. The three fictional CSVs are included. The browser checks up to 5,000 data rows per file, locally.
+
+**Why three codes and four findings?** The browser counts three distinct codes in the first export comparison. The old and new spellings of `00073` account for two, and `00851` accounts for one. The Python report below lists four findings because it reports the changed limits and the inverted range separately.
+
+To see a correction introduce a new error, change the bin for `K-60` from `C-2` to `D-3` in a copy of `corrected.csv` using a text editor. Compare all three files again. The first three codes are resolved. Filter for **New** to find the one bin that still needs review.
+
+## Run the example in Python
 
 From the repository root with Python 3.8 or later, run the first comparison. All processing happens locally.
 

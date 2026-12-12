@@ -41,6 +41,8 @@ Manufacturers can [compare the same part across up to three distributor exports]
 
 For a changed pack or price, [estimate annual pricing exposure for one supplier family](https://hunterworkflowconsulting.com/margin-leakage-calculator?from=github). The browser calculator shows its assumptions. A flagged row needs the applicable selling unit, net price, effective dates and eligible order volume before it can support an audit finding.
 
+[Check an inventory import for lost leading zeros and reversed reorder limits](examples/parts_import/README.md). Compare two exports against one approved parts list and keep the original findings alongside the recheck.
+
 ## Try the example
 
 WordPress agencies can [open the catalog checker inside WordPress Playground or install the plugin](wordpress/README.md) to review a CSV before import.

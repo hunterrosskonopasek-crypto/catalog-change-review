@@ -1,0 +1,4 @@
+cart_id,line_id,sku,units,pieces_per_unit,line_usd
+TEST7,03,00168,18,1,45.00
+TEST7,01,00017,24,1,96.00
+TEST7,02,00421,2,1,8.00

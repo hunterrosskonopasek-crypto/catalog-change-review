@@ -8,6 +8,8 @@ Catch a case-pack change before a distributor imports its next feed. This tool c
 
 Run the Action between export and import, with the approved file as the baseline. A proposed carton of eight against an approved pack of six stops the workflow for a release decision. The CLI writes a JSON report to standard output. With `--fail-on-change`, a finding exits 1 and invalid input exits 2.
 
+**Did the order keep the right pack sizes?** [Compare a test cart with two order exports](examples/cart-order/README.md). The total stays at 44 pieces and $149 while one item is short 22 pieces. Run the separate Python check locally or [compare a single line in the browser](https://hunterworkflowconsulting.com/?utm_source=github&utm_medium=readme&utm_campaign=cart_order#cart-check).
+
 If a comparison finds **more than 50 key-validation errors**, or its schema identifies **multiple ERP systems**, the CLI and Action print two options to standard error.
 
 - **One upcoming import.** HWC reviews one authorized product family of up to 500 source rows for $750. Delivery takes five business days from the agreed start after payment clears and HWC accepts the files. Sign the production remediation contract within 14 calendar days of delivery to receive the $750 credit. [Request the Direct Catalog Review](https://hunterworkflowconsulting.com/data-audits#catalog)

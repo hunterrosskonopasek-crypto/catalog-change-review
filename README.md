@@ -95,6 +95,18 @@ The example reconciles four approved rows and five proposed rows. Read down each
 
 The brief omits file paths, column names, row numbers and source values. Keep volumes private if your agreement requires it. When there are findings, the optional inquiry link opens a draft without counts or file data. Nothing is uploaded or sent by the command. Open the form only if you want outside help. The [free sample checker](https://hunterworkflowconsulting.com/free-25-sku-diagnostic?utm_source=github&utm_medium=readme&utm_campaign=review_brief) can also prepare a request in the browser.
 
+### Ask about the whole file or one product family
+
+With 1,200 records, you might need a quote for the full export and proposed corrections, or a $750 review of one family of up to 500 source rows. To prepare **both** requests with counts, run this version locally and choose one link in the brief.
+
+```sh
+python3 review.py examples/before.csv examples/after.csv --brief --scope-links
+```
+
+Opening a request shares the approved and proposed record totals and the numbers of incomplete keys, ambiguous groups and changed records with Jotform. Those counts also appear in the URLs. Keep the brief private and omit `--scope-links` if you cannot share volumes. The tool sends nothing on its own. Edit the selected request before submitting it. A clean comparison creates no inquiry links.
+
+For a change in `pack_qty` or `selling_unit`, the optional brief also points to [the free ERP pack example](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=readme&utm_campaign=export_scope#example). Check the staging and exception files before deciding whether the $299 self-service download fits your import.
+
 ## Use your exports
 
 ```sh

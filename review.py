@@ -124,7 +124,34 @@ def compare(before, after, key="sku", fields=("selling_unit", "pack_qty"), *,
     return report
 
 
-def review_brief(report):
+def scope_links(report):
+    """Prepare editable inquiries locally. Use aggregate counts only when requested."""
+    from urllib.parse import quote, urlencode
+
+    before, after = report["before_records"], report["after_records"]
+    large = max(before, after) > 500
+    counts = report["counts"]
+    context = "GitHub Catalog Change Review."
+    context += (f" Approved export: {before} records. Proposed export: {after} records."
+                f" Missing key records: {counts.get('missing_key', 0)}."
+                f" Ambiguous key groups: {counts.get('ambiguous_key', 0)}."
+                f" Changed records: {counts.get('changed', 0)}.")
+    pilot = ("I would like to start a $750 industrial catalog diagnostic for one product family. "
+             "Please send a written scope and proposed timing for up to 500 source rows.")
+    if large:
+        pilot += " Please help me select one group of up to 500 rows from the larger file."
+    full = ("Please scope a pre-import catalog repair. I need a quote for the full export and "
+            "proposed corrections for my team to test. Please confirm the secure file route, "
+            "price and timing before I send data.")
+
+    def link(text):
+        return "https://form.jotform.com/263065301224041?" + urlencode(
+            {"whatIs": "Catalog", "q4_textarea2": text + "\n" + context}, quote_via=quote)
+
+    return link(pilot), link(full)
+
+
+def review_brief(report, *, include_scope=False):
     """Count affected records on each side without copying any input strings."""
     from urllib.parse import quote
 
@@ -179,7 +206,23 @@ def review_brief(report):
                      "and that the chosen columns cover the intended decision.")
     lines.extend(["- [ ] Record the reviewer, decision and date before release. A comparison cannot approve an import.",
                   "", "Keep the detailed report in the approved workspace. Share counts only with permission."])
-    if findings:
+    if findings and include_scope:
+        pilot, full = scope_links(report)
+        group = "one selected group from the larger file" if max(a, b) > 500 else "one product family"
+        lines.extend(["", "## Optional help", "",
+                      "Opening either link shares the counts above with Jotform. "
+                      "Edit the request before submitting. Keep files private.", "",
+                      f"- [Ask for a quote for the full export and proposed corrections]({full}).",
+                      f"- [Ask about the $750 review]({pilot}) for {group}, up to 500 source rows.",
+                      "", "Add your product family, import destination and target date. "
+                      "Confirm scope, capacity and timing before ordering."])
+        if any({"pack_qty", "selling_unit"}.intersection(f["changed_columns"]) for f in findings):
+            lines.extend(["", "For a self-service unit conversion, "
+                          "[inspect the $299 ERP pack sample and both output files]"
+                          "(https://hunterworkflowconsulting.com/sku-uom-erp-data-pack"
+                          "?utm_source=github&utm_medium=brief&utm_campaign=export_scope#example). "
+                          "The sample is free. The offline pack does not include a staff review."])
+    elif findings:
         full = max(a, b) > 500
         request = ("Please scope a pre-import catalog repair. I need a quote for the full file and proposed "
                    "corrections for my team to test." if full else
@@ -209,13 +252,18 @@ def main(argv=None):
     parser.add_argument("--prior-review", type=Path, help="Carry matching decisions from an earlier --review-out file.")
     parser.add_argument("--brief", action="store_true",
                         help="Print a Markdown decision summary with counts in place of detailed JSON.")
+    parser.add_argument("--scope-links", action="store_true",
+                        help="With --brief, include editable inquiry links containing aggregate counts.")
     args = parser.parse_args(argv)
+    if args.scope_links and not args.brief:
+        parser.error("--scope-links requires --brief")
     erp_systems = set()
     try:
         report = compare(args.before, args.after, args.key or "sku", args.field or ("selling_unit", "pack_qty"),
                          after_fields=args.after_field, review_out=args.review_out, prior_review=args.prior_review,
                          erp_systems=erp_systems)
-        output = review_brief(report) if args.brief else json.dumps(report, indent=2)
+        output = (review_brief(report, include_scope=args.scope_links)
+                  if args.brief else json.dumps(report, indent=2))
     except (OSError, UnicodeError, ValueError, csv.Error) as exc:
         message = str(exc) if isinstance(exc, ValueError) and not isinstance(exc, UnicodeError) else "Could not read a valid UTF-8 CSV snapshot."
         print(message, file=sys.stderr)

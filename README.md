@@ -178,6 +178,8 @@ Run the test suite with `python3 -m unittest -v`.
 
 ## When a change needs a human decision
 
+[Check mixed case packs by lot](examples/lot-pack/README.md). A dealer sees eight pieces per case while the warehouse can pick six or eight. The sample shows which 14 cases could ship short and how to verify separate offers against the same stock.
+
 If several people approve a feed, [try the two-lot packaging case](https://hunterworkflowconsulting.com/catalog-release-rehearsal) before choosing the [65-minute team rehearsal](https://hunterkonopasek.gumroad.com/l/catalog-release-rehearsal?utm_source=github&utm_medium=readme&utm_campaign=catalog_change_review&utm_content=team_rehearsal). The $1,000 kit includes 18 cases and scorecards for one internal team of up to 12.
 
 The MIT license applies to this repository's original code. The USDA tables used in the public-data example are attributed alongside the extracts.

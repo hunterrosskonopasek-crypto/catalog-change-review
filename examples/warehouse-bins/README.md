@@ -58,6 +58,10 @@ Without `review-mode`, the existing catalog check runs as usual. Leave catalog c
 - Keep leading zeros and case in both codes. Use single-line codes without quotation marks or surrounding spaces. Use nonnegative decimal quantities with 1–18 whole digits and up to six fractional digits. A missing zero-quantity bin still counts as a difference.
 - Each file can hold up to 5,000 records, 128 columns, 500,000 cells including headers and 3 MiB. Avoid blank records. Keep individual fields within Python's CSV field limit.
 
+**More than 5,000 records?** [Request a written scope for a larger file](https://form.jotform.com/263065301224041?whatIs=Catalog&q4_textarea2=Please%20scope%20a%20warehouse%20bin%20and%20on-hand%20inventory%20comparison%20for%20a%20file%20over%205%2C000%20records.%0ASource%3A%20GitHub%20warehouse%20example%2C%20over%205%2C000%20records.%0AApproximate%20rows%20per%20file%3A%0ATarget%20test%20date%3A). Include only a rough row count and target test date in the description. Keep files, part codes and quantities private. We’ll confirm whether the review is feasible before quoting.
+
+Keep the full snapshots together. Splitting by row number can separate two bins for the same part and hide a move between them. If the checker stops, keep the import on hold until the full comparison is complete.
+
 ## Read the result
 
 | Exit | Meaning | Next action |

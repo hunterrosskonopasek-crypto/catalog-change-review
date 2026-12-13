@@ -2,11 +2,13 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from urllib.parse import parse_qs, urlsplit
 
 from warehouse_bins import InputError, LIMIT, review
 
@@ -30,6 +32,27 @@ class WarehouseChecks(unittest.TestCase):
     def run_cli(self, *names):
         return subprocess.run([sys.executable, "-B", str(ROOT / "warehouse_bins.py"),
                                *map(str, names)], capture_output=True, text=True, check=False)
+
+    def test_record_limit_and_larger_file_request(self):
+        rows = "".join(f"SKU{i},A,1\n" for i in range(5000))
+        at_limit = self.write("approved.csv", rows)
+        same = self.write("staged.csv", rows)
+        self.assertEqual(self.run_cli(at_limit, same).returncode, 0)
+        larger = self.write("larger.csv", rows + "PRIVATE-CODE,B,5\n")
+        stopped = self.run_cli(at_limit, larger)
+        self.assertEqual(stopped.returncode, 2)
+        self.assertNotIn("PRIVATE-CODE", stopped.stderr + stopped.stdout)
+        guide = (SAMPLES / "README.md").read_text(encoding="utf-8")
+        limits = guide.split("## Prepare the exports")[1].split("## Read the result")[0]
+        link, = re.findall(r"\]\((https://[^)]*)\)", limits)
+        parsed = urlsplit(link)
+        self.assertEqual((parsed.scheme, parsed.netloc, parsed.path, parsed.fragment),
+                         ("https", "form.jotform.com", "/263065301224041", ""))
+        self.assertEqual(parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True),
+                         {"whatIs": ["Catalog"], "q4_textarea2": [
+                             "Please scope a warehouse bin and on-hand inventory comparison for a file over 5,000 records.\n"
+                             "Source: GitHub warehouse example, over 5,000 records.\n"
+                             "Approximate rows per file:\nTarget test date:"]})
 
     def test_example_blocks_the_first_import_and_checks_the_reordered_correction(self):
         bad = self.run_cli(*INPUTS[:2])

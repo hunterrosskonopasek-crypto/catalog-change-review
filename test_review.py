@@ -87,6 +87,57 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(compare(self.left, self.right),
                          compare(self.left, self.right, after_fields=["selling_unit", "pack_qty"]))
 
+    def brief(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            status = main(["--brief", "--fail-on-change", *args, str(self.left), str(self.right)])
+        return status, out.getvalue(), err.getvalue()
+
+    def test_private_brief_reconciles_each_side_of_duplicate_and_blank_keys(self):
+        self.files("SECRET,ea,1\nP,ea,2\nL,ea,3\nD,ea,4\n,ea,5",
+                   "SECRET,ea,1\nP,ea,9\nN,ea,8\nD,ea,4\nD,ea,7\nD,ea,7\n,ea,7")
+        status, brief, err = self.brief()
+        self.assertEqual((status, err), (1, ""))
+        for line in ("Missing or ambiguous key | 2 | 4", "Changed on a matched key | 1 | 1",
+                     "In one export only | 1 | 1", "Unchanged in the selected fields | 1 | 1",
+                     "**Total** | **5** | **7**", "both exports: 2", "Ambiguous key groups: 1"):
+            self.assertIn(line, brief)
+        for secret in ("SECRET", "before.csv", "after.csv", "selling_unit", "pack_qty", str(self.left.parent)):
+            self.assertNotIn(secret, brief)
+        self.assertEqual(self.run_gate()[1], compare(self.left, self.right))
+
+    def test_brief_routes_by_bigger_export_and_never_prefills_counts(self):
+        from urllib.parse import parse_qs, urlsplit
+        import re
+        urls = {}
+        for n in (500, 501, 1200):
+            for flip in (True, False):
+                a, b = ("", ",case,6\n" * n)
+                self.files(*((b, a) if flip else (a, b)))
+                status, brief, err = self.brief()
+                self.assertEqual((status, err), (1, ""))
+                url, = re.findall(r"\((https://[^)]+)\)", brief)
+                self.assertNotIn("+", url)
+                params = parse_qs(urlsplit(url).query)
+                self.assertEqual(params["whatIs"], ["Catalog"])
+                self.assertEqual("$750" in params["q4_textarea2"][0], n == 500)
+                self.assertEqual("catalog repair" in params["q4_textarea2"][0], n > 500)
+                self.assertEqual("$750" in self.run_gate()[2], n == 500)
+                self.assertEqual(urls.setdefault(n > 500, url), url)
+
+    def test_brief_empty_clean_custom_mapping_invalid_and_no_leaks(self):
+        self.files("", "")
+        self.assertEqual(self.brief()[0], 0)
+        self.assertNotIn("https://", self.brief()[1])
+        for path in (self.left, self.right):
+            path.write_text("hidden_header,private_value\nX,q\n", encoding="utf-8")
+        status, brief, err = self.brief("--key", "hidden_header", "--field", "private_value")
+        self.assertEqual((status, err), (0, ""))
+        self.assertNotIn("private_value", brief)
+        self.assertNotIn("hidden_header", brief)
+        self.assertNotIn("https://", brief)
+        self.assertEqual(self.brief()[:2], (2, ""))
+
     def test_bad_headers_and_field_specs(self):
         self.files("K,case,6", "K,case,6")
         for fields in (["sku"], ["selling_unit","selling_unit"], ["unavailable"]):

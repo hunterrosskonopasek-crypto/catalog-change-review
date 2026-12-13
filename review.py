@@ -124,6 +124,78 @@ def compare(before, after, key="sku", fields=("selling_unit", "pack_qty"), *,
     return report
 
 
+def review_brief(report):
+    """Count affected records on each side without copying any input strings."""
+    from urllib.parse import quote
+
+    findings = report["findings"]
+    counts = report["counts"]
+    # The comparison emits each physical data record in at most one finding.
+    # A duplicate group can block many rows. A missing key is one finding per row.
+    def affected(side, reasons):
+        return sum(len(f[side + "_records"]) for f in findings if f["reason"] in reasons)
+
+    blocked = ("missing_key", "ambiguous_key")
+    old = affected("before", blocked)
+    new = affected("after", blocked)
+    a = report["before_records"]
+    b = report["after_records"]
+    changed = counts.get("changed", 0)
+    added = counts.get("added", 0)
+    removed = counts.get("removed", 0)
+    same = a - old - removed - changed
+    if same < 0 or same != b - new - added - changed:
+        raise ValueError("The record counts do not reconcile. Check both snapshots.")
+    blanks = counts.get("missing_key", 0)
+    groups = counts.get("ambiguous_key", 0)
+    lines = [
+        "# Catalog import review",
+        "",
+        "| Records | Approved | Proposed |",
+        "| --- | ---: | ---: |",
+        f"| Missing or ambiguous key | {old} | {new} |",
+        f"| Changed on a matched key | {changed} | {changed} |",
+        f"| In one export only | {removed} | {added} |",
+        f"| Unchanged in the selected fields | {same} | {same} |",
+        f"| **Total** | **{a}** | **{b}** |",
+        "",
+        "Read each column separately. The same item can appear in both.",
+        f"Rows with incomplete keys across both exports: {blanks}. Ambiguous key groups: {groups}.",
+        "",
+        "## Decisions before import",
+        "",
+    ]
+    if blanks:
+        lines.append("- [ ] Restore missing identifiers from an approved source before comparing again.")
+    if groups:
+        lines.append("- [ ] Check whether a repeated key needs a selling unit "
+                     "or another field to distinguish legitimate variants. Compare again before dropping rows.")
+    if changed:
+        lines.append("- [ ] Ask the product owner to confirm the changed fields against the approved source edition.")
+    if added or removed:
+        lines.append("- [ ] Confirm additions and removals. A changed identifier can appear as one of each.")
+    if not findings:
+        lines.append("The selected fields agree on the supplied keys. Confirm the exports are complete "
+                     "and that the chosen columns cover the intended decision.")
+    lines.extend(["- [ ] Record the reviewer, decision and date before release. A comparison cannot approve an import.",
+                  "", "Keep the detailed report in the approved workspace. Share counts only with permission."])
+    if findings:
+        full = max(a, b) > 500
+        request = ("Please scope a pre-import catalog repair. I need a quote for the full file and proposed "
+                   "corrections for my team to test." if full else
+                   "I would like to start a $750 industrial catalog diagnostic for one product family. "
+                   "Please confirm the scope of up to 500 source rows and proposed timing.")
+        request += ("\nI used the GitHub catalog review brief.\nProduct family and approximate source rows:"
+                    "\nImport destination and deadline:\nField to check:")
+        url = "https://form.jotform.com/263065301224041?whatIs=Catalog&q4_textarea2=" + quote(request, safe="")
+        label = ("Request a separate full-file quote" if full else
+                 "Ask about a $750 review for one family of up to 500 source rows")
+        lines.extend(["", "## Optional help", "",
+                      f"[{label}]({url}). The editable form opens without any file data or counts. "
+                      "Confirm scope, capacity and timing before ordering."])
+    return "\n".join(lines)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path)
@@ -135,17 +207,22 @@ def main(argv=None):
     parser.add_argument("--fail-on-change", action="store_true", help="Exit with status 1 for any finding.")
     parser.add_argument("--review-out", type=Path, help="Write a new private, editable release review JSON file.")
     parser.add_argument("--prior-review", type=Path, help="Carry matching decisions from an earlier --review-out file.")
+    parser.add_argument("--brief", action="store_true",
+                        help="Print a Markdown decision summary with counts in place of detailed JSON.")
     args = parser.parse_args(argv)
     erp_systems = set()
     try:
         report = compare(args.before, args.after, args.key or "sku", args.field or ("selling_unit", "pack_qty"),
                          after_fields=args.after_field, review_out=args.review_out, prior_review=args.prior_review,
                          erp_systems=erp_systems)
+        output = review_brief(report) if args.brief else json.dumps(report, indent=2)
     except (OSError, UnicodeError, ValueError, csv.Error) as exc:
         message = str(exc) if isinstance(exc, ValueError) and not isinstance(exc, UnicodeError) else "Could not read a valid UTF-8 CSV snapshot."
         print(message, file=sys.stderr)
         return 2
-    print(json.dumps(report, indent=2))
+    print(output)
+    if args.brief:
+        return int(args.fail_on_change and bool(report["findings"]))
     if any("rating_condition" in finding["changed_columns"] for finding in report["findings"]):
         print("rating_condition changed. Check each range against the condition in its source. "
               "Free worked example: https://github.com/hunterrosskonopasek-crypto/"
@@ -159,9 +236,14 @@ def main(argv=None):
         if len(erp_systems) > 1:
             triggers.append("multiple ERP systems identified")
         print("Pre-import review: " + " and ".join(triggers) + ".", file=sys.stderr)
-        print("For source-backed decisions before this import: $750 Direct Catalog Review, "
-              "up to 500 rows in five business days from the agreed start. "
-              "https://hunterworkflowconsulting.com/data-audits#catalog", file=sys.stderr)
+        if max(report["before_records"], report["after_records"]) > 500:
+            print("For a complete export, request a separate pre-import repair quote. "
+                  "Use --brief locally for a summary without source values. "
+                  "https://hunterworkflowconsulting.com/order#services", file=sys.stderr)
+        else:
+            print("For one family: $750 Direct Catalog Review, up to 500 source rows "
+                  "in five business days from the agreed start. "
+                  "https://hunterworkflowconsulting.com/data-audits#catalog", file=sys.stderr)
         print("For recurring release checks: Catalog Check Pro, $149/month. "
               "https://hwc-catalog-check-pro.marinegnome.chatgpt.site/", file=sys.stderr)
     return int(args.fail_on_change and bool(report["findings"]))

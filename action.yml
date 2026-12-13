@@ -11,6 +11,13 @@ inputs:
   after:
     description: Proposed complete UTF-8 CSV in the same SKU namespace
     required: true
+  review-mode:
+    description: Use catalog for ordinary feeds or warehouse-bins for one warehouse by part, bin and on-hand quantity
+    required: false
+    default: catalog
+  corrected:
+    description: Optional corrected CSV for warehouse-bins, checked against the original before file
+    required: false
   key-columns:
     description: Columns identifying one record, one name per line. Defaults to sku.
     required: false
@@ -28,10 +35,33 @@ runs:
       env:
         BEFORE_FILE: ${{ inputs.before }}
         AFTER_FILE: ${{ inputs.after }}
+        REVIEW_MODE: ${{ inputs.review-mode }}
+        CORRECTED_FILE: ${{ inputs.corrected }}
         KEY_COLUMNS: ${{ inputs.key-columns }}
         COMPARE_COLUMNS: ${{ inputs.compare-columns }}
         PROPOSED_COMPARE_COLUMNS: ${{ inputs.proposed-compare-columns }}
       run: |
+        case "$REVIEW_MODE" in
+          warehouse-bins)
+            if [[ -n "$KEY_COLUMNS$COMPARE_COLUMNS$PROPOSED_COMPARE_COLUMNS" ]]; then
+              echo "warehouse-bins uses fixed part, bin and on-hand columns. Remove catalog column options." >&2
+              exit 2
+            fi
+            exports=("$BEFORE_FILE" "$AFTER_FILE")
+            if [[ -n "$CORRECTED_FILE" ]]; then exports+=("$CORRECTED_FILE"); fi
+            exec python3 "$GITHUB_ACTION_PATH/warehouse_bins.py" --summary-only -- "${exports[@]}"
+            ;;
+          catalog)
+            if [[ -n "$CORRECTED_FILE" ]]; then
+              echo "Use corrected only with warehouse-bins." >&2
+              exit 2
+            fi
+            ;;
+          *)
+            echo "Choose catalog or warehouse-bins." >&2
+            exit 2
+            ;;
+        esac
         options=(--fail-on-change)
         while IFS= read -r column; do
           column=${column%$'\r'}

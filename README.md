@@ -2,6 +2,8 @@
 
 **Pre-Import CI/CD Gate for B2B PIM & ERP Feeds**
 
+**Right quantity, wrong bin?** [Run the warehouse check](examples/warehouse-bins/README.md) against a test import and its correction. The sample catches an 11-unit move that leaves the total unchanged. [Try the browser version](https://hunterworkflowconsulting.com/warehouse-bin-check) with no installation.
+
 Catch a case-pack change before a distributor imports its next feed. This tool compares two complete UTF-8 CSV snapshots from the same seller and flags new or removed SKUs, changed pack or selling-unit fields, blank keys, and keys that appear more than once. It runs with Python 3.8 or later using the standard library. Your files stay on the machine where you run it.
 
 Run the Action between export and import, with the approved file as the baseline. A proposed carton of eight against an approved pack of six stops the workflow for a release decision. The CLI writes a JSON report to standard output. With `--fail-on-change`, a finding exits 1 and invalid input exits 2.
@@ -50,7 +52,7 @@ WordPress agencies can [open the catalog checker inside WordPress Playground or 
 
 [Teach a 25-minute, two-CSV verification exercise](teaching/two-csv-check/README.md). Learners can use a spreadsheet or paper to trace a pack change, a repeated identifier and a missing value. The facilitator key includes the source records and the Python results.
 
-[Download the v1.2.2 source ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/tags/v1.2.2.zip), unzip it and open the folder that contains `review.py`. Run the example from that folder.
+[Download the source ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/heads/main.zip), unzip it and open the folder that contains `review.py`. Run the example from that folder.
 
 ```sh
 python3 review.py examples/before.csv examples/after.csv
@@ -115,7 +117,7 @@ On a Linux runner with Python 3 and your repository already checked out, add thi
 
 ```yaml
 - name: Check catalog changes
-  uses: hunterrosskonopasek-crypto/catalog-change-review@v1.2.2
+  uses: hunterrosskonopasek-crypto/catalog-change-review@v1.3.0
   with:
     before: catalog/approved.csv
     after: catalog/proposed.csv

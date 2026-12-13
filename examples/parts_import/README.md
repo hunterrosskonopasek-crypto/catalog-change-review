@@ -30,6 +30,8 @@ The result keeps the first four findings and returns an empty `corrected` list. 
 
 ## Use a copy of your own export
 
+For a part stored in several bins, [check quantities by part and bin](../warehouse-bins/README.md). That check also accepts fractional stock and flags moves that leave the total unchanged.
+
 Use separate, complete UTF-8 CSV files for one stocking location. Match the cutoff and stock unit. Each part must have a single bin and a single pair of whole, nonnegative limits. Multi-bin and fractional stock need different rules.
 
 | Header | What to check |

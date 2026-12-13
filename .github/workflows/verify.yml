@@ -15,6 +15,13 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Compare example exports and exercise input errors
         run: python3 -m unittest -v
+      - name: Recheck a corrected catalog and publish count totals
+        uses: ./
+        with:
+          review-mode: catalog-brief
+          before: examples/catalog-recheck/approved.csv
+          after: examples/catalog-recheck/proposal.csv
+          corrected: examples/catalog-recheck/checked.csv
       - name: Run the packaged action on an unchanged catalog
         uses: ./
         with:

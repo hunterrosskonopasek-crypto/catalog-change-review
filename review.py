@@ -68,10 +68,7 @@ def read_snapshot(path, key, fields, *, incomplete=None, erp_systems=None):
     return groups, blanks
 
 
-def compare(before, after, key="sku", fields=("selling_unit", "pack_qty"), *,
-            after_fields=None, review_out=None, prior_review=None, erp_systems=None):
-    if prior_review is not None and review_out is None:
-        raise ValueError("--prior-review requires a new --review-out file.")
+def snapshot_columns(key, fields, after_fields):
     keys = (key,) if isinstance(key, str) else tuple(key)
     if not keys or not fields or len(set((*keys, *fields))) != len(keys) + len(fields):
         raise ValueError("Choose distinct key columns and separate fields to compare.")
@@ -82,10 +79,11 @@ def compare(before, after, key="sku", fields=("selling_unit", "pack_qty"), *,
     if len(set((*keys, *after_fields))) != len(keys) + len(after_fields):
         raise ValueError("Choose distinct proposed fields separate from the key columns.")
     key = keys[0] if len(keys) == 1 else keys
-    left_incomplete = [] if review_out is not None else None
-    right_incomplete = [] if review_out is not None else None
-    left, left_blanks = read_snapshot(before, key, fields, incomplete=left_incomplete, erp_systems=erp_systems)
-    right, right_blanks = read_snapshot(after, key, after_fields, incomplete=right_incomplete, erp_systems=erp_systems)
+    return key, fields, after_fields
+
+
+def compare_groups(left, left_blanks, right, right_blanks, fields, after_fields, *, flagged=None):
+    """Compare parsed snapshots. Optionally retain flagged keys in process for a recheck."""
     findings = []
 
     def add(kind, old_rows, new_rows, changed=()):
@@ -96,6 +94,7 @@ def compare(before, after, key="sku", fields=("selling_unit", "pack_qty"), *,
     for number in right_blanks:
         add("missing_key", [], [number])
     for identifier in dict.fromkeys((*left, *right)):
+        n = len(findings)
         old = left.get(identifier, [])
         new = right.get(identifier, [])
         old_nums = [r.number for r in old]
@@ -109,6 +108,8 @@ def compare(before, after, key="sku", fields=("selling_unit", "pack_qty"), *,
         elif old[0].fields != new[0].fields:
             changed = [field for i, field in enumerate(fields) if old[0].fields[i] != new[0].fields[i]]
             add("changed", old_nums, new_nums, changed)
+        if flagged is not None and len(findings) > n:
+            flagged.add(identifier)
     report = {
         "before_records": sum(map(len, left.values())) + len(left_blanks),
         "after_records": sum(map(len, right.values())) + len(right_blanks),
@@ -117,6 +118,19 @@ def compare(before, after, key="sku", fields=("selling_unit", "pack_qty"), *,
     }
     if after_fields != fields:
         report["field_mapping"] = dict(zip(fields, after_fields))
+    return report
+
+
+def compare(before, after, key="sku", fields=("selling_unit", "pack_qty"), *,
+            after_fields=None, review_out=None, prior_review=None, erp_systems=None):
+    if prior_review is not None and review_out is None:
+        raise ValueError("--prior-review requires a new --review-out file.")
+    key, fields, after_fields = snapshot_columns(key, fields, after_fields)
+    left_incomplete = [] if review_out is not None else None
+    right_incomplete = [] if review_out is not None else None
+    left, left_blanks = read_snapshot(before, key, fields, incomplete=left_incomplete, erp_systems=erp_systems)
+    right, right_blanks = read_snapshot(after, key, after_fields, incomplete=right_incomplete, erp_systems=erp_systems)
+    report = compare_groups(left, left_blanks, right, right_blanks, fields, after_fields)
     if review_out is not None:
         from release_review import write_review
         write_review(review_out, prior_review, key, fields, left, right, left_blanks, report,
@@ -151,7 +165,21 @@ def scope_links(report):
     return link(pilot), link(full)
 
 
-def review_brief(report, *, include_scope=False):
+PACK_SAMPLE = ("For a self-service unit conversion, "
+               "[inspect the $299 ERP pack sample and both output files]"
+               "(https://hunterworkflowconsulting.com/sku-uom-erp-data-pack"
+               "?utm_source=github&utm_medium=brief&utm_campaign=export_scope#example). "
+               "The sample is free. The offline pack does not include a staff review.")
+
+
+def unit_change(report):
+    unit_fields = {"pack_qty", "selling_unit"}
+    if report.get("field_mapping", {}).get("Selling unit") == "Meta: selling_unit":
+        unit_fields.add("Selling unit")
+    return any(unit_fields.intersection(f["changed_columns"]) for f in report["findings"])
+
+
+def review_brief(report, *, include_scope=False, include_help=True):
     """Count affected records on each side without copying any input strings."""
     from urllib.parse import quote
 
@@ -206,6 +234,8 @@ def review_brief(report, *, include_scope=False):
                      "and that the chosen columns cover the intended decision.")
     lines.extend(["- [ ] Record the reviewer, decision and date before release. A comparison cannot approve an import.",
                   "", "Keep the detailed report in the approved workspace. Share counts only with permission."])
+    if not include_help:
+        return "\n".join(lines)
     if findings and include_scope:
         pilot, full = scope_links(report)
         group = "one selected group from the larger file" if max(a, b) > 500 else "one product family"
@@ -216,15 +246,8 @@ def review_brief(report, *, include_scope=False):
                       f"- [Ask about the $750 review]({pilot}) for {group}, up to 500 source rows.",
                       "", "Add your product family, import destination and target date. "
                       "Confirm scope, capacity and timing before ordering."])
-        unit_fields = {"pack_qty", "selling_unit"}
-        if report.get("field_mapping", {}).get("Selling unit") == "Meta: selling_unit":
-            unit_fields.add("Selling unit")
-        if any(unit_fields.intersection(f["changed_columns"]) for f in findings):
-            lines.extend(["", "For a self-service unit conversion, "
-                          "[inspect the $299 ERP pack sample and both output files]"
-                          "(https://hunterworkflowconsulting.com/sku-uom-erp-data-pack"
-                          "?utm_source=github&utm_medium=brief&utm_campaign=export_scope#example). "
-                          "The sample is free. The offline pack does not include a staff review."])
+        if unit_change(report):
+            lines.extend(["", PACK_SAMPLE])
     elif findings:
         full = max(a, b) > 500
         request = ("Please scope a pre-import catalog repair. I need a quote for the full file and proposed "

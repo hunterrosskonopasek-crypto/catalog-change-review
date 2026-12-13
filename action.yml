@@ -12,11 +12,11 @@ inputs:
     description: Proposed complete UTF-8 CSV in the same SKU namespace
     required: true
   review-mode:
-    description: Use catalog for ordinary feeds, warehouse-bins for stock or cart-order for one test cart and its order
+    description: Use catalog for JSON, catalog-brief for a job summary, warehouse-bins for stock or cart-order for one test cart and its order
     required: false
     default: catalog
   corrected:
-    description: Optional corrected CSV for warehouse-bins or cart-order, checked against the original before file
+    description: Optional corrected CSV for catalog-brief, warehouse-bins or cart-order, checked against the original before file
     required: false
   key-columns:
     description: Columns identifying one record, one name per line. Defaults to sku.
@@ -60,18 +60,19 @@ runs:
             if [[ -n "$CORRECTED_FILE" ]]; then exports+=("$CORRECTED_FILE"); fi
             exec python3 "$GITHUB_ACTION_PATH/warehouse_bins.py" --summary-only -- "${exports[@]}"
             ;;
+          catalog-brief) ;;
           catalog)
             if [[ -n "$CORRECTED_FILE" ]]; then
-              echo "Use corrected only with warehouse-bins or cart-order." >&2
+              echo "Use corrected only with catalog-brief, warehouse-bins or cart-order." >&2
               exit 2
             fi
             ;;
           *)
-            echo "Choose catalog, warehouse-bins or cart-order." >&2
+            echo "Choose catalog, catalog-brief, warehouse-bins or cart-order." >&2
             exit 2
             ;;
         esac
-        options=(--fail-on-change)
+        options=()
         while IFS= read -r column; do
           column=${column%$'\r'}
           if [[ -n "$column" ]]; then options+=("--key=$column"); fi
@@ -84,4 +85,9 @@ runs:
           column=${column%$'\r'}
           if [[ -n "$column" ]]; then options+=("--after-field=$column"); fi
         done <<< "$PROPOSED_COMPARE_COLUMNS"
-        python3 "$GITHUB_ACTION_PATH/review.py" "${options[@]}" -- "$BEFORE_FILE" "$AFTER_FILE"
+        if [[ "$REVIEW_MODE" == "catalog-brief" ]]; then
+          exports=("$BEFORE_FILE" "$AFTER_FILE")
+          if [[ -n "$CORRECTED_FILE" ]]; then exports+=("$CORRECTED_FILE"); fi
+          exec python3 "$GITHUB_ACTION_PATH/catalog_brief.py" --action "${options[@]}" -- "${exports[@]}"
+        fi
+        python3 "$GITHUB_ACTION_PATH/review.py" --fail-on-change "${options[@]}" -- "$BEFORE_FILE" "$AFTER_FILE"

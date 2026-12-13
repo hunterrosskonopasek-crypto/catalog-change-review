@@ -2,15 +2,31 @@
 
 **Pre-Import CI/CD Gate for B2B PIM & ERP Feeds**
 
+Catch a case-pack change before a distributor imports its next feed. This tool compares two complete UTF-8 CSV snapshots from the same seller and flags new or removed SKUs, changed pack or selling-unit fields, blank keys, and keys that appear more than once. It runs with Python 3.8 or later using the standard library. Your files stay on the machine where you run it.
+
+Run the Action between export and import, with the approved file as the baseline. A proposed carton of eight against an approved pack of six stops the workflow for a release decision. The CLI writes a JSON report to standard output. With `--fail-on-change`, a finding exits 1 and invalid input exits 2.
+
+**One error before the fix. One error after it.** A supplier fixes the case of six for `0017` but accidentally turns `17` into a six-pack. An order for ten would now ship fifty extra pieces. [See the three rows and run the correction check](examples/catalog-recheck/README.md) or [add the recheck to GitHub Actions](examples/catalog-recheck/README.md#automate-a-recheck).
+
+[Check up to 25 SKUs in your browser](https://hunterworkflowconsulting.com/free-25-sku-diagnostic?utm_source=github&utm_medium=readme&utm_campaign=catalog_change_review) · [Try the free ERP pack example](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=readme&utm_campaign=catalog_change_review#example) · [Request help with an export](#ask-about-the-whole-file-or-one-product-family)
+
+## Try the example
+
+[Download the source ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/heads/main.zip), unzip it and open the folder that contains `review.py`. Run the example from that folder.
+
+```sh
+python3 review.py examples/before.csv examples/after.csv
+```
+
+The example reports four review items. Before record 1 changes from six units per case to eight. After records 3 and 4 share a key, so that item needs a decision about its selling unit. One item was removed and one added. The tool outputs only record numbers, reason codes, and changed column names. The person reviewing the source decides which changes to approve.
+
+## Choose a check for your export
+
 **Checking AI-written product descriptions?** [Compare a draft to approved pack counts](https://hunterworkflowconsulting.com/product-description-pack-check?utm_source=github&utm_medium=readme&utm_campaign=pack-review) or [run the local command](listing-copy/README.md) before an import. A description can get a bowl’s diameter right and still promise four bowls where the buyer receives one. [Check the correction against the original](listing-copy/README.md#check-a-correction-against-the-original) to catch a missing product or an altered reference count.
 
 **Need approval without sharing a supplier file?** [Create a decision brief](#share-a-decision-brief) with separate counts for each export. In the sample, one ambiguous key affects one approved row and two proposed rows. The three rows describe a single decision.
 
 **Right quantity, wrong bin?** [Run the warehouse check](examples/warehouse-bins/README.md) against a test import and its correction. The sample catches an 11-unit move that leaves the total unchanged. [Try the browser version](https://hunterworkflowconsulting.com/warehouse-bin-check) with no installation.
-
-Catch a case-pack change before a distributor imports its next feed. This tool compares two complete UTF-8 CSV snapshots from the same seller and flags new or removed SKUs, changed pack or selling-unit fields, blank keys, and keys that appear more than once. It runs with Python 3.8 or later using the standard library. Your files stay on the machine where you run it.
-
-Run the Action between export and import, with the approved file as the baseline. A proposed carton of eight against an approved pack of six stops the workflow for a release decision. The CLI writes a JSON report to standard output. With `--fail-on-change`, a finding exits 1 and invalid input exits 2.
 
 **Will the right items ship?** [Compare a cart with its ERP order in your browser](https://hunterworkflowconsulting.com/cart-order-comparison?utm_source=github&utm_medium=readme&utm_campaign=cart_order). Two swapped packs leave the total at 44 pieces and $149 while one line is short 22 pieces. Try the correction or check up to 25 lines of your own without uploading your files.
 
@@ -55,19 +71,9 @@ For a changed pack or price, [estimate annual pricing exposure for one supplier 
 [Check an inventory import for lost leading zeros and reversed reorder limits](examples/parts_import/README.md). Compare two exports against one approved parts list and keep the original findings alongside the recheck.
 You can also [run the parts check in your browser](https://hunterworkflowconsulting.com/parts-import-check) or download the offline kit from that page.
 
-## Try the example
-
 WordPress agencies can [open the catalog checker inside WordPress Playground or install the plugin](wordpress/README.md) to review a CSV before import.
 
 [Teach a 25-minute, two-CSV verification exercise](teaching/two-csv-check/README.md). Learners can use a spreadsheet or paper to trace a pack change, a repeated identifier and a missing value. The facilitator key includes the source records and the Python results.
-
-[Download the source ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/heads/main.zip), unzip it and open the folder that contains `review.py`. Run the example from that folder.
-
-```sh
-python3 review.py examples/before.csv examples/after.csv
-```
-
-The example reports four review items. Before record 1 changes from six units per case to eight. After records 3 and 4 share a key, so that item needs a decision about its selling unit. One item was removed and one added. The tool outputs only record numbers, reason codes, and changed column names. The person reviewing the source decides which changes to approve.
 
 [Five product identifiers from a grocery supplier table](examples/grocery-identifiers/README.md). Two six-bar packs share a description but carry different codes. The downloadable CSV shows which identifiers can be compared and which need supplier review.
 

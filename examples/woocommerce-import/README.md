@@ -2,13 +2,17 @@
 
 A merchant expects black, blue and green tray variations. An agency has prepared a replacement import. These two fictional exports each contain six records. The record counts agree, but one color disappears, a different SKU appears twice and the unit on a surviving variation changes.
 
-Download [the runnable example ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/tags/v1.2.2.zip) and extract it. It includes the comparison tool, [source family](source-family.csv) and [proposed import](proposed-import.csv). From the extracted repository folder, run the comparison with the actual WooCommerce header names.
+Download [the runnable example ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/heads/main.zip) and extract it. It includes the comparison tool, [source family](source-family.csv) and [proposed import](proposed-import.csv). From the extracted repository folder, run the comparison with the actual WooCommerce header names.
 
 ```sh
 python3 review.py examples/woocommerce-import/source-family.csv examples/woocommerce-import/proposed-import.csv --key SKU --field Type --field "Selling unit" --after-field Type --after-field "Meta: selling_unit"
 ```
 
 The command reports three findings. Record 3 changes selling unit, one SKU disappears and another appears on two proposed records. The JSON records which proposed header was compared with each approved header. Add `--fail-on-change` to stop a release for any finding.
+
+To review the change from CASE to EACH, add `--brief --scope-links` to the command above. The brief links to the free ERP pack sample, where you can see how to handle a missing case quantity. Opening either service request shares summary counts with Jotform. The sample link contains no counts. Keep the brief private if the counts are confidential.
+
+The optional catalog review in the brief covers up to 500 source rows. For the WooCommerce migration pilot below, count both files toward the 100-row limit.
 
 | Reproduce the observation | Decision for the developer |
 |---|---|

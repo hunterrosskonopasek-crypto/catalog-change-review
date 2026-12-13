@@ -79,6 +79,35 @@ class ScopeTest(unittest.TestCase):
             self.assertEqual(main(["--brief", "--scope-links", "absent-a.csv", "absent-b.csv"]), 2)
         self.assertEqual(output.getvalue(), "")
 
+    def test_woocommerce_unit_change_in_optional_brief(self):
+        folder = Path(__file__).parent / "examples" / "woocommerce-import"
+        args = [str(folder / "source-family.csv"), str(folder / "proposed-import.csv"),
+                "--key", "SKU", "--field", "Type", "--field", "Selling unit",
+                "--after-field", "Type", "--after-field", "Meta: selling_unit"]
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(main([*args, "--brief", "--scope-links", "--fail-on-change"]), 1)
+        brief = out.getvalue()
+        self.assertEqual(len(self.links(brief)), 2)
+        sample = ("https://hunterworkflowconsulting.com/sku-uom-erp-data-pack"
+                  "?utm_source=github&utm_medium=brief&utm_campaign=export_scope#example")
+        self.assertEqual(brief.count(sample), 1)
+        for private in ("TRAY-BLUE", "CASE", "EACH", "Selling unit", "Meta: selling_unit"):
+            self.assertNotIn(private, brief)
+        with contextlib.redirect_stdout(io.StringIO()) as plain:
+            self.assertEqual(main([*args, "--brief"]), 0)
+        self.assertNotIn(sample, plain.getvalue())
+
+    def test_woocommerce_mapping_alone_does_not_suggest_conversion(self):
+        from review import review_brief
+        report = {"before_records": 1, "after_records": 1, "counts": {"changed": 1},
+                  "findings": [{"reason": "changed", "before_records": [1], "after_records": [1],
+                                "changed_columns": ["Type"]}],
+                  "field_mapping": {"Type": "Type", "Selling unit": "Meta: selling_unit"}}
+        self.assertNotIn("export_scope", review_brief(report, include_scope=True))
+        report["findings"][0]["changed_columns"] = ["Selling unit"]
+        report["field_mapping"]["Selling unit"] = "Unrelated"
+        self.assertNotIn("export_scope", review_brief(report, include_scope=True))
+
     def test_requires_brief(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
             main(["--scope-links", "absent-a.csv", "absent-b.csv"])

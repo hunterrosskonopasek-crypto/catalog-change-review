@@ -216,7 +216,10 @@ def review_brief(report, *, include_scope=False):
                       f"- [Ask about the $750 review]({pilot}) for {group}, up to 500 source rows.",
                       "", "Add your product family, import destination and target date. "
                       "Confirm scope, capacity and timing before ordering."])
-        if any({"pack_qty", "selling_unit"}.intersection(f["changed_columns"]) for f in findings):
+        unit_fields = {"pack_qty", "selling_unit"}
+        if report.get("field_mapping", {}).get("Selling unit") == "Meta: selling_unit":
+            unit_fields.add("Selling unit")
+        if any(unit_fields.intersection(f["changed_columns"]) for f in findings):
             lines.extend(["", "For a self-service unit conversion, "
                           "[inspect the $299 ERP pack sample and both output files]"
                           "(https://hunterworkflowconsulting.com/sku-uom-erp-data-pack"

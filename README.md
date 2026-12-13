@@ -2,7 +2,7 @@
 
 **Pre-Import CI/CD Gate for B2B PIM & ERP Feeds**
 
-**Checking AI-written product descriptions?** [Compare a draft to approved pack counts](https://hunterworkflowconsulting.com/product-description-pack-check?utm_source=github&utm_medium=readme&utm_campaign=pack-review) or [run the local command](listing-copy/README.md) before an import. A description can get a bowl’s diameter right and still promise four bowls where the buyer receives one.
+**Checking AI-written product descriptions?** [Compare a draft to approved pack counts](https://hunterworkflowconsulting.com/product-description-pack-check?utm_source=github&utm_medium=readme&utm_campaign=pack-review) or [run the local command](listing-copy/README.md) before an import. A description can get a bowl’s diameter right and still promise four bowls where the buyer receives one. [Check the correction against the original](listing-copy/README.md#check-a-correction-against-the-original) to catch a missing product or an altered reference count.
 
 **Need approval without sharing a supplier file?** [Create a decision brief](#share-a-decision-brief) with separate counts for each export. In the sample, one ambiguous key affects one approved row and two proposed rows. The three rows describe a single decision.
 

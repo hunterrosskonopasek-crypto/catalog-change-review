@@ -22,6 +22,21 @@ The first file has one conflict, one missing phrase, one ambiguous description a
 3. For a private review worksheet, run `node listing-copy/check.cjs --report < prepared.csv > findings.csv`. Product row 1 is the first record after the header. The report includes row positions and counts. Keep it private. Avoid committing merchant data, prompts or findings.
 4. Have the authorized reviewer resolve conflicts and rerun the command. Exit 0 means the recognized counts match. Exit 1 means at least one description needs review. Exit 2 means the input cannot be checked. Do not treat either error as a pass.
 
+## Check a correction against the original
+
+A draft says “set of 6” for a four-piece set. Someone changes the reference column to six. A check of that edited file alone shows a match. Comparing both files flags `reference_changed`. Keep an unedited copy with the original approved counts so the comparison has something independent to check.
+
+```sh
+node listing-copy/recheck.cjs listing-copy/example.csv listing-copy/revised.csv
+node listing-copy/recheck.cjs --report listing-copy/example.csv listing-copy/revised.csv
+```
+
+The example has three counts that now match and one that still matches. The second command shows where each product appears in both files. The output omits SKUs and copy. To save it, redirect to a new, private path. Redirecting to either input can erase that file before Node starts.
+
+- Use two separate regular CSV files with the same template and limits. Row order may change. Exact SKU spelling and leading zeros matter. A change of identifier appears as a removal and an addition. Resolve duplicate SKUs and codes differing only by capitalization within a single file before comparing.
+- Exit 1 means review is needed. Check added or removed rows and changed references first. A count that stopped matching is `regressed`. A draft that still needs interpretation is `unresolved`. Each row appears in only one category. A changed reference takes priority even when the revised description also needs attention.
+- Exit 2 means the inputs could not be compared. Exit 0 means the same SKU set and reference counts survived and all revised counts matched the English phrase check. A human still needs to verify that the original reference is correct, each SKU identifies the intended variant and the other product claims are accurate.
+
 For an agency handoff, [inspect the two worked review sheets](https://hunterworkflowconsulting.com/agency-catalog-trial?utm_source=github&utm_medium=readme&utm_campaign=pack-review#worked). The existing service checks variant identity and pack count against approved sources. Confirm scope before sending any merchant material.
 
 The optional command is independent of the Marketplace action. An existing workflow will only run this check if you add the command to it.

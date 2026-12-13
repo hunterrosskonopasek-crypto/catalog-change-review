@@ -17,6 +17,8 @@ class BadInput(ValueError):
 
 
 def read_export(path):
+    if not Path(path).is_file():
+        raise BadInput("Expected a regular CSV file")
     with Path(path).open("rb") as stream:
         raw = stream.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
@@ -59,42 +61,75 @@ def load(label, path):
         raise BadInput("%s: cannot read a valid UTF-8 CSV" % label) from exc
 
 
-def compare(cart_path, order_path):
-    cart_id, before = load("cart", cart_path)
-    order_id, after = load("order", order_path)
+def differences(cart, order):
+    cart_id, before = cart
+    order_id, after = order
     if cart_id != order_id:
         raise BadInput("The cart references differ")
-    issues, conversions = [], []
+    issues, conversions = {}, []
     for key in list(before) + [k for k in after if k not in before]:
         a, b = before.get(key), after.get(key)
         pair = dict(cart_record=a and a["record"], order_record=b and b["record"])
         if not a or not b:
-            issues.append(dict(pair, reasons=["extra_line" if b else "missing_line"]))
+            issues[key] = dict(pair, reasons=["extra_line" if b else "missing_line"])
             continue
         if a["sku"] != b["sku"]:
-            issues.append(dict(pair, reasons=["different_sku"]))
+            issues[key] = dict(pair, reasons=["different_sku"])
             continue
         changes = {k: b[k] - a[k] for k in ("pieces", "cents") if a[k] != b[k]}
         if changes:
-            issues.append(dict(pair, reasons=list(changes), order_minus_cart=changes))
+            issues[key] = dict(pair, reasons=list(changes), order_minus_cart=changes)
         elif a["pack"] != b["pack"]:
             conversions.append(dict(pair, cart_pack=a["pack"], order_pack=b["pack"]))
-    return dict(cart_lines=len(before), order_lines=len(after),
-                differences=issues, equivalent_pack_changes=conversions)
+    return issues, conversions
+
+
+def compare(cart_path, order_path, corrected_path=None, summary_only=False):
+    files = [("cart", cart_path), ("order", order_path)]
+    if corrected_path is not None:
+        files.append(("corrected", corrected_path))
+    exports = []
+    for i, (label, path) in enumerate(files):
+        try:
+            repeated = any(Path(path).samefile(previous) for _, previous in files[:i])
+        except (OSError, ValueError) as exc:
+            raise BadInput("Cannot access an export") from exc
+        if repeated:
+            raise BadInput("Choose separate cart and order exports")
+        exports.append(load(label, path))
+
+    cart = exports[0]
+    first, conversions = differences(cart, exports[1])
+    current = first
+    if corrected_path is not None:
+        current, conversions = differences(cart, exports[2])
+    result = dict(cart_lines=len(cart[1]), order_lines=len(exports[-1][1]),
+                  initial_findings=len(first), open_findings=len(current),
+                  cleared=len(first.keys() - current.keys()),
+                  new=len(current.keys() - first.keys()))
+    if summary_only:
+        result["equivalent_pack_changes"] = len(conversions)
+    else:
+        result["differences"] = list(current.values())
+        result["equivalent_pack_changes"] = conversions
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--summary-only", action="store_true", help="print only aggregate counts")
     parser.add_argument("cart")
     parser.add_argument("order")
+    parser.add_argument("corrected", nargs="?")
     args = parser.parse_args()
     try:
-        result = compare(args.cart, args.order)
+        result = compare(args.cart, args.order, args.corrected, args.summary_only)
     except BadInput as exc:
-        print(json.dumps({"error": str(exc)}), file=sys.stderr)
+        message = "Check cart and order inputs" if args.summary_only else str(exc)
+        print(json.dumps({"error": message}), file=sys.stderr)
         return 2
     print(json.dumps(result, indent=2))
-    return 1 if result["differences"] else 0
+    return 1 if result["open_findings"] else 0
 
 
 if __name__ == "__main__":

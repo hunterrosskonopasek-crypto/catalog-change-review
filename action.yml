@@ -12,11 +12,11 @@ inputs:
     description: Proposed complete UTF-8 CSV in the same SKU namespace
     required: true
   review-mode:
-    description: Use catalog for ordinary feeds or warehouse-bins for one warehouse by part, bin and on-hand quantity
+    description: Use catalog for ordinary feeds, warehouse-bins for stock or cart-order for one test cart and its order
     required: false
     default: catalog
   corrected:
-    description: Optional corrected CSV for warehouse-bins, checked against the original before file
+    description: Optional corrected CSV for warehouse-bins or cart-order, checked against the original before file
     required: false
   key-columns:
     description: Columns identifying one record, one name per line. Defaults to sku.
@@ -42,6 +42,15 @@ runs:
         PROPOSED_COMPARE_COLUMNS: ${{ inputs.proposed-compare-columns }}
       run: |
         case "$REVIEW_MODE" in
+          cart-order)
+            if [[ -n "$KEY_COLUMNS$COMPARE_COLUMNS$PROPOSED_COMPARE_COLUMNS" ]]; then
+              echo "cart-order uses six fixed columns. Remove catalog column options." >&2
+              exit 2
+            fi
+            exports=("$BEFORE_FILE" "$AFTER_FILE")
+            if [[ -n "$CORRECTED_FILE" ]]; then exports+=("$CORRECTED_FILE"); fi
+            exec python3 "$GITHUB_ACTION_PATH/cart_order.py" --summary-only -- "${exports[@]}"
+            ;;
           warehouse-bins)
             if [[ -n "$KEY_COLUMNS$COMPARE_COLUMNS$PROPOSED_COMPARE_COLUMNS" ]]; then
               echo "warehouse-bins uses fixed part, bin and on-hand columns. Remove catalog column options." >&2
@@ -53,12 +62,12 @@ runs:
             ;;
           catalog)
             if [[ -n "$CORRECTED_FILE" ]]; then
-              echo "Use corrected only with warehouse-bins." >&2
+              echo "Use corrected only with warehouse-bins or cart-order." >&2
               exit 2
             fi
             ;;
           *)
-            echo "Choose catalog or warehouse-bins." >&2
+            echo "Choose catalog, warehouse-bins or cart-order." >&2
             exit 2
             ;;
         esac

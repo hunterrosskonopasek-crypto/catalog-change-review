@@ -8,7 +8,9 @@ Catch a case-pack change before a distributor imports its next feed. This tool c
 
 Run the Action between export and import, with the approved file as the baseline. A proposed carton of eight against an approved pack of six stops the workflow for a release decision. The CLI writes a JSON report to standard output. With `--fail-on-change`, a finding exits 1 and invalid input exits 2.
 
-**Did the order keep the right pack sizes?** [Compare a test cart with two order exports](examples/cart-order/README.md). The total stays at 44 pieces and $149 while one item is short 22 pieces. Run the separate Python check locally or [compare a single line in the browser](https://hunterworkflowconsulting.com/?utm_source=github&utm_medium=readme&utm_campaign=cart_order#cart-check).
+**Will the right items ship?** [Compare a cart with its ERP order in your browser](https://hunterworkflowconsulting.com/cart-order-comparison?utm_source=github&utm_medium=readme&utm_campaign=cart_order). Two swapped packs leave the total at 44 pieces and $149 while one line is short 22 pieces. Try the correction or check up to 25 lines of your own without uploading your files.
+
+For repeat tests, [run the cart comparison in a workflow](examples/cart-order/README.md). Set `review-mode` to `cart-order`. Use the original cart as `before`, the first order as `after` and a later export as `corrected` when available. The check flags any remaining line differences and reports equivalent pack conversions for a person to verify. It never modifies an order.
 
 If a comparison finds **more than 50 key-validation errors**, or its schema identifies **multiple ERP systems**, the CLI and Action print two options to standard error.
 

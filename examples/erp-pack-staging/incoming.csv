@@ -1,0 +1,4 @@
+sku,selling_unit,base_unit,base_units_per_selling_unit,price_usd_per_selling_unit,evidence_ref,approved_on
+00017,CS,EA,12,30.00,DEMO-PACK-A,2026-11-01
+00017,,EA,1,2.75,DEMO-EACH-A,2026-11-01
+17,EA,EA,1,5.20,DEMO-17,2026-11-01

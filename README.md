@@ -10,6 +10,8 @@ Run the Action between export and import, with the approved file as the baseline
 
 [Check up to 25 SKUs in your browser](https://hunterworkflowconsulting.com/free-25-sku-diagnostic?utm_source=github&utm_medium=readme&utm_campaign=catalog_change_review) · [Try the free ERP pack example](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=readme&utm_campaign=catalog_change_review#example) · [Request help with an export](#ask-about-the-whole-file-or-one-product-family)
 
+**Working in Excel or Google Sheets?** [Try the three-row case and each exercise](examples/erp-pack-staging/case-or-each.md). See why a repeated code can be valid, and [check up to 25 rows without exporting a CSV](https://hunterworkflowconsulting.com/free-25-sku-diagnostic?utm_source=github&utm_medium=readme&utm_campaign=case_or_each#sheet-panel).
+
 ## Try the example
 
 [Download the source ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/heads/main.zip), unzip it and open the folder that contains `review.py`. Run the example from that folder.

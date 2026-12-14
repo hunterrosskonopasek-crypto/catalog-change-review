@@ -1,0 +1,106 @@
+{
+  "states": [
+    {
+      "sku": "001",
+      "label": "Original",
+      "title": "Ash vessel",
+      "fields": {
+        "material": {
+          "type": "single_line_text_field",
+          "value": "Stoneware & ash glaze"
+        },
+        "mass": {
+          "type": "weight",
+          "value": {
+            "value": 312,
+            "unit": "g"
+          }
+        },
+        "height": {
+          "type": "dimension",
+          "value": {
+            "value": 118,
+            "unit": "mm"
+          }
+        },
+        "width": {
+          "type": "dimension",
+          "value": {
+            "value": 7.2,
+            "unit": "cm"
+          }
+        },
+        "note": {
+          "type": "multi_line_text_field",
+          "value": "Hand-thrown.\nSpeckled surface."
+        }
+      }
+    },
+    {
+      "sku": "002",
+      "label": "New piece",
+      "title": "Sand cup",
+      "fields": {
+        "material": {
+          "type": "single_line_text_field",
+          "value": "Porcelain"
+        },
+        "height": {
+          "type": "dimension",
+          "value": {
+            "value": 6.8,
+            "unit": "cm"
+          }
+        }
+      }
+    },
+    {
+      "sku": "001",
+      "label": "Edit original",
+      "title": "Ash vessel",
+      "fields": {
+        "material": {
+          "type": "single_line_text_field",
+          "value": "Stoneware & ash glaze"
+        },
+        "mass": {
+          "type": "weight",
+          "value": {
+            "value": 318,
+            "unit": "g"
+          }
+        },
+        "height": {
+          "type": "dimension",
+          "value": {
+            "value": 118,
+            "unit": "mm"
+          }
+        },
+        "width": {
+          "type": "dimension",
+          "value": {
+            "value": 7.2,
+            "unit": "cm"
+          }
+        },
+        "note": {
+          "type": "multi_line_text_field",
+          "value": ""
+        }
+      }
+    },
+    {
+      "sku": "003",
+      "label": "Empty fields",
+      "title": "Test tile",
+      "fields": {}
+    }
+  ],
+  "rendered": [
+    "<dl class=\"piece-details\"><div><dt>Material</dt><dd>Stoneware &amp; ash glaze</dd></div><div><dt>Item weight</dt><dd>312 g</dd></div><div><dt>Height</dt><dd>118 mm</dd></div><div><dt>Width</dt><dd>7.2 cm</dd></div><div><dt>About this piece</dt><dd>Hand-thrown.<br />\nSpeckled surface.</dd></div></dl>",
+    "<dl class=\"piece-details\"><div><dt>Material</dt><dd>Porcelain</dd></div><div><dt>Height</dt><dd>6.8 cm</dd></div></dl>",
+    "<dl class=\"piece-details\"><div><dt>Material</dt><dd>Stoneware &amp; ash glaze</dd></div><div><dt>Item weight</dt><dd>318 g</dd></div><div><dt>Height</dt><dd>118 mm</dd></div><div><dt>Width</dt><dd>7.2 cm</dd></div></dl>",
+    ""
+  ]
+}

@@ -1,0 +1,31 @@
+{%- comment -%}
+  For individually listed pieces in a product template.
+  Custom namespace "piece". Match the keys and types before preview.
+  Measurements are descriptive only. Shipping weight belongs to the variant.
+{%- endcomment -%}
+{%- assign details = product.metafields.piece -%}
+{%- assign material = details.material.value | strip -%}
+{%- assign note = details.note.value | strip -%}
+{%- assign mass = details.mass.value -%}
+{%- assign height = details.height.value -%}
+{%- assign width = details.width.value -%}
+{%- capture rows -%}
+  {%- if details.material.type == 'single_line_text_field' and material != blank -%}
+    <div><dt>Material</dt><dd>{{ material | escape }}</dd></div>
+  {%- endif -%}
+  {%- if details.mass.type == 'weight' and mass.value != blank and mass.unit != blank -%}
+    <div><dt>Item weight</dt><dd>{{ mass.value | escape }} {{ mass.unit | escape }}</dd></div>
+  {%- endif -%}
+  {%- if details.height.type == 'dimension' and height.value != blank and height.unit != blank -%}
+    <div><dt>Height</dt><dd>{{ height.value | escape }} {{ height.unit | escape }}</dd></div>
+  {%- endif -%}
+  {%- if details.width.type == 'dimension' and width.value != blank and width.unit != blank -%}
+    <div><dt>Width</dt><dd>{{ width.value | escape }} {{ width.unit | escape }}</dd></div>
+  {%- endif -%}
+  {%- if details.note.type == 'multi_line_text_field' and note != blank -%}
+    <div><dt>About this piece</dt><dd>{{ note | escape | newline_to_br }}</dd></div>
+  {%- endif -%}
+{%- endcapture -%}
+{%- if rows != blank -%}
+  <dl class="piece-details">{{ rows }}</dl>
+{%- endif -%}

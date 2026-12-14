@@ -12,7 +12,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the tested commit
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Recheck the cart with the released Action and write a job summary
+        uses: hunterrosskonopasek-crypto/catalog-change-review@3f5c3136da7acbbf11f8507a2d6382fe3b3a4782 # v1.7.0
+        with:
+          review-mode: cart-brief
+          before: examples/cart-order/cart.csv
+          after: examples/cart-order/order.csv
+          corrected: examples/cart-order/corrected.csv
       - name: Compare example exports and exercise input errors
         run: python3 -m unittest -v
       - name: Recheck a corrected catalog and publish count totals

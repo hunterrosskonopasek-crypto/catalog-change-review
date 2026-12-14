@@ -29,4 +29,4 @@ Ten cases contain 120 pieces. At the example prices, ten cases cost $300 and 120
 
 [Compare the first two corrected rows](approved.csv) with the approved reference. The third product is a separate test of leading zeros. In the browser, open **Prepare the full file for the validator** to map a sample or download a correction list. A complete set of values still needs source approval.
 
-For recurring imports, [try the ERP Data Pack example](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=example&utm_campaign=case_or_each#example). The $299 pack is optional. You can complete this exercise for free.
+For recurring imports, [try the ERP Data Pack example](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=readme&utm_campaign=case_or_each#example-checker). The $299 pack is optional. You can complete this exercise for free.

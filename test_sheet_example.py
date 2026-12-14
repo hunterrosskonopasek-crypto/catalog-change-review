@@ -74,3 +74,11 @@ class SpreadsheetExample(unittest.TestCase):
                     if col == "B":
                         self.assertIn(cell.get("t"), ("s", "inlineStr", "str"), addr)
 
+    def test_exercise_links_open_the_sheet_and_the_supplier_example(self):
+        guide = (FOLDER / "case-or-each.md").read_text(encoding="utf-8")
+        origin = "https://hunterworkflowconsulting.com/"
+        tags = "?utm_source=github&utm_medium=readme&utm_campaign=case_or_each"
+        self.assertEqual(guide.count(origin), 2)
+        for page, target in (("free-25-sku-diagnostic", "#sheet-panel"),
+                             ("sku-uom-erp-data-pack", "#example-checker")):
+            self.assertIn("](" + origin + page + tags + target + ")", guide)

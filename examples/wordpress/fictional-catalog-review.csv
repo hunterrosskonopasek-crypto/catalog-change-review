@@ -1,0 +1,6 @@
+"Source record","Selling SKU","Finding","Source column","Source value","Comparison column","Comparison value","Suggested check","Reviewer","Decision","Approved value"
+"2","002","Repeated exact SKU","sku","002","","","Check whether these rows describe different packs or variants.","","",""
+"2","002","Missing selling unit","uom","","","","Confirm the sellable unit against the source record.","","",""
+"2","002","Malformed specification link","spec_url","spec.pdf","","","Check that the export contains a complete HTTP or HTTPS address.","","",""
+"2","002","Card and destination MPNs differ","card_mpn","V-20","destination_mpn","V-25","Compare both part numbers against the intended linked item.","","",""
+"3","002","Repeated exact SKU","sku","002","","","Check whether these rows describe different packs or variants.","","",""

@@ -77,7 +77,7 @@ For a changed pack or price, [estimate annual pricing exposure for one supplier 
 [Check an inventory import for lost leading zeros and reversed reorder limits](examples/parts_import/README.md). Compare two exports against one approved parts list and keep the original findings alongside the recheck.
 You can also [run the parts check in your browser](https://hunterworkflowconsulting.com/parts-import-check) or download the offline kit from that page.
 
-WordPress agencies can [open the catalog checker inside WordPress Playground or install the plugin](wordpress/README.md) to review a CSV before import.
+WordPress agencies can [try the checker in Playground or install the plugin](wordpress/README.md), then [count records missing a decision](https://hunterworkflowconsulting.com/wordpress-review) in the exported worksheet. Five findings in the sample affect just two records.
 
 [Teach a 25-minute, two-CSV verification exercise](teaching/two-csv-check/README.md). Learners can use a spreadsheet or paper to trace a pack change, a repeated identifier and a missing value. The facilitator key includes the source records and the Python results.
 

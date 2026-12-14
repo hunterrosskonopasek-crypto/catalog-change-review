@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-R7zEU6LxO0aAflqUIV1UMnmlKWVmiLsIYS52PLff0E4='; style-src 'sha256-M3gPWQGwE08KJRWLJmng27SQPzHN4qaTueeSkqAki7k='; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Stock transfer check · Hunter &amp; Co.</title>
+<style>
+:root{--ink:#20362e;--muted:#526458;--paper:#f6f4ec;--white:#fffefa;--line:#d4d9cb;--rust:#9f391b;--green:#1d3e32;--soft:#e9eddf;--display:Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+header,main,footer{width:min(68rem,92%);margin:auto}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+header{border-bottom:1px solid #b6c1b2;padding:1.05rem 0}
+.brand{display:flex;gap:.65rem;align-items:center;line-height:1;font-weight:700}
+.brand b{color:var(--white);background:var(--green);font:1.55rem/2.45rem var(--display);border-radius:50%;width:2.45rem;text-align:center}
+.brand small{display:block;font-size:.76rem;font-weight:400;letter-spacing:.015em;margin-top:.27rem}
+.overline{margin:0;text-transform:uppercase;letter-spacing:.13em;font-size:.75rem;font-weight:700}
+.intro{display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:2rem;padding:clamp(1.25rem,3vw,2.5rem) 0}
+h1,h2,p{margin:0}
+h1,h2{font:400 1.85rem/1.08 var(--display);letter-spacing:-.035em}
+h1{font-size:clamp(2.4rem,5vw,4rem)}
+.intro p{max-width:48ch;color:var(--muted);font-size:1.07rem}
+.worksheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);gap:clamp(1rem,2.5vw,2rem);align-items:start}
+.sheet,.report{background:var(--white);border:1px solid var(--line);border-radius:12px}
+.sheet,.inside,.message{padding:clamp(1rem,2.1vw,1.65rem)}
+.sheet{padding-top:.85rem}
+.report{overflow:hidden}
+.row{flex-wrap:wrap}
+.row h2{font-size:1.65rem}
+button,input{font:inherit;color:inherit;min-height:44px}
+button{cursor:pointer;border:0;background:transparent;font-weight:bold;padding:.45rem .2rem;text-decoration:underline;text-underline-offset:.18em}
+button:hover,a:hover{color:var(--rust)}
+:focus-visible{outline:3px solid #b6441c;outline-offset:3px}
+.note{font-size:.89rem;color:var(--muted)}
+fieldset{margin:1.1rem 0 0;padding:0;border:0;min-width:0}
+legend{color:var(--ink);font-weight:bold;border-top:1px solid var(--line);width:100%;padding:.7rem 0 .42rem}
+legend span{color:var(--rust);margin-right:.6rem;font-size:.8rem;letter-spacing:.04em}
+.pair,.trio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+label{display:flex;flex-direction:column;justify-content:space-between;gap:.25rem;font-size:.91rem;line-height:1.3;color:var(--muted)}
+input{font-size:1.12rem;width:100%;min-width:0;background:#fff;color:var(--ink);border-radius:5px;border:1px solid #89978b;padding:.58rem .65rem}
+input[aria-invalid=true]{border:2px solid var(--rust);background:#fff5eb}
+.error{font-weight:bold;color:var(--rust);margin-top:.85rem}
+.message{background:var(--green);color:var(--white)}
+.message .overline{color:#ffd2ac}
+[data-state=match] .overline,[data-state=preview] .overline{color:#d5ecbd}
+.message h2{font-size:clamp(1.85rem,3vw,2.6rem);margin:.52rem 0 .7rem}
+.message p:last-child{line-height:1.45}
+.inside{padding-top:1.25rem}
+table{border-collapse:collapse;width:100%;text-align:right;table-layout:fixed;font-size:1.18rem}
+th,td{padding:.46rem .17rem;border-bottom:1px solid var(--line)}
+tr>:first-child{text-align:left;padding-left:0;width:21%}
+tr>:last-child{padding-right:0}
+th{font-size:.94rem}
+thead th{font-size:.87rem;color:var(--muted);font-weight:400;padding-top:0}
+tfoot{font-weight:bold}
+td[data-diff]{color:var(--rust);font-weight:700}
+.figure{margin:1.1rem 0 .8rem}
+.key{display:flex;gap:1rem;align-items:center;font-size:.85rem;font-weight:700}
+.key span:before{content:'';display:inline-block;width:.72rem;height:.72rem;margin-right:.34rem;border-radius:2px;vertical-align:baseline;background:#286249}
+.key span+span:before{background:#c45a2d}
+.bar{display:grid;grid-template-columns:5rem 1fr;align-items:center;gap:.55rem;margin:.52rem 0;font-size:.88rem}
+svg{display:block;width:100%;height:1rem;border-radius:3px;background:#e2e5de}
+.math{background:var(--soft);padding:.8rem 1rem;border-radius:6px;font-size:.94rem;margin:1rem 0;line-height:1.55}
+.math strong{display:block;margin-bottom:.15rem}
+#preview{background:var(--green);color:#fff;text-decoration:none;width:100%;padding:.77rem;border-radius:6px}
+#preview:hover{background:#315d49}
+#preview:disabled{cursor:default;background:#e1e6dc;color:#485848}
+#hint{text-align:center;margin-top:.45rem;font-size:.83rem}
+.jump{display:none}
+footer{padding:1.3rem 0 2rem;align-items:baseline;flex-wrap:wrap;font-size:.94rem}
+footer a{color:var(--green);font-weight:700;text-underline-offset:.2rem;text-decoration-thickness:1px}
+noscript{display:block;padding:1rem;color:var(--rust)}
+@media(max-width:54rem){
+  header,main,footer{max-width:37rem}
+  .intro,.worksheet{grid-template-columns:minmax(0,1fr)}
+  .intro{gap:.65rem}
+  .intro p{font-size:1rem}
+  .report{grid-row:1}
+  .jump{display:block;margin:.55rem auto 0}
+  footer{gap:.85rem}
+}
+@media(max-width:28rem){
+  header{gap:.25rem}
+  header .overline{max-width:8em;font-size:.67rem;text-align:right}
+  .sheet,.inside,.message{padding:1rem}
+  .row{gap:.3rem}
+  .row h2{font-size:1.45rem}
+  .trio,.pair{gap:.5rem}
+  table{font-size:1rem}
+  thead th{font-size:.78rem}
+  tbody th,tfoot th{font-size:.84rem}
+  input{padding:.45rem}
+  .math{padding:.7rem;font-size:.88rem}
+  .bar{grid-template-columns:4.6rem 1fr}
+}
+@media print{
+  header,main,footer{width:100%}
+  button,footer,#hint{display:none!important}
+  .message,.message .overline{color:#20362e;background:white}
+  .sheet,.report{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b aria-hidden="true">H·</b><span>Hunter &amp; Co.<small>Workflow Consulting</small></span></div>
+  <p class="overline">Offline worksheet</p>
+</header>
+<main>
+  <div class="intro">
+    <h1>Stock transfer check</h1>
+    <p>Two shops share one SKU. Shop A sells packs and singles, then sends cases to Shop B. Do both shops show the right stock?</p>
+  </div>
+  <noscript>Enable JavaScript in your browser to calculate the balances. This file works offline.</noscript>
+  <div class="worksheet" hidden id="worksheet">
+    <section class="sheet" aria-labelledby="entry">
+      <div class="row"><h2 id="entry">Stock movements</h2><button type="button" id="reset">Reset example</button></div>
+      <p class="note" id="instructions">Edit this fictional example with whole counts of up to nine digits. Entries stay on this device.</p>
+      <fieldset>
+        <legend><span>01</span>Opening stock in units</legend>
+        <div class="pair">
+          <label>Shop A<input id="open-a" inputmode="numeric" value="48"></label>
+          <label>Shop B<input id="open-b" inputmode="numeric" value="12"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend><span>02</span>Sale at Shop A</legend>
+        <div class="trio">
+          <label>Packs sold<input id="packs" inputmode="numeric" value="1"></label>
+          <label>Units per pack<input id="pack-size" inputmode="numeric" value="6"></label>
+          <label>Singles sold<input id="singles" inputmode="numeric" value="2"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend><span>03</span>Transfer from A to B</legend>
+        <div class="pair">
+          <label>Cases sent<input id="cases" inputmode="numeric" value="1"></label>
+          <label>Units per case<input id="case-size" inputmode="numeric" value="24"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend><span>04</span>Reported closing units</legend>
+        <div class="pair">
+          <label>Shop A<input id="reported-a" inputmode="numeric" value="34"></label>
+          <label>Shop B<input id="reported-b" inputmode="numeric" value="18"></label>
+        </div>
+      </fieldset>
+      <p class="error" id="error" hidden></p>
+      <button type="button" class="jump" id="jump">Review the result</button>
+    </section>
+    <section class="report" aria-labelledby="headline" id="report">
+      <div class="message" role="status" aria-live="polite" aria-atomic="true">
+        <p class="overline" id="state"></p>
+        <h2 id="headline" tabindex="-1"></h2>
+        <p id="why"></p>
+      </div>
+      <div id="details" class="inside">
+        <table aria-label="Closing stock by shop in single units. Variance equals the export minus the expected count.">
+          <thead><tr><th scope="col">Shop</th><th scope="col">Expected</th><th id="column" scope="col">Reported</th><th scope="col">Variance</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Shop A</th><td id="ea"></td><td id="ra"></td><td id="da"></td></tr>
+            <tr><th scope="row">Shop B</th><td id="eb"></td><td id="rb"></td><td id="db"></td></tr>
+          </tbody>
+          <tfoot><tr><th scope="row">Total</th><td id="et"></td><td id="rt"></td><td id="dt"></td></tr></tfoot>
+        </table>
+        <div class="figure" aria-hidden="true">
+          <div class="key"><span>Shop A</span><span>Shop B</span></div>
+          <div class="bar">Expected<svg viewBox="0 0 100 10" preserveAspectRatio="none"><rect id="bar-ea" height="10" fill="#286249"/><rect id="bar-eb" height="10" fill="#c45a2d"/></svg></div>
+          <div class="bar"><span id="legend">Reported</span><svg viewBox="0 0 100 10" preserveAspectRatio="none"><rect id="bar-ra" height="10" fill="#286249"/><rect id="bar-rb" height="10" fill="#c45a2d"/></svg></div>
+        </div>
+        <div class="math"><strong>How the stock moved</strong><p id="sale"></p><p id="move"></p><p id="balance-a"></p><p id="balance-b"></p></div>
+        <button type="button" id="preview">Preview corrected export</button>
+        <p class="note" id="hint">Your entered counts stay unchanged.</p>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>
+  <p>One warehouse? <a href="https://hunterworkflowconsulting.com/warehouse-bin-check" rel="noreferrer">Check stock by bin</a></p>
+  <p>Need a second review? <a href="https://hunterworkflowconsulting.com/catalog-file-check" rel="noreferrer">Get help with a catalog file</a></p>
+</footer>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const fields = [...document.querySelectorAll('input')];
+const format = n => n.toLocaleString('en-US');
+const units = n => format(n) + (n === 1 ? ' unit' : ' units');
+const text = (id, value) => { el(id).textContent = value; };
+let preview = false;
+
+function verdict(state, label, headline, why) {
+  el('report').dataset.state = state;
+  text('state', label);
+  text('headline', headline);
+  text('why', why);
+}
+
+function invalid(inputs, message) {
+  inputs.forEach(input => {
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', 'error');
+  });
+  text('error', message);
+  el('error').hidden = false;
+  el('details').hidden = true;
+  el('preview').disabled = true;
+  verdict('invalid', 'Check the worksheet', 'Review the counts', message);
+}
+
+function variance(id, value) {
+  text(id, (value > 0 ? '+' : value < 0 ? '−' : '') + format(Math.abs(value)));
+  el(id).toggleAttribute('data-diff', value !== 0);
+}
+
+function bar(name, a, b, scale) {
+  const left = 100 * a / scale;
+  el('bar-' + name + 'a').setAttribute('width', left);
+  el('bar-' + name + 'b').setAttribute('x', left);
+  el('bar-' + name + 'b').setAttribute('width', 100 * b / scale);
+}
+
+function update() {
+  fields.forEach(input => {
+    input.removeAttribute('aria-invalid');
+    input.setAttribute('aria-describedby', 'instructions');
+  });
+  const bad = fields.filter(input => !/^[0-9]{1,9}$/.test(input.value));
+  if (bad.length) return invalid(bad, 'Enter a whole count of 0 to 999,999,999 in each marked field. Use digits only.');
+  const [a, b, packs, packSize, singles, cases, caseSize, observedA, observedB] = fields.map(input => Number(input.value));
+  if (packs && !packSize) return invalid([el('pack-size')], 'Enter at least one unit per pack when selling packs.');
+  // Bound products by available stock before multiplying, even for very large counts.
+  if (singles > a || (packs && packSize > Math.floor((a - singles) / packs))) {
+    return invalid([el('open-a'), el('packs'), el('pack-size'), el('singles')], 'The sale exceeds Shop A’s opening stock of ' + units(a) + '. Check the sale before moving stock.');
+  }
+  const sold = packs * packSize + singles;
+  const remaining = a - sold;
+  if (cases && !caseSize) return invalid([el('case-size')], 'Enter at least one unit per case when sending cases.');
+  if (cases && caseSize > Math.floor(remaining / cases)) {
+    return invalid([el('cases'), el('case-size')], 'Shop A has ' + units(remaining) + ' left after the sale. The transfer exceeds that amount.');
+  }
+  el('error').hidden = true;
+  el('details').hidden = false;
+  const moved = cases * caseSize;
+  const ea = remaining - moved, eb = b + moved;
+  const ra = preview ? ea : observedA, rb = preview ? eb : observedB;
+  const da = ra - ea, db = rb - eb;
+  const expected = ea + eb, actual = ra + rb;
+  const total = actual - expected;
+  if (preview) {
+    verdict('preview', 'Corrected export preview', 'Both shops match', 'These are the expected closing counts. Your original entries are unchanged. Editing any count returns to the reported export.');
+  } else if (total !== 0) {
+    verdict('total', 'Check the total', units(Math.abs(total)) + (total > 0 ? ' extra overall' : ' missing overall'),
+      'The sale leaves ' + units(expected) + ' across both shops. The export shows ' + format(actual) + '. A transfer alone cannot change total stock.');
+  } else if (da !== 0) {
+    const high = da > 0 ? 'A' : 'B', low = da > 0 ? 'B' : 'A';
+    verdict('offset', 'Shop counts disagree', units(Math.abs(da)) + (Math.abs(da) === 1 ? ' appears' : ' appear') + ' misplaced',
+      'Both totals are ' + format(expected) + '. Shop ' + high + ' is ' + units(Math.abs(da)) + ' over and Shop ' + low + ' is ' + units(Math.abs(da)) + ' short. The two differences cancel out.');
+  } else {
+    verdict('match', 'Counts agree', 'Both shops match', 'Both closing counts agree with the sale and transfer. The combined stock is ' + units(expected) + '.');
+  }
+  for (const [key, n] of Object.entries({ea, eb, ra, rb, et:expected, rt:actual})) text(key, format(n));
+  variance('da', da);
+  variance('db', db);
+  variance('dt', total);
+  const scale = Math.max(expected, actual, 1);
+  bar('e', ea, eb, scale);
+  bar('r', ra, rb, scale);
+  text('sale', 'Sold at A · ' + format(packs) + ' × ' + format(packSize) + ' + ' + format(singles) + ' = ' + units(sold));
+  text('move', 'Sent to B · ' + format(cases) + ' × ' + format(caseSize) + ' = ' + units(moved));
+  text('balance-a', 'Shop A · ' + format(a) + ' − ' + format(sold) + ' − ' + format(moved) + ' = ' + format(ea));
+  text('balance-b', 'Shop B · ' + format(b) + ' + ' + format(moved) + ' = ' + format(eb));
+  for (const id of ['column', 'legend']) text(id, preview ? 'Corrected' : 'Reported');
+  el('preview').disabled = !preview && da === 0 && db === 0;
+  text('preview', preview ? 'Back to reported counts' : 'Preview corrected export');
+  text('hint', el('preview').disabled ? 'No correction needed.' : 'Your entered counts stay unchanged.');
+}
+
+function reset() {
+  fields.forEach(input => { input.value = input.defaultValue; });
+  preview = false;
+  update();
+}
+fields.forEach(input => {
+  input.autocomplete = 'off';
+  input.addEventListener('input', () => { preview = false; update(); });
+});
+el('reset').addEventListener('click', reset);
+el('preview').addEventListener('click', () => { preview = !preview; update(); });
+el('jump').addEventListener('click', () => {
+  el('headline').focus({preventScroll:true});
+  el('report').scrollIntoView({block:'start'});
+});
+reset();
+el('worksheet').hidden = false;
+</script>
+</body>
+</html>

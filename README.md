@@ -28,6 +28,8 @@ The example reports four review items. Before record 1 changes from six units pe
 
 **Need approval without sharing a supplier file?** [Create a decision brief](#share-a-decision-brief) with separate counts for each export. In the sample, one ambiguous key affects one approved row and two proposed rows. The three rows describe a single decision.
 
+**Both shops show 52 cans together. Does either shop have the right count?** [Rebuild stock after pack sales and a case transfer](examples/stock-transfer/README.md). Compare the first export with a correction using a browser example or four local CSVs.
+
 **Right quantity, wrong bin?** [Run the warehouse check](examples/warehouse-bins/README.md) against a test import and its correction. The sample catches an 11-unit move that leaves the total unchanged. [Try the browser version](https://hunterworkflowconsulting.com/warehouse-bin-check) with no installation.
 
 **Will the right items ship?** [Compare a cart with its ERP order in your browser](https://hunterworkflowconsulting.com/cart-order-comparison?utm_source=github&utm_medium=readme&utm_campaign=cart_order). Two swapped packs leave the total at 44 pieces and $149 while one line is short 22 pieces. Try the correction or check up to 25 lines of your own without uploading your files.

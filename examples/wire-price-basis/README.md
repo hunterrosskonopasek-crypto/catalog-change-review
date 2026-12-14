@@ -4,6 +4,8 @@ Use this worksheet when a wire quote lists a price per 1,000 feet and the catalo
 
 [Download the editable Excel worksheet](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/raw/refs/heads/main/examples/wire-price-basis/wire-price-basis.xlsx)
 
+[Check a multi-roll invoice in your browser](https://hunterworkflowconsulting.com/eaton-schneider-distributor-catalog-audit#wire-price). Ten rolls at $37.35 each total $373.50. Pricing 5,000 feet at $74.69 per 1,000 feet gives $373.45. The five-cent difference in this fictional order depends on when you round. Confirm the agreed method before changing the price.
+
 ## A 500-foot roll in a public bid
 
 In McAllen ISD’s electrical supplies bid 2015-116, item 40 called for one 500-foot roll. One bidder quoted $74.69 per 1,000 feet and showed $37.35 per roll on the tabulation. The worksheet preserves the unrounded conversion, $74.69 × 500 ÷ 1,000 = $37.345, then rounds the selling-unit price to $37.35. Use your current quote for live orders. [Buyer tabulation, item 40](<https://files-backend.assets.thrillshare.com/documents/asset/uploaded_file/1469/Mcallenisd/4d71b4ac-4700-4c4a-855e-1064085002da/2015-116-Electrical-Tabs-by-Item.pdf?disposition=inline>)

@@ -1,0 +1,4 @@
+event_id,event,sku,source,destination,unit,quantity
+E01,sale,0042,Shop-A,,pack,1
+E02,sale,0042,Shop-A,,each,2
+E03,transfer,0042,Shop-A,Shop-B,case,1

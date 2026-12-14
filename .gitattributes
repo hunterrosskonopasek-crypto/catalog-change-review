@@ -1,2 +1,3 @@
 # Keep the offline page byte-for-byte identical to the copy inside its published ZIP.
 /free-tools/25-sku-diagnostic/HWC-Free-25-SKU-Diagnostic.html text eol=lf
+/examples/stock-transfer/transfer-check.html text eol=lf

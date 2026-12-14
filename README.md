@@ -30,7 +30,9 @@ The example reports four review items. Before record 1 changes from six units pe
 
 **Will the right items ship?** [Compare a cart with its ERP order in your browser](https://hunterworkflowconsulting.com/cart-order-comparison?utm_source=github&utm_medium=readme&utm_campaign=cart_order). Two swapped packs leave the total at 44 pieces and $149 while one line is short 22 pieces. Try the correction or check up to 25 lines of your own without uploading your files.
 
-For repeat tests, [run the cart comparison in a workflow](examples/cart-order/README.md). Set `review-mode` to `cart-order`. Use the original cart as `before`, the first order as `after` and a later export as `corrected` when available. The check flags any remaining line differences and reports equivalent pack conversions for a person to verify. It never modifies an order.
+[Create a local cart review brief](examples/cart-order/README.md#review-the-order-without-sharing-line-details) to see which differences cancel out in the totals and what to check next. If a line remains open, the brief includes an optional request for a mapping review without any file data or counts.
+
+For repeat tests, [run the cart comparison in a workflow](examples/cart-order/README.md#use-the-github-action). Set `review-mode` to `cart-order` for counts or `cart-brief` for a job summary with review steps. Use the original cart as `before`, the first order as `after` and a later export as `corrected` when available. The check flags any remaining line differences and reports equivalent pack conversions for a person to verify. It never modifies an order.
 
 If a comparison finds **more than 50 key-validation errors**, or its schema identifies **multiple ERP systems**, the default CLI on main suggests a review route and a recurring check on standard error. Tagged Actions retain the behavior of their release.
 

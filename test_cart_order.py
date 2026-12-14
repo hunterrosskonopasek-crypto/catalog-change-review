@@ -1,11 +1,13 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from urllib.parse import parse_qs, urlsplit
 
 from cart_order import BadInput, compare, HEADER, MAX_BYTES
 
@@ -164,6 +166,125 @@ class CartChecks(unittest.TestCase):
                 self.assertEqual(json.loads(run.stdout),
                                  compare(CART, order, correction, summary_only=True))
 
+    def brief(self, *files, status=1):
+        run = subprocess.run([sys.executable, "-B", str(ROOT / "cart_order.py"), "--brief",
+                              "--", *map(str, files)], capture_output=True, text=True)
+        self.assertEqual(run.returncode, status, run.stderr)
+        if status == 2:
+            self.assertEqual(run.stdout, "")
+            self.assertEqual(json.loads(run.stderr), {"error": "Check cart and order inputs"})
+        else:
+            self.assertEqual(run.stderr, "")
+        return run.stdout
+
+    def test_brief_catches_offsets_and_removes_request_after_correction(self):
+        first = self.brief(CART, ORDER)
+        self.assertIn("Different piece count (2)", first)
+        self.assertIn("cancel out in the total piece count", first)
+        self.assertNotIn("dollar amount", first)
+        self.assertNotRegex(first, r"TEST7|00017|00421|00168|22 pieces|\$149")
+        fixed = self.brief(CART, ORDER, FIXED, status=0)
+        self.assertIn("| 2 | 2 | 0 | 0 |", fixed)
+        self.assertIn("Pack changes with matching pieces and amounts** 2", fixed)
+        self.assertIn("does not authorize shipment", fixed)
+        self.assertNotRegex(fixed, r"cancel out|Jotform|https://|Different piece count")
+
+    def test_brief_checks_both_dimensions_without_double_counting(self):
+        b = "DEMO,02,00168,1,3,7.00\n"
+        cart = self.write("cart", ROW + b)
+        order = self.write("order", ROW.replace("96.00", "96.01") +
+                           b.replace(",3,7.00", ",4,6.99"))
+        brief = self.brief(cart, order)
+        self.assertIn("original cart** 2", brief)
+        self.assertIn("Different piece count (1)", brief)
+        self.assertIn("Different line total (2)", brief)
+        self.assertIn("counts once", brief)
+        self.assertIn("cancel out in the total dollar amount", brief)
+        self.assertNotIn("cancel out in the total piece count", brief)
+
+    def test_brief_rechecks_identity_before_reporting_equal_totals(self):
+        cart = self.write("cart", ROW + "DEMO,02,00168,1,3,7.00\nDEMO,03,00555,1,4,5.00\n")
+        order = self.write("order", ROW.replace("96.00", "96.01") +
+                           "DEMO,02,00168,1,3,6.99\nDEMO,03,wrong,1,4,5.00\n")
+        changed = self.write("changed", ROW + "DEMO,02,other,1,3,6.99\nDEMO,04,00555,1,4,5.00\n")
+        self.assertNotIn("cancel out", self.brief(cart, order))
+        brief = self.brief(cart, order, changed)
+        self.assertIn("| 3 | 1 | 1 | 2 |", brief)
+        for reason in ("Missing from the order", "Only in the order", "Different SKU"):
+            self.assertIn(reason + " (1)", brief)
+        self.assertIn("different reason", brief)
+        self.assertNotRegex(brief, r"cancel out|Different line total|wrong|other")
+
+    def test_brief_inquiry_is_fixed_and_contains_no_input_values(self):
+        cart = self.write("private_cart", "private_cart_id,private_line,secret_sku,1,614,8888.00\n")
+        order = self.write("private_order", "private_cart_id,private_line,secret_sku,1,664,5555.00\n")
+        urls = []
+        for brief in (self.brief(cart, order), self.brief(CART, FIXED, ORDER)):
+            self.assertNotRegex(brief, r"private_|secret_sku|614|664|8888|5555|333300|_record")
+            url, = re.findall(r"https://[^)]+", brief)
+            urls.append(url)
+        self.assertEqual(urls[0], urls[1])
+        parsed = urlsplit(urls[0])
+        self.assertEqual((parsed.netloc, parsed.path, parsed.fragment),
+                         ("form.jotform.com", "/263065301224041", ""))
+        fields = parse_qs(parsed.query, strict_parsing=True)
+        self.assertEqual(set(fields), {"whatIs", "q4_textarea2"})
+        self.assertEqual(fields["whatIs"], ["Catalog"])
+        text, = fields["q4_textarea2"]
+        self.assertIn("GitHub cart-to-ERP brief", text)
+        self.assertNotRegex(text, r"\d|private_|secret_sku|TEST7")
+
+    def test_brief_rejects_invalid_exports_and_conflicting_modes(self):
+        self.brief(CART, ORDER, ORDER, status=2)
+        self.brief(CART, self.path / "private_missing", FIXED, status=2)
+        self.brief(CART, self.a, status=2)
+        run = subprocess.run([sys.executable, "-B", str(ROOT / "cart_order.py"), "--brief",
+                              "--summary-only", str(CART), str(ORDER)], capture_output=True, text=True)
+        self.assertEqual((run.returncode, run.stdout), (2, ""))
+
+
+class SummaryDestination(unittest.TestCase):
+    def run_brief(self, destination, *files):
+        env = dict(os.environ)
+        env.pop("GITHUB_STEP_SUMMARY", None)
+        if destination is not None:
+            env["GITHUB_STEP_SUMMARY"] = str(destination)
+        return subprocess.run([sys.executable, "-B", str(ROOT / "cart_order.py"), "--action", "--",
+                               *map(str, files)], env=env, capture_output=True, text=True)
+
+    def test_summary_is_private_and_preserves_previous_steps(self):
+        with tempfile.TemporaryDirectory() as temp:
+            summary = Path(temp) / "summary"
+            for correction, status in ((None, 1), (FIXED, 0)):
+                summary.write_text("Previous step\n", encoding="utf-8")
+                files = [CART, ORDER] + ([correction] if correction else [])
+                run = self.run_brief(summary, *files)
+                self.assertEqual(run.returncode, status, run.stderr)
+                self.assertEqual(json.loads(run.stdout), compare(CART, ORDER, correction, True))
+                text = summary.read_text(encoding="utf-8")
+                self.assertTrue(text.startswith("Previous step\n\n# Cart and ERP"))
+                self.assertEqual("https://form.jotform.com/" in text, bool(status))
+                self.assertNotRegex(text + run.stderr + run.stdout, r"00017|00421|TEST7|96\.00|cart_record")
+
+    def test_missing_or_shared_destination_and_bad_exports_leave_files_intact(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            local = [folder / p.name for p in (CART, ORDER, FIXED)]
+            for source, target in zip((CART, ORDER, FIXED), local):
+                shutil.copyfile(source, target)
+            missing = folder / "private_missing"
+            for dest in [None, folder, missing] + local:
+                run = self.run_brief(dest, *local)
+                self.assertEqual((run.returncode, run.stdout), (2, ""))
+                self.assertNotIn("private_missing", run.stderr)
+            self.assertFalse(missing.exists())
+            self.assertEqual([f.read_bytes() for f in local], [f.read_bytes() for f in (CART, ORDER, FIXED)])
+            summary = folder / "summary"
+            summary.touch()
+            run = self.run_brief(summary, CART, missing, FIXED)
+            self.assertEqual((run.returncode, run.stdout, summary.read_bytes()), (2, "", b""))
+            self.assertNotIn("private_missing", run.stderr)
+
 
 @unittest.skipUnless(os.name == "posix" and shutil.which("bash"), "Bash runner required")
 class PackagedCartAction(unittest.TestCase):
@@ -192,3 +313,22 @@ class PackagedCartAction(unittest.TestCase):
             self.assertEqual(run.returncode, 2, run.stderr)
             self.assertEqual(run.stdout, "")
             self.assertNotIn("--hidden-input", run.stderr)
+
+    def test_cart_brief_in_action(self):
+        with tempfile.TemporaryDirectory() as temp:
+            summary = Path(temp) / "summary"
+            summary.touch()
+            for correction, code in ((None, 1), (FIXED, 0), (ORDER, 2)):
+                summary.write_bytes(b"")
+                run = self.invoke(REVIEW_MODE="cart-brief", GITHUB_STEP_SUMMARY=str(summary),
+                                  CORRECTED_FILE=str(correction or ""))
+                self.assertEqual(run.returncode, code, run.stderr)
+                if code == 2:
+                    self.assertEqual((summary.read_bytes(), run.stdout), (b"", ""))
+                else:
+                    self.assertEqual(json.loads(run.stdout), compare(CART, ORDER, correction, True))
+                    self.assertEqual("https://" in summary.read_text(encoding="utf-8"), bool(code))
+            for settings in ({"KEY_COLUMNS": "sku"}, {"AFTER_FILE": "--private-input"}):
+                run = self.invoke(REVIEW_MODE="cart-brief", GITHUB_STEP_SUMMARY=str(summary), **settings)
+                self.assertEqual((run.returncode, run.stdout, summary.read_bytes()), (2, "", b""))
+                self.assertNotIn("--private-input", run.stderr)

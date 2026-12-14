@@ -31,6 +31,21 @@ The [script](../../cart_order.py) uses the Python standard library and makes no 
 
 The correction expresses the first product as 24 individual pieces. Both lines with a different pack and the same pieces and cents appear under `equivalent_pack_changes`. A zero exit does not establish that a customer accepted a different package, that a price was approved or that the order is ready to ship.
 
+## Review the order without sharing line details
+
+Run these commands separately to save a Markdown brief for each version. The first exits 1 because two lines need review. The second exits 0.
+
+```sh
+python3 cart_order.py --brief examples/cart-order/cart.csv examples/cart-order/order.csv > first-review.md
+python3 cart_order.py --brief examples/cart-order/cart.csv examples/cart-order/order.csv examples/cart-order/corrected.csv > recheck.md
+```
+
+The first brief explains why the total piece count still matches. Check the selling unit and pieces per unit on both lines. The second brief shows that the correction cleared both lines. Two pack conversions still need a person to confirm the packaging. If a line is missing, added or mapped to a different product, resolve its identity before relying on totals.
+
+Only a brief with open differences offers a link to ask HWC to scope a cart-to-ERP mapping review. Opening it loads an editable Jotform draft with fixed text. The link contains no counts, file names, identifiers, amounts or findings. Leave out customer and order details. Confirm the scope, timing, price and secure file route before sending files.
+
+The brief itself contains counts and types of differences. Keep it private if those are sensitive. The command makes no network requests. Omit `--brief` for local record numbers, or use `--summary-only` for the same counts-only JSON as the Action.
+
 ## Use the GitHub Action
 
 To reproduce this example, check out this repository on an Ubuntu runner with Python 3 and use the local step below. For another repository, replace `./` with `hunterrosskonopasek-crypto/catalog-change-review@COMMIT_SHA`, using the full SHA of a reviewed revision with cart-order support. Point the paths at private test exports in the runner workspace. The default mode is `catalog`. Choose `cart-order` for a single cart and use the fixed header below. Omit all catalog column options.
@@ -47,7 +62,9 @@ To reproduce this example, check out this repository on an Ubuntu runner with Py
 
 Without `corrected`, the first order has two open lines and the step fails. With `corrected`, both order files are checked against the original cart. The latest complete export determines the exit status. An invalid file at any stage stops the comparison.
 
-The Action runs [the local command](../../cart_order.py) with `--summary-only`. Its report contains counts only. The corrected sample produces the following report.
+**Want the next steps in the workflow run?** Change `review-mode` to `cart-brief` on a revision that includes this mode. The job summary shows what to check and when opposite differences cancel out. Remove `corrected` in the example to see the two open lines and the optional HWC scope link. Restore it to see both lines clear. No request is sent by the Action. People who can view the summary can see counts and types of differences.
+
+Both modes print counts only in the job log. The original `cart-order` mode omits the job summary and links. The corrected sample produces the following report.
 
 ```json
 {

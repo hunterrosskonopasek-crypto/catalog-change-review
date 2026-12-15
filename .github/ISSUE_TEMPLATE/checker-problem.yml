@@ -1,0 +1,24 @@
+name: Report a checker problem
+description: Show a result you expected the checker to handle differently.
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. Use invented rows and names. For help with a real supplier file or order, choose **Request a private catalog review** on the previous screen.
+  - type: input
+    id: version
+    attributes:
+      label: Checker version and mode
+      placeholder: "Example: v1.8.0, cart-order"
+  - type: textarea
+    id: example
+    attributes:
+      label: What did you run?
+      description: Include the command or workflow step and the smallest fictional input that shows the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true

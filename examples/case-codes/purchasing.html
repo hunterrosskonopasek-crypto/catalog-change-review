@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-43GqTSY+rIQihhIZW+RknzAMnuRggoGiEOKciN6asxM='; style-src 'sha256-f/d9GtfoEdtAJH+6PS4V6gIi9is0bxBfKV6L2A2kXKQ='; base-uri 'none'; form-action 'none'">
+<title>Item and case review for purchasing</title>
+<style>:root{--green:#115a4d;--line:#cbd9d4;--soft:#e9f2ee;color:#142f3a;font:1rem/1.55 system-ui,sans-serif;background:#eef4f3}*{box-sizing:border-box}body{margin:0}main{max-width:52rem;margin:auto;padding:clamp(1rem,4vw,3rem)}section{background:#fff;padding:clamp(1rem,4vw,2rem);border-radius:1rem;border:1px solid var(--line)}h1{font: bold clamp(1.6rem,4vw,2.35rem)/1.12 Georgia,serif;margin:.4em 0}label{font-weight:650}input{display:block;margin:.25rem 0;width:100%;border:1px solid var(--green);border-radius:.4rem}button{padding:.55rem .9rem;border-radius:.4rem;cursor:pointer;border:1px solid var(--green);background:#fff;color:var(--green);font:inherit}button:hover{background:var(--soft)}.tag{color:var(--green);font-size:.8rem;font-weight:700;letter-spacing:.08em;margin:0 0 .75rem}.check-actions{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1rem}.check-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:1rem}.small{font-size:.94rem}#main .intro{padding:2rem 0 .4rem}
+#main .intro h1{font-size:clamp(2.05rem,5vw,3.6rem)}
+#main .intro p{font-size:1.08rem}
+#main .calculator{padding:clamp(1rem,3vw,1.7rem)}
+#main .calculator h2{font-size:clamp(1.55rem,3vw,2rem)}
+#main .figures{margin:.7rem 0;gap:.55rem;grid-template-columns:repeat(3,minmax(0,1fr))}
+#main .figures div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:.3rem;border-radius:.4rem}
+#main .figures dd{line-height:1.15;color:var(--green)}
+#main .figures dt{line-height:1.35}
+#main .figures+p{font-size:.93rem}
+#main p:last-child{margin-bottom:0}
+#main .check-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+#main .check-grid label{font-weight:650}
+#main .check-grid input{display:block;font:inherit;font-weight:400;font-variant-numeric:tabular-nums;color:var(--ink);border:1px solid var(--green);border-radius:.35rem;width:100%;padding:.64rem;margin:.35rem 0 0}
+#main .check-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin:.9rem 0 0}
+#main .check-actions button,#main .check-actions a{min-height:44px;font-weight:650;line-height:1.4}
+#main .check-actions a{display:inline-flex;align-items:center}
+#main .check-actions .buy,#compare-codes{background:var(--green);color:white;border-radius:.4rem;padding:.65rem 1rem;text-decoration:none}
+#main .check-actions .buy:hover,#compare-codes:hover{background:#0a4138}
+#main .check-actions button:focus-visible{outline:3px solid #af6200;outline-offset:3px}
+#comparison{border-left:.3rem solid var(--green);padding:.85rem 1rem;background:var(--soft);margin-top:.9rem}
+#action{display:block}
+#main .next{border-top:1px solid var(--line);padding-top:1rem;margin-top:1rem}
+#main .small{font-size:.94rem}
+@media(max-width:39rem){
+  #main .check-grid{grid-template-columns:1fr;gap:.65rem}
+  #main .figures{grid-template-columns:1fr}
+  #main .figures div{flex-direction:row-reverse;justify-content:flex-end;align-items:center;padding:.65rem;gap:.75rem}
+  #main .figures dd{font-size:1.65rem;min-width:5.1rem}
+  #main .check-actions{gap:.45rem}
+  #main .check-actions button{padding:.6rem .8rem}
+  #main .check-actions .buy{width:100%;justify-content:center}
+}
+
+#file-review{scroll-margin-top:1.5rem}
+#file-review details{margin:1.2rem 0}
+#file-review summary{cursor:pointer;color:var(--green);font-weight:650}
+#file-review input{max-width:100%;min-width:0;padding:.65rem;font-size:.94rem}
+#file-review label{min-width:0}
+#file-review input::file-selector-button{padding:.42rem .6rem;border:1px solid var(--line);border-radius:.3rem;background:white;color:var(--green);font:inherit;cursor:pointer}
+#file-review #cr-run,#file-review #cr-save{background:var(--green);color:white;padding:.7rem 1rem;border-radius:.4rem;font-weight:650;min-height:44px}
+#file-review #cr-result:not(:empty){background:var(--soft);border-left:4px solid var(--green);padding:.75rem 1rem;font-weight:650}
+#file-review #cr-detail p{margin:.35rem 0}
+#file-review #cr-save{margin-top:.85rem}
+#file-review #cr-save[hidden],#file-review #cr-result:empty{display:none}
+#file-review :focus-visible{outline:3px solid #af6200;outline-offset:3px}
+</style></head>
+<body><main id="main"><section class="calculator" id="file-review" aria-labelledby="cr-title">
+<p class="tag">PURCHASING &nbsp; / &nbsp; OFFLINE CHECK</p>
+<h1 id="cr-title">Does one product’s case scan as another item?</h1>
+<p>Check a supplier CSV across rows. If the supplier sends a correction, compare both files to catch changes to rows that were clear the first time.</p>
+<div class="check-actions"><button id="cr-demo" type="button">Try a three-row correction</button><button id="cr-sample" type="button">Download example CSV</button></div>
+<details><summary>How to prepare your files</summary>
+<p>Use one row per SKU for single-product cases. Start with the example’s four column names. Keep leading zeros and use a whole number of pieces from 2 to 999999. Leave out assorted cases.</p>
+<p>Save each file as a UTF-8 CSV with up to 10,000 data rows, 2,048 characters per line and 4 MiB in total. Use the same unique SKUs in both files. Row order can change.</p></details>
+<div class="check-grid">
+<label>Original CSV<input type="file" id="cr-first" accept=".csv,text/csv" aria-describedby="cr-note"></label>
+<label>Revised CSV (optional)<input type="file" id="cr-second" accept=".csv,text/csv" aria-describedby="cr-note"></label>
+</div>
+<p class="small" id="cr-note">The check runs on this device. The printable report contains record numbers, checks and file fingerprints. It leaves out filenames, products and barcode values.</p>
+<div class="check-actions"><button id="cr-run" type="button">Check files</button><button id="cr-clear" type="button">Clear files</button></div>
+<div role="status" aria-live="polite" aria-atomic="true"><p id="cr-result"></p><div id="cr-detail"></div></div>
+<button id="cr-save" type="button" hidden>Save printable HTML report</button>
+</section>
+<p class="small">Single-product cases only. Check supplier labels before approving an import.</p>
+<noscript>Open this file in a current browser with JavaScript enabled to check your data.</noscript>
+</main><script>'use strict';
+
+const MAX_ROWS = 25000;
+const MAX_BYTES = 4 * 1024 * 1024;
+
+// Based on the HWC catalog change review parser. Count logical records so quoted newlines
+// remain part of the field, and reject a malformed record before reporting any counts.
+function parseCatalog(text, rowLimit = MAX_ROWS) {
+  if (text.includes('\0')) throw new Error('Export a UTF-8 CSV. This file contains a NUL character.');
+  text = text.replace(/^\uFEFF/, '');
+  const rows = [];
+  let row = [], field = '', quoted = false, closed = false;
+  let cells = 0;
+  function finishField() {
+    row.push(field);
+    field = '';
+    closed = false;
+    cells++;
+    if (row.length > 128 || cells > 500000) throw new Error('Use an export with up to 128 columns and 500,000 cells.');
+  }
+  function finishRow() {
+    finishField();
+    if (rows.length && row.length !== rows[0].length) {
+      throw new Error('Data record ' + rows.length + ' has a different number of columns from its header.');
+    }
+    rows.push(row);
+    row = [];
+    if (rows.length > rowLimit + 1) throw new Error('Use a sample of up to ' + rowLimit.toLocaleString('en-US') + ' data records.');
+  }
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') field += c;
+      else if (text[i + 1] === '"') { field += '"'; i++; }
+      else { quoted = false; closed = true; }
+    } else if (c === ',') finishField();
+    else if (c === '\r' || c === '\n') {
+      finishRow();
+      if (c === '\r' && text[i + 1] === '\n') i++;
+    } else if (c === '"' && field === '' && !closed) quoted = true;
+    else if (c === '"' || closed) throw new Error('Unexpected quotation mark or text after a quoted field in record ' + (rows.length + 1) + '.');
+    else field += c;
+  }
+  if (quoted) throw new Error('The final quoted field is incomplete.');
+  if (row.length || field.length || closed) finishRow();
+  const headers = rows.shift();
+  if (!headers || !rows.length) throw new Error('Include a header and at least one data record.');
+  if (headers.some(h => !h.trim()) || new Set(headers.map(h => h.trim())).size !== headers.length) {
+    throw new Error('Give each column a distinct, nonblank heading.');
+  }
+  return {headers, rows};
+}
+
+function gtinIssue(value) {
+  if (!value.trim()) return 'Missing GTIN';
+  if (!/^(?:\d{8}|\d{12}|\d{13}|\d{14})$/.test(value)) return 'GTIN length or characters';
+  let sum = 0, weight = 3;
+  for (let i = value.length - 2; i >= 0; i--) {
+    sum += Number(value[i]) * weight;
+    weight = 4 - weight;
+  }
+  if (Number(value.at(-1)) !== (10 - sum % 10) % 10) return 'GTIN check digit';
+  if (/^0+$/.test(value)) return 'All-zero GTIN';
+  return '';
+}
+
+'use strict';
+(function () {
+  const node = typeof module !== 'undefined' && module.exports;
+  const {parseCatalog, gtinIssue} = node ? require('./catalog-file-check.js') : window;
+  const columns = ['sku','item_gtin','case_gtin','units_per_case'];
+  const rules = {
+    item_format: ['Item barcode','Check all digits against the item label, including leading zeros.'],
+    case_format: ['Case barcode','Ask for the complete case code and confirm its check digit.'],
+    case_quantity: ['Case quantity','Confirm a whole number of pieces from 2 to 999999.'],
+    item_and_case_share_code: ['Item and case overlap','Compare the two packaging levels. Verify the label for each before import.'],
+    conflicting_case_contents: ['Conflicting case contents','Ask which item and piece count belong to this case code.'],
+    changed_unflagged_record: ['Previously clear row changed','Confirm the extra edit against the original or restore that row.']
+  };
+  const sample = [columns.join(','),'Clip-A,290100000011,12901000000104,6',
+    'Clip-B,290100000028,00290100000011,12','Clip-C,290100000035,12901000000302,24'].join('\n')+'\n';
+  const revision = sample.replace('00290100000011','12901000000203').replace('12901000000302','22901000000309');
+  function flag(held, n, code) {
+    if (!held.has(n)) held.set(n,new Set());
+    held.get(n).add(code);
+  }
+  function inspect(text) {
+    if (/\r(?!\n)|[\p{C}]/u.test(text.replace(/^\uFEFF/,'').replace(/\r?\n/g,'')) || /\r(?!\n)/.test(text))
+      throw Error('Use one line per record, with no control characters.');
+    if (text.split('\n').some(line=>line.length>2048)) throw Error('Keep each row within 2,048 characters.');
+    const {headers,rows} = parseCatalog(text,10000);
+    const order = columns.map(name=>headers.indexOf(name));
+    if (headers.length!==4 || order.includes(-1)) throw Error('Use the four headings in the sample CSV.');
+    const keys = new Map(), held = new Map(), items = new Map(), cases = new Map(), contents = new Map();
+    function add(index,key,value) {
+      if(!index.has(key)) index.set(key,new Set());
+      index.get(key).add(value);
+    }
+    rows.forEach((row,i)=>{
+      if(row.some(s=>/[\r\n]/.test(s))) throw Error('Use one line per record.');
+      const [sku,item,box,count] = order.map(j=>row[j]);
+      if (!sku || sku!==sku.trim() || keys.has(sku)) throw Error('Use unique, nonblank SKUs without surrounding spaces.');
+      const n=i+1;
+      keys.set(sku,{n,item,box,count});
+      const a = gtinIssue(item) ? '' : item.padStart(14,'0');
+      const b = gtinIssue(box) ? '' : box.padStart(14,'0');
+      const qty = /^[1-9][0-9]{0,5}$/.test(count) && Number(count)>=2;
+      if (a) add(items,a,n); else flag(held,n,'item_format');
+      if (b) add(cases,b,n); else flag(held,n,'case_format');
+      if (!qty) flag(held,n,'case_quantity');
+      if (a && b && qty) add(contents,b,a+'-'+count);
+    });
+    for(const [id,positions] of cases) {
+      if (items.has(id)) for(const n of [...items.get(id),...positions]) flag(held,n,'item_and_case_share_code');
+      if(contents.get(id)?.size>1) for(const n of positions) flag(held,n,'conflicting_case_contents');
+    }
+    return {keys,held};
+  }
+  function summary(scan) {
+    return {records:scan.keys.size,held:scan.held.size,
+      review:[...scan.held].sort(([a],[b])=>a-b).map(([record,set])=>({record,reasons:[...set].sort()}))};
+  }
+  function compare(original,corrected) {
+    const a=inspect(original), result={original:summary(a)};
+    if(corrected!==undefined) {
+      const b=inspect(corrected);
+      if (a.keys.size!==b.keys.size || [...b.keys.keys()].some(k=>!a.keys.has(k)))
+        throw Error('The revision must contain the same SKUs as the original. Check for additions or omissions.');
+      for(const [key,row] of b.keys) {
+        const old=a.keys.get(key);
+        if(!a.held.has(old.n) && (row.item!==old.item || row.box!==old.box || row.count!==old.count))
+          flag(b.held,row.n,'changed_unflagged_record');
+      }
+      result.corrected=summary(b);
+    }
+    return result;
+  }
+  function report(data,hashes,demo) {
+    const parts=['<!doctype html><html lang="en"><meta charset="utf-8">',
+      '<meta name="viewport" content="width=device-width,initial-scale=1">',
+      '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;; base-uri &apos;none&apos;; form-action &apos;none&apos;">',
+      '<title>Item and case review</title><style>body{max-width:48rem;margin:3rem auto;padding:0 5%;font:1rem/1.5 system-ui;color:#122e32}h1{line-height:1.12}h2{border-top:2px solid #22705f;padding-top:.7rem}h2,h3{break-after:avoid}h3{margin-bottom:0}p{margin:.35rem 0 1rem}code{overflow-wrap:anywhere}small{display:block}strong{color:#794300}@media print{body{margin:0;font-size:10pt}}</style>',
+      '<main><small>PURCHASING &nbsp; / &nbsp; CASE RULES 1.0'+(demo?' &nbsp; / &nbsp; FICTIONAL EXAMPLE':'')+'</small>',
+      '<h1>Item and case review</h1><p>Data record 1 follows the header. Use each file’s own row order. Counts refer to distinct records. A record may need several checks.</p>'];
+    for(const key of ['original','corrected']) {
+      if(!data[key]) continue;
+      const {held,records,review}=data[key], hash=hashes[key];
+      if (!/^[a-f0-9]{64}$/.test(hash)) throw Error('Unable to verify the file reference.');
+      parts.push('<h2>'+(key==='original'?'Original':'Revision')+' · '+held+' of '+records+' held</h2>',
+        '<small>SHA-256 of the exact CSV bytes</small><code>'+hash+'</code>');
+      for(const [code,[label,action]] of Object.entries(rules)) {
+        if(key==='original' && code==='changed_unflagged_record') continue;
+        const numbers=review.filter(row=>row.reasons.includes(code)).map(row=>row.record);
+        if(!numbers.every(Number.isSafeInteger)) throw Error('Invalid record reference.');
+        parts.push('<h3>'+label+'</h3>',numbers.length?'<p><strong>Review records '+numbers.join(', ')+'</strong><br>'+action+'</p>':'<p>No flags.</p>');
+      }
+    }
+    return parts.join('')+'<hr><p>For single-product cases only. A clear scan cannot confirm barcode ownership, supplier intent or approval to import. Confirm changes with the source owner.</p></main></html>';
+  }
+  if(node) {module.exports={compare,report,sample,revision};return;}
+  const el=id=>document.getElementById('cr-'+id);
+  if(!el('run')) return;
+  let generation=0, output=null;
+  function reset(clear) {
+    generation++;
+    output=null;
+    el('save').hidden=true;
+    el('result').textContent='';
+    el('detail').replaceChildren();
+    if(clear) el('first').value=el('second').value='';
+  }
+  function download(body,name,type) {
+    const url=URL.createObjectURL(new Blob([body],{type}));
+    const link=document.createElement('a');
+    link.href=url;link.download=name;link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  async function read(file) {
+    if(file.size>4194304) throw Error('Use a CSV of at most 4 MiB.');
+    const bytes=await file.arrayBuffer();
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    return {text,hash:Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')};
+  }
+  async function run(demo) {
+    reset(demo);
+    const ticket=generation, first=demo?new Blob([sample]):el('first').files[0],
+      second=demo?new Blob([revision]):el('second').files[0];
+    if(!first){el('result').textContent='Choose the original CSV first.';return;}
+    el('result').textContent='Checking on this device…';
+    try {
+      const [a,b]=await Promise.all([read(first),second?read(second):null]);
+      if(ticket!==generation) return;
+      const data=compare(a.text,b?.text), current=data.corrected||data.original;
+      output=report(data,{original:a.hash,corrected:b?.hash},demo);
+      el('result').textContent=(demo?'Fictional example. ':'')+'Original · '+data.original.held+' of '+data.original.records+' held.'+
+        (b?' Revision · '+current.held+' of '+current.records+' held.':'');
+      const lines=current.review.slice(0,5).map(row=>'Record '+row.record+' — '+row.reasons.map(code=>rules[code][0]).join(', ')+'.');
+      if(current.held>5) lines.push('The report lists all flagged records.');
+      if(!current.held) lines.push('No flags in the latest file. Confirm the labels and any edits with the supplier before import.');
+      for(const line of lines) {const p=document.createElement('p');p.textContent=line;el('detail').append(p);}
+      el('save').hidden=false;
+    } catch(e) {
+      if(ticket!==generation) return;
+      output=null;
+      el('result').textContent=e.constructor===Error?e.message:'Could not read the file. Use a UTF-8 CSV and a current browser.';
+    }
+  }
+  for(const name of ['first','second']) el(name).addEventListener('change',()=>reset(false));
+  el('demo').onclick=()=>run(true);
+  el('run').onclick=()=>run(false);
+  el('clear').onclick=()=>reset(true);
+  el('sample').onclick=()=>download(sample,'case-example.csv','text/csv');
+  el('save').onclick=()=>{if(output) download(output,'case-review.html','text/html');};
+  window.addEventListener('pagehide',()=>reset(true));
+})();
+</script></body></html>

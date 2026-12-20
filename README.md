@@ -24,6 +24,8 @@ The example reports four review items. Before record 1 changes from six units pe
 
 ## Choose a check for your export
 
+**Does a case scan as a single item?** [Check item and case barcodes across an entire supplier file](examples/case-codes/README.md). Two extra zeroes can hide the same code on different rows. Run the free offline check again after a correction to catch changes to previously clear records.
+
 **Selling parts on Shopify and eBay?** [Catch a SKU and a part number pointing to different listings](examples/listing-check/README.md). Use the four-row example or check whole exports locally so a duplicate across batches is visible.
 
 **Checking AI-written product descriptions?** [Compare a draft to approved pack counts](https://hunterworkflowconsulting.com/product-description-pack-check?utm_source=github&utm_medium=readme&utm_campaign=pack-review) or [run the local command](listing-copy/README.md) before an import. A description can get a bowl’s diameter right and still promise four bowls where the buyer receives one. [Check the correction against the original](listing-copy/README.md#check-a-correction-against-the-original) to catch a missing product or an altered reference count.

@@ -6,6 +6,16 @@ In the fictional [incoming file](incoming.csv), record 1 has item code `29010000
 
 **Have two labels in front of you?** [Compare one pair in your browser](https://hunterworkflowconsulting.com/catalog-hygiene-benchmark#check-title). For a supplier export, run the three checks below locally.
 
+## Send purchasing a report
+
+[Try the browser check](https://hunterworkflowconsulting.com/catalog-hygiene-benchmark#file-review) or [download the main ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/heads/main.zip), extract it and open [purchasing.html](purchasing.html) in a current browser. The offline file works by itself. Keep supplier files outside this repository.
+
+1. Choose **Try a three-row correction**. The original holds records 1 and 2. The supplier resolved their overlap but also changed record 3. The revision holds that record for confirmation.
+2. Choose **Save printable HTML report**. Open the downloaded file to print it or save a PDF. Each section uses the record order of its own file. The header is excluded. The SHA-256 fingerprint identifies the exact file version, including line endings.
+3. For your own review, select the original CSV and an optional revision with the same SKUs. Choose **Check files**. The browser accepts up to 10,000 rows, 4 MiB per file and 2,048 characters per line. Use the command below for larger exports within its limits.
+
+A reviewer could ask, “We expected changes to records 1 and 2. Was the new case barcode on record 3 intentional?” Send only through your approved business channel. Check the row numbers, reasons and file fingerprints before sharing. Reports contain no links, scripts, product fields or filenames.
+
 ## Run a review and verify the correction
 
 [Download the repository ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/heads/main.zip), extract it and open the folder containing `case_codes.py`. Use Python 3.8 or later. No dependencies, account or upload are required.

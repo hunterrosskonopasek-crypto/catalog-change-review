@@ -24,6 +24,8 @@ The example reports four review items. Before record 1 changes from six units pe
 
 ## Choose a check for your export
 
+**Checking a supplier correction without Python?** [Try the three-row case review in your browser](https://hunterworkflowconsulting.com/catalog-hygiene-benchmark#file-review) or [open the offline version from the ZIP](examples/case-codes/README.md#send-purchasing-a-report). The printable report gives purchasing record numbers and questions to resolve. It leaves out product names, SKUs, barcodes and prices.
+
 **Does a case scan as a single item?** [Check item and case barcodes across an entire supplier file](examples/case-codes/README.md). Two extra zeroes can hide the same code on different rows. Run the free offline check again after a correction to catch changes to previously clear records.
 
 **Selling parts on Shopify and eBay?** [Catch a SKU and a part number pointing to different listings](examples/listing-check/README.md). Use the four-row example or check whole exports locally so a duplicate across batches is visible.

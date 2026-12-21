@@ -1,0 +1,7 @@
+sku,selling_unit,base_unit,base_units_per_selling_unit,price_usd_per_selling_unit,evidence_ref,approved_on
+17,EA,EA,1,6.50,LINE-B,2026-11-04
+0017,CS,EA,12,30.00,LINE-A,2026-11-04
+1234567890123456,EA,EA,1,4.25,LINE-C,2026-11-04
+2E5,EA,EA,1,9.25,LINE-D,2026-11-04
+B27,EA,EA,1,2.25,LINE-F,2026-11-04
+B27,CS,EA,6,10.25,LINE-E,2026-11-04

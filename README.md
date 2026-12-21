@@ -97,6 +97,8 @@ WordPress agencies can [try the checker in Playground or install the plugin](wor
 
 [Check cases versus individual units before quoting a group of supplies](examples/case-pack-bid-review/README.md). The editable worksheet compares a whole-case order with a piece-count estimate and flags the lines where the estimator needs a pack source or a pricing decision.
 
+[Compare two supplier bids and match the winning invoice](examples/bid-to-invoice/README.md). A $2.16 fitting beats a $2.00 quote once full packs and freight are included. Follow the same order through a short receipt and a credit using three fictional CSV files.
+
 [Check an OroCommerce product import](examples/orocommerce-product-units/README.md) to see how a changed carton conversion can double the cost of 120 labels with every price-list row unchanged.
 
 [Review a university hosted price catalog](examples/university-hosted-catalog/README.md) to distinguish an agreed price increase from a change in pack size or an unknown pack count.

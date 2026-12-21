@@ -135,6 +135,13 @@ class Review(unittest.TestCase):
     def test_a_missing_weight_needs_a_real_weight_beside_it(self):
         self.assertEqual(self.kinds(variant("12 Pack", "40.00", 5), variant("24 Pack", "78.00", 0)), [])
 
+    def test_a_case_beside_a_set_is_priced_as_a_case_of_sets_before_it_is_called_dearer(self):
+        self.assertEqual(self.kinds(variant("SET OF 6", "16.00", 600, "A"), variant("CASE OF 12", "156.00", 7200, "B")), [])
+        self.assertEqual(self.kinds(variant("SET OF 2", "9.99", 200, "A"), variant("CASE OF 12", "144.00", 2400, "B")),
+                         ["unit_price_up"])
+        self.assertEqual(self.kinds(variant("Each", "5.60", 100, "A"), variant("Case of 12", "91.81", 1200, "B")),
+                         ["unit_price_up"])
+
     def test_a_larger_pack_is_also_compared_with_the_next_one_down(self):
         rows = [variant("Each", "1.00", 100), variant("5 Pack", "4.50", 500), variant("10 Pack", "9.50", 1000)]
         text = check.review([product(*rows)])[1]

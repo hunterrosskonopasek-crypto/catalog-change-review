@@ -37,6 +37,7 @@ WORDS = [(re.compile(r"\b(?:double|twin)[\s-]pack\b", re.I), 2), (re.compile(r"\
          (re.compile(r"\b(?:1\s*[/-]?\s*)?(?:each|ea|single|singles|individual)\b", re.I), 1)]
 NESTED = re.compile(rf"\b{HOLDER}\s+of\s+{NUMBER}\s*(?:{HOLDER}|dozen)\b", re.I)   # a count of containers
 FILLER = {"bulk", "unit", "units", "case", "pack", "qty", "quantity", "total"}   # "Bulk - 120 count" is "120 count"
+OUTER = re.compile(r"\b(?:cases?|cs|cartons?|ctn|pallets?)\b", re.I)   # "Case of 12" beside "Set of 4" may hold 12 sets
 PLACEHOLDER = Decimal("0.01")
 TINY_GRAMS = 15
 ORDER = ("same_price", "lower_weight", "same_weight", "unit_price_up", "same_sku", "weight_missing")
@@ -126,6 +127,13 @@ def rows(product):
         }
 
 
+def units(small, big):
+    """Return the most units the larger pack could hold: a case beside a set may be a case of sets."""
+    if small["quantity"] > 1 and OUTER.search(big["label"]) and not OUTER.search(small["label"]):
+        return big["quantity"] * small["quantity"]
+    return big["quantity"]
+
+
 def compare(small, big):
     """Return (kind, facts) for every way the larger pack disagrees with the smaller one."""
     found = []
@@ -137,7 +145,7 @@ def compare(small, big):
     if small["price"] > PLACEHOLDER and big["price"] == small["price"]:
         if clear:
             found.append(("same_price", dict(facts, bp=show_money(big["price"]))))
-    elif small["price"] > PLACEHOLDER and big["price"] / big["quantity"] > small["price"] / small["quantity"] * Decimal("1.02"):
+    elif small["price"] > PLACEHOLDER and big["price"] / units(small, big) > small["price"] / small["quantity"] * Decimal("1.02"):
         found.append(("unit_price_up", dict(facts, bu=show_money(big["price"] / big["quantity"]),
                                             su=show_money(small["price"] / small["quantity"]))))
     if small["grams"] >= TINY_GRAMS and big["grams"]:

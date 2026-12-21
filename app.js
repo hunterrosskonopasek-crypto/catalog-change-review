@@ -164,16 +164,43 @@
     showSetAside(aside);
     $('results').hidden = false;
 
-    var about = domain || 'my store';
-    var ask = n
-      ? 'I ran the free pack check on ' + about + '. It listed ' + plural(n, 'product', 'products') + ' to check (' + breakdown(s.byKind) + '). Please tell me what a review of the catalog would cover and cost.'
-      : 'I ran the free pack check on ' + about + '. Please tell me what a catalog review would cover and cost.';
-    $('ask-title').textContent = n ? 'Want these fixed and the rest of the catalog checked?' : 'Want the whole catalog checked?';
-    $('ask-form').textContent = n ? 'Send this list to Hunter' : 'Ask Hunter about a review';
-    $('ask-form').href = FORM + encodeURIComponent(ask + '\nBest way to reply:');
-    $('ask-mail').href = MAIL + '?subject=' + encodeURIComponent('Pack check for ' + about) + '&body=' + encodeURIComponent(ask + '\n\nBest way to reply:');
+    var ask = 'I used the free Shopify pack check.\n' +
+      (n ? 'Please scope a review of ' + plural(n, 'flagged product', 'flagged products') +
+        ' (' + breakdown(s.byKind) + ').' : 'Please scope a review of one product family.') +
+      '\nPlease confirm the price, timing and a secure way to share a file.\nStore or product family (optional):';
+    $('ask-title').textContent = n ? 'Want a second look at these findings?' : 'Need a catalog review?';
+    $('ask-form').textContent = n ? 'Ask about these findings' : 'Ask Hunter about a review';
+    $('ask-form').href = FORM + encodeURIComponent(ask);
+    $('ask-mail').href = MAIL + '?subject=Pack%20check&body=' + encodeURIComponent(ask);
+    summaryNote.textContent = n ? 'The form and email include the count and issue types. Your store address, product details and CSV stay out of the request unless you add them.' :
+      'You can describe the scope before sharing any product data. No file is attached.';
+    summaryNote.hidden = false;
+    var hasPrice = ['same_price', 'costs_less', 'unit_price_up'].some(function (key) { return s.byKind[key] > 0; });
+    tools.hidden = !hasPrice;
     $('results').focus({ preventScroll: true });
     $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  var summaryNote = el('p', 'fine');
+  var tools = el('p', 'fine');
+  var priceTool = el('a', '', 'Check your intended case discount');
+  priceTool.href = 'https://hunterworkflowconsulting.com/pack-price-check';
+  priceTool.target = '_blank';
+  priceTool.rel = 'noopener noreferrer';
+  tools.append(priceTool, ' in a new tab. Your prices stay here.');
+  summaryNote.hidden = tools.hidden = true;
+  $('ask-text').after(summaryNote, tools);
+  var originalForm = $('ask-form').href, originalMail = $('ask-mail').href;
+  var originalHeading = $('ask-title').textContent;
+  var fileRead = 0;
+  function resetInquiry() {
+    $('ask-title').textContent = originalHeading;
+    $('ask-form').textContent = 'Ask Hunter about a review';
+    $('ask-form').href = originalForm;
+    $('ask-mail').href = originalMail;
+    summaryNote.hidden = tools.hidden = true;
+    $('results').hidden = true;
+    state.result = null;
   }
 
   function offerUpload(why) {
@@ -183,9 +210,11 @@
 
   async function run(input) {
     if (state.busy) return;
+    ++fileRead;
+    resetInquiry();
     var domain = P.normalizeDomain(input);
     if (!domain) { setStatus('Enter a store address such as yourstore.com.', true); $('store').focus(); return; }
-    state.busy = true; $('go').disabled = true; $('results').hidden = true; $('upload').hidden = true;
+    state.busy = true; $('csv').disabled = true; $('go').disabled = true; $('results').hidden = true; $('upload').hidden = true;
     setStatus('Reading the public product list at ' + domain + '.');
     try {
       var got;
@@ -208,7 +237,7 @@
         offerUpload('That usually means the store is not on Shopify, is behind a password, has its product feed turned off, or its bot protection turned this request away. Trying again in a minute sometimes works. You can also run the same check on a product export.');
         $('upload').scrollIntoView({ block: 'nearest' });
       }
-    } finally { state.busy = false; $('go').disabled = false; }
+    } finally { state.busy = false; $('csv').disabled = false; $('go').disabled = false; }
   }
 
   $('check').addEventListener('submit', function (e) { e.preventDefault(); run($('store').value); });
@@ -236,17 +265,21 @@
 
   $('csv').addEventListener('change', function () {
     var file = this.files && this.files[0];
-    if (!file) return;
+    if (!file || state.busy) return;
+    var currentRead = ++fileRead;
+    resetInquiry();
     if (file.size > 60 * 1024 * 1024) { setStatus('That file is larger than 60 MB. Export one collection at a time.', true); return; }
     var reader = new FileReader();
     reader.onload = function () {
+      if (currentRead !== fileRead) return;
       try {
-        var domain = P.normalizeDomain($('store').value) || '';
+        // An export may be unrelated to the last public store. Never label it with that address.
+        var domain = '';
         setStatus('');
         render(domain || 'Your export', domain, P.analyze(P.fromCsv(String(reader.result)), domain), '');
       } catch (err) { setStatus(err.message, true); }
     };
-    reader.onerror = function () { setStatus('That file could not be read on this device.', true); };
+    reader.onerror = function () { if (currentRead === fileRead) setStatus('That file could not be read on this device.', true); };
     reader.readAsText(file);
   });
 

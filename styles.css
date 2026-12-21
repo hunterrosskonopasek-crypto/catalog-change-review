@@ -95,8 +95,8 @@ mark{background:var(--mark);box-shadow:0 0 0 1px var(--mark-edge);color:inherit;
 
 .upload{padding-block:2.5rem;border-top:1px solid var(--line)}
 .upload p{margin-top:.8rem;max-width:44rem}
-.file{display:inline-block;margin-top:1.2rem;font-weight:700;border:1.5px dashed #587366;border-radius:4px;padding:1rem 1.2rem;background:var(--white);cursor:pointer}
-.file input{display:block;margin-top:.6rem;font:inherit;font-weight:400}
+.file{display:inline-block;max-width:100%;overflow-wrap:anywhere;margin-top:1.2rem;font-weight:700;border:1.5px dashed #587366;border-radius:4px;padding:1rem 1.2rem;background:var(--white);cursor:pointer}
+.file input{display:block;max-width:100%;margin-top:.6rem;font:inherit;font-weight:400}
 
 .explain{padding-block:2.75rem;border-top:1px solid var(--line)}
 .intro{margin-top:.9rem;max-width:44rem}
@@ -115,6 +115,7 @@ noscript p{padding-block:1rem;font-weight:700}
   .issue{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:34rem){
+  .top{flex-wrap:wrap}
   body{font-size:1rem}
   .check-row{flex-direction:column}
   .top nav{gap:1rem;font-size:.9rem}

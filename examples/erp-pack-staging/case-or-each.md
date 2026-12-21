@@ -39,7 +39,7 @@ The same two prices give a different answer when the order doesn’t divide even
 
 If the customer needs exactly 23 pieces, choose one case and 11 singles. If purchasing can use an extra piece, two cases cost 25 cents less. Keep the extra piece separate from the customer’s requested quantity.
 
-[Try the case and single prices in your browser](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#pack-choice). Turn off mixing to see what happens when the supplier accepts only one pack size per order. You can save the comparison locally. The calculator runs separately from the CSV checks.
+If the supplier accepts only one pack size per order, 23 singles are the only exact option. Two cases still win on price if you can use 24 pieces.
 
 [Compare the first two corrected rows](approved.csv) with the approved reference. The third product is a separate test of leading zeros. In the browser, open **Prepare the full file for the validator** to map a sample or download a correction list. A complete set of values still needs source approval.
 

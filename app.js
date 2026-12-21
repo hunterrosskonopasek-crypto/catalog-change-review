@@ -48,11 +48,9 @@
       var items;
       try { items = await fetchPage(domain, page); }
       catch (err) {
-        if (err.code === 'busy') {
-          await sleep(3000);
-          try { items = await fetchPage(domain, page); } catch (again) { if (page === 1) throw again; partial = true; break; }
-        } else if (page === 1) throw err;
-        else { partial = true; break; }
+        if (page === 1) throw err;
+        partial = true;
+        break;
       }
       all = all.concat(items);
       setStatus('Reading ' + domain + ': ' + plural(all.length, 'product', 'products') + ' so far.');
@@ -145,17 +143,25 @@
       summary = 'The product list is empty, so there was nothing to compare.';
     } else if (!s.multiPack) {
       title = name + ': no pack sizes to compare';
-      summary = read + 'None offers more than one pack size as an option on a product that is in stock. If you sell packs as separate products, this check cannot pair them.';
+      summary = read + 'No comparable pack options were identified. Check missing quantities and products listed separately.';
     } else if (!n) {
       title = name + ': nothing stands out';
-      summary = read + packs + (aside.length ? ', and no product breaks the store\'s own pattern.' : ', and each price, shipping weight and SKU lines up with the pack beside it.');
+      summary = read + packs + (aside.length ? ', and no product breaks the store\'s own pattern.' : '. No differences met the flagging rules for the available fields.');
     } else {
       title = name + ': ' + plural(n, 'product', 'products') + ' to check';
       summary = read + packs + '. Found: ' + breakdown(s.byKind) + '.';
     }
-    if (note) summary += ' ' + note;
+    if (note) {
+      title = 'Partial check · ' + name;
+      summary += ' ' + note;
+    }
+    if (!domain && baseline && baseline.columns) {
+      var missing = [['grams','weight'],['sku','SKU'],['ships','shipping requirement']].filter(function(c){return !baseline.columns.includes(c[0]);});
+      if (missing.length) summary += ' Missing columns: ' + missing.map(function(c){return c[1];}).join(', ') + '.';
+    }
     $('results-title').textContent = title;
     $('results-summary').textContent = summary;
+    $('next-export').hidden = !baseline || !!edits;
     $('rows').textContent = '';
     $('results-actions').hidden = !n && !aside.length;
     $('copy-link').hidden = !domain || name !== domain;
@@ -194,6 +200,7 @@
   var originalHeading = $('ask-title').textContent;
   var fileRead = 0;
   function resetInquiry() {
+    $('copy-link').hidden=true;
     $('ask-title').textContent = originalHeading;
     $('ask-form').textContent = 'Ask Hunter about a review';
     $('ask-form').href = originalForm;
@@ -201,6 +208,8 @@
     summaryNote.hidden = tools.hidden = true;
     $('results').hidden = true;
     state.result = null;
+    clearComparison();
+    summaryNote.textContent='';
   }
 
   function offerUpload(why) {
@@ -211,10 +220,10 @@
   async function run(input) {
     if (state.busy) return;
     ++fileRead;
-    resetInquiry();
+    resetInquiry(); forgetFiles();
     var domain = P.normalizeDomain(input);
     if (!domain) { setStatus('Enter a store address such as yourstore.com.', true); $('store').focus(); return; }
-    state.busy = true; $('csv').disabled = true; $('go').disabled = true; $('results').hidden = true; $('upload').hidden = true;
+    state.busy = true; $('try-example').disabled=true; $('csv').disabled = true; $('go').disabled = true; $('results').hidden = true; $('upload-why').textContent='';
     setStatus('Reading the public product list at ' + domain + '.');
     try {
       var got;
@@ -226,18 +235,22 @@
       }
       var note = got.capped ? 'Only the first ' + count(MAX_PAGES * PAGE) + ' products were read.'
         : got.partial ? 'The store stopped answering part way, so this covers only the products read.' : '';
+      if (note) offerUpload('Choose a product export to check beyond this partial result.');
       setStatus('');
       $('store').value = domain;
       try { history.replaceState(null, '', '?store=' + encodeURIComponent(domain)); } catch (e) { /* file:// */ }
       render(domain, domain, P.analyze(got.products, domain), note);
     } catch (err) {
-      if (err.code === 'busy') setStatus(domain + ' asked for fewer requests just now. Wait a minute, then check again.', true);
+      if (err.code === 'busy') {
+        setStatus('The store is limiting requests. Choose a product export below to continue.', true);
+        offerUpload('You can continue without another request to your store.');
+      }
       else {
         setStatus('No public product list could be read at ' + domain + '.', true);
         offerUpload('That usually means the store is not on Shopify, is behind a password, has its product feed turned off, or its bot protection turned this request away. Trying again in a minute sometimes works. You can also run the same check on a product export.');
         $('upload').scrollIntoView({ block: 'nearest' });
       }
-    } finally { state.busy = false; $('csv').disabled = false; $('go').disabled = false; }
+    } finally { state.busy = false; $('try-example').disabled=false; $('csv').disabled = false; $('go').disabled = false; }
   }
 
   $('check').addEventListener('submit', function (e) { e.preventDefault(); run($('store').value); });
@@ -255,6 +268,7 @@
   });
 
   $('download').addEventListener('click', function () {
+    if (!state.result) return;
     var blob = new Blob([P.toCsv(state.result, state.domain)], { type: 'text/csv;charset=utf-8' });
     var a = el('a');
     a.href = URL.createObjectURL(blob);
@@ -263,27 +277,133 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   });
 
-  $('csv').addEventListener('change', function () {
-    var file = this.files && this.files[0];
+  var baseline=null, edits=null;
+  function fileStatus(text,problem) {
+    $('csv-state').textContent=text;
+    $('csv-state').classList.toggle('problem',!!problem);
+  }
+  function clearComparison() {
+    edits=null;
+    $('comparison').hidden=true;
+    ['edits','compare-label','compare-story','compare-scope','compare-counts','rows','aside','results-title','results-summary'].forEach(function(id){
+      $(id).textContent='';
+    });
+    state.domain='';state.name='';state.shown=0;
+  }
+  function forgetFiles() {
+    baseline=null;
+    $('csv').value=''; $('revised').value=''; $('revised').disabled=true;
+    $('clear-files').hidden=true;
+    fileStatus('');
+    $('upload-why').textContent='';
+  }
+  function leaveStore() {
+    $('store').value='';
+    $('upload-why').textContent='';
+    setStatus('');
+    try { history.replaceState(null,'',location.pathname+'?upload=1'); } catch(e) {}
+  }
+  function changeList(first, revised, sample) {
+    var report=P.compareExports(first,revised);
+    var result=P.analyze(revised,'');
+    var old=P.analyze(first,'');
+    var counts=report.counts;
+    edits=report;
+    $('compare-label').textContent=sample?'Fictional example · Two exports':'Original and revised exports';
+    $('compare-story').textContent=sample
+      ? 'The 12-pack price went from $8.50 to $85.00. Another edit gave the case the same SKU as the single. Check the SKU before importing.'
+      : plural(old.stats.flagged,'flagged product','flagged products')+' in the original, '+count(result.stats.flagged)+' in the revision. Check the edits below even when the counts match.';
+    var box=$('compare-counts');
+    [['Edited',counts.edited],['Original only',counts.earlier],['Revised only',counts.later],['Unchanged',counts.same]].forEach(function(pair){
+      var card=el('div');
+      card.append(el('dt','',pair[0]),el('dd','',count(pair[1])));
+      box.appendChild(card);
+    });
+    report.changes.slice(0,8).forEach(function(row){
+      var entry=el('li'), options=row.opts.map(function(pair){return pair[1];}).filter(Boolean).join(' / ');
+      var detail=row.state;
+      if(row.field) {
+        var format=function(v){return v===''?'(blank)':(row.field==='Price'?'$':'')+v;};
+        detail=row.field+' · '+format(row.from)+' → '+format(row.to);
+      }
+      entry.append(el('strong','',row.handle+' · '+options),el('span','',detail));
+      $('edits').appendChild(entry);
+    });
+    $('compare-scope').textContent=(report.changes.length>8?'Showing 8 of '+count(report.changes.length)+' changes. Download the complete list. ':'')+
+      'Counts are variants. Matched rows compare '+report.fields.join(', ')+'. Review one-file rows for renames or selection changes. Check store-wide patterns separately.';
+    $('save-changes').hidden=report.changes.length===0;
+    $('save-changes').textContent=sample?'Download example changes (CSV)':'Download changes (CSV)';
+    $('comparison').hidden=false;
+    render(sample?'Example revision':'Revised export','',result,'');
+    if(sample) {
+      $('ask-title').textContent=originalHeading;
+      $('ask-form').textContent='Ask Hunter about a review';
+      $('ask-form').href=originalForm;
+      $('ask-mail').href=originalMail;
+      summaryNote.textContent='This example uses fictional data. The inquiry opens without example findings.';
+    }
+  }
+  $('clear-files').addEventListener('click',function(){
+    ++fileRead; resetInquiry();forgetFiles();leaveStore();$('csv').focus();
+  });
+  function choose(revision) {
+    var input=$(revision?'revised':'csv'), file=input.files && input.files[0];
     if (!file || state.busy) return;
-    var currentRead = ++fileRead;
-    resetInquiry();
-    if (file.size > 60 * 1024 * 1024) { setStatus('That file is larger than 60 MB. Export one collection at a time.', true); return; }
-    var reader = new FileReader();
-    reader.onload = function () {
-      if (currentRead !== fileRead) return;
-      try {
-        // An export may be unrelated to the last public store. Never label it with that address.
-        var domain = '';
-        setStatus('');
-        render(domain || 'Your export', domain, P.analyze(P.fromCsv(String(reader.result)), domain), '');
-      } catch (err) { setStatus(err.message, true); }
+    var active=++fileRead;
+    leaveStore();resetInquiry();
+    if (!revision) {baseline=null;$('revised').value='';$('revised').disabled=true;}
+    $('clear-files').hidden=false;
+    var problem=function(message) {
+      if(active!==fileRead)return;
+      resetInquiry(); input.value=''; fileStatus(message,true);
+      setStatus(message,true);
     };
-    reader.onerror = function () { if (currentRead === fileRead) setStatus('That file could not be read on this device.', true); };
-    reader.readAsText(file);
+    if (revision && !baseline) {problem('Select your original file first.');return;}
+    if (file.size > 60 * 1024 * 1024) { problem('That file is larger than 60 MB. Export one collection at a time.');return; }
+    fileStatus('Reading on this device…');
+    var reader=new FileReader();
+    reader.onload=function() {
+      if(active!==fileRead)return;
+      try {
+        var products=P.fromCsv(new TextDecoder('utf-8',{fatal:true}).decode(reader.result));
+        if(revision) {
+          changeList(baseline,products,false);
+          fileStatus('Compared two exports. The pack results refer to the revised file.');
+        } else {
+          var result=P.analyze(products,'');
+          baseline=products;
+          $('revised').disabled=false;
+          fileStatus('Original ready. Choose a revised export above to compare it.');
+          render('Your export','',result,'');
+        }
+      } catch(err) {problem(err.name==='TypeError'?'Choose a UTF-8 Shopify CSV with valid product rows.':err.message);}
+    };
+    reader.onerror=function(){problem('That file could not be read on this device.');};
+    reader.readAsArrayBuffer(file);
+  }
+  $('csv').addEventListener('change',function(){choose(false);});
+  $('revised').addEventListener('change',function(){choose(true);});
+  $('try-example').addEventListener('click',function(){
+    if(state.busy)return;
+    ++fileRead;resetInquiry();forgetFiles();leaveStore();
+    var csv='URL handle,Title,Option1 name,Option1 value,Price,SKU,Weight value (grams),Requires shipping\n'+
+      'refill,Refill,Pack,Each,8.50,R-01,240,true\n'+
+      'refill,,,Case of 12,';
+    changeList(P.fromCsv(csv+'8.50,R-12,2880,true'),P.fromCsv(csv+'85.00,R-01,2880,true'),true);
+  });
+  $('save-changes').addEventListener('click',function(){
+    if(!edits || !edits.changes.length)return;
+    var file=new Blob([P.changeCsv(edits)],{type:'text/csv;charset=utf-8'});
+    var a=el('a');a.href=URL.createObjectURL(file);
+    a.download=$('compare-label').textContent.startsWith('Fictional')?'example-changes.csv':'shopify-changes.csv';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
   });
 
-  if (new URLSearchParams(location.search).has('upload')) offerUpload('Choose a Shopify product export to check it on this device.');
+  if (new URLSearchParams(location.search).has('upload')) {
+    offerUpload('Choose a Shopify product export to check it on this device.');
+    if(!location.hash)$('upload').scrollIntoView();
+  }
   var asked = new URLSearchParams(location.search).get('store');
-  if (asked) { $('store').value = asked; run(asked); }
+  if (asked && !new URLSearchParams(location.search).has('upload')) { $('store').value = asked; run(asked); }
 })();

@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <link rel="canonical" href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/">
 <title>Free Shopify pack-size price check · Hunter &amp; Co.</title>
-<meta name="description" content="Enter a Shopify store address and see every pack size whose price, shipping weight or SKU disagrees with the smaller pack beside it. Free, runs in your browser.">
+<meta name="description" content="Check Shopify pack prices, weights and SKUs. Compare an original and revised Shopify CSV, review unexpected edits and download a change list locally.">
 <meta property="og:title" content="Does your case of 12 cost the same as one?">
 <meta property="og:description" content="A free check of your Shopify store's pack sizes: price, shipping weight and SKU. Runs in your browser.">
 <meta property="og:type" content="website">
@@ -34,7 +34,7 @@
   <section class="hero wrap">
     <div class="hero-copy">
       <h1>Does your case of 12 cost the same as one?</h1>
-      <p class="lede">Enter your Shopify store address. This page reads your public product list and shows every pack size whose price, shipping weight or SKU disagrees with the smaller pack beside it.</p>
+      <p class="lede">Check pack prices, shipping weights and SKUs in your public Shopify listings. Or compare two exports before you publish an update.</p>
       <form id="check" class="check" novalidate>
         <label for="store">Store address</label>
         <div class="check-row">
@@ -43,6 +43,10 @@
         </div>
         <p id="store-help" class="fine">Free, with nothing to install. The check runs in your browser and sends nothing to Hunter &amp; Co.</p>
       </form>
+      <div class="actions entry-actions">
+        <a id="open-csv" href="#upload">Check or compare CSV files</a>
+        <button id="try-example" type="button" class="quiet">Try a price correction</button>
+      </div>
       <p id="status" class="status" role="status" aria-live="polite"></p>
     </div>
     <figure class="hero-example" aria-label="Example of a row this check lists">
@@ -51,13 +55,27 @@
         <div class="verdict">Same price</div>
         <div class="tag"><span class="tag-pack">Case of 12</span><span class="tag-units">12 units</span><span class="tag-value"><mark>$8.50</mark></span></div>
       </div>
-      <figcaption>An example row from a made-up store. A shopper who picks the case pays for one bottle.</figcaption>
+      <figcaption>Fictional example. Both options list $8.50. Check whether the cart multiplies the price for a case.</figcaption>
     </figure>
   </section>
 
   <section id="results" class="results wrap" hidden tabindex="-1" aria-labelledby="results-title">
+    <div id="comparison" class="comparison" hidden>
+      <p class="compare-kicker" id="compare-label"></p>
+      <h2>What else changed?</h2>
+      <p id="compare-story"></p>
+      <dl class="counts" id="compare-counts"></dl>
+      <ul id="edits"></ul>
+      <p class="fine" id="compare-scope"></p>
+      <div class="actions">
+        <button type="button" id="save-changes">Download changes (CSV)</button>
+        <a href="#upload">Use my own exports</a>
+        <a href="#ask">Ask about a review</a>
+      </div>
+    </div>
     <h2 id="results-title"></h2>
     <p id="results-summary" class="summary"></p>
+    <p id="next-export" class="fine" hidden><a href="#upload">Compare this file with a revised export</a></p>
     <div id="results-actions" class="actions">
       <button type="button" id="copy-link" class="quiet">Copy a link to this result</button>
       <button type="button" id="download" class="quiet">Download these rows (CSV)</button>
@@ -67,11 +85,17 @@
     <div id="aside" class="aside" hidden></div>
   </section>
 
-  <section id="upload" class="upload wrap" hidden aria-labelledby="upload-title">
-    <h2 id="upload-title">Check a product export instead</h2>
+  <section id="upload" class="upload wrap" aria-labelledby="upload-title">
+    <h2 id="upload-title">Check a Shopify export</h2>
     <p id="upload-why"></p>
-    <p>In Shopify admin, open Products, choose Export, then All products and Plain CSV file. Choose that file here. It is read on this device and is not uploaded anywhere.</p>
-    <label class="file" for="csv">Choose your product export<input id="csv" type="file" accept=".csv,text/csv"></label>
+    <p>Export products as CSV in Shopify. Choose your original file to check pack sizes. Add a revised file from the same store to see what changed. Both stay in this browser.</p>
+    <div class="file-grid">
+      <label class="file" for="csv">1. Original export<input id="csv" type="file" accept=".csv,text/csv"></label>
+      <label class="file" for="revised">2. Revised export (optional)<input id="revised" type="file" accept=".csv,text/csv" disabled></label>
+    </div>
+    <p id="csv-state" class="fine" role="status"></p>
+    <p class="fine">Use the same columns, currency and product selection. Matching uses the handle and all option names and values. A renamed option appears separately in each file. Only the base price, SKU, grams and shipping requirement are compared where available. Treat the downloaded rows as a review list. Keep your Shopify import separate.</p>
+    <button type="button" id="clear-files" class="quiet" hidden>Clear files and results</button>
   </section>
 
   <section id="ask" class="ask-wrap wrap" aria-labelledby="ask-title">
@@ -88,24 +112,24 @@
 
   <section class="explain wrap" aria-labelledby="compare-title">
     <h2 id="compare-title">What it compares</h2>
-    <p class="intro">When one product is sold in more than one pack size, each pack is compared with the next smaller one in the same size or colour. Sold-out packs are skipped. Anything that half or more of your multi-pack products share is set aside as store setup, so the list shows the products that break your own pattern.</p>
+    <p class="intro">When one product is sold in more than one pack size, each pack is compared with the next smaller one in the same size or colour. Public options marked unavailable are skipped. For five or more comparable products, patterns shared by at least half appear in a separate group. Check those patterns against your store settings.</p>
     <table>
       <thead><tr><th scope="col">Row</th><th scope="col">What the store shows</th><th scope="col">Why it is worth a look</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Same price</th><td>Each and Case of 12 both cost $8.50.</td><td>A shopper can buy twelve for the price of one.</td></tr>
-        <tr><th scope="row">Bigger pack costs less</th><td>Each is $8.50. Case of 12 is $7.00.</td><td>Often a per-unit price typed into the case row.</td></tr>
-        <tr><th scope="row">Costs more per unit</th><td>Each is $5.00. 12 Pack is $72.00, or $6.00 a unit.</td><td>Buyers who do the sums order singles instead.</td></tr>
-        <tr><th scope="row">Same or lower shipping weight</th><td>Box of 100 and Case of 1,000 both weigh 1.30 lb.</td><td>Calculated shipping charges for the small box and you pay the difference.</td></tr>
-        <tr><th scope="row">No shipping weight</th><td>Each weighs 0.66 lb. Case of 12 has no weight.</td><td>The case can ship at the lowest rate, or at no charge.</td></tr>
-        <tr><th scope="row">Shared SKU</th><td>Each and Case of 12 both use D-100.</td><td>Pickers and stock counts cannot tell the two apart.</td></tr>
+        <tr><th scope="row">Same price</th><td>Each and Case of 12 both cost $8.50.</td><td>Check what the shopper pays for a case in the cart.</td></tr>
+        <tr><th scope="row">Bigger pack costs less</th><td>Each is $8.50. Case of 12 is $7.00.</td><td>Confirm whether the listed amount covers one piece or the full case.</td></tr>
+        <tr><th scope="row">Costs more per unit</th><td>Each is $5.00. 12 Pack is $72.00, or $6.00 a unit.</td><td>Twelve singles cost $60 before shipping. Check the $12 difference.</td></tr>
+        <tr><th scope="row">Same or lower shipping weight</th><td>Box of 100 and Case of 1,000 both weigh 1.30 lb.</td><td>Check the packed weights and shipping rules before comparing rates.</td></tr>
+        <tr><th scope="row">No shipping weight</th><td>Each weighs 0.66 lb. Case of 12 has no weight.</td><td>Verify the shipping profile and the weight used at checkout.</td></tr>
+        <tr><th scope="row">Shared SKU</th><td>Each and Case of 12 both use D-100.</td><td>Confirm how the warehouse distinguishes a single from a case.</td></tr>
       </tbody>
     </table>
   </section>
 
   <section class="explain wrap" aria-labelledby="limits-title">
     <h2 id="limits-title">What it cannot see</h2>
-    <p class="intro">It reads the public listing only: the same product list any shopper's browser loads. It cannot see quantity rules, wholesale price lists, discounts, bundle apps, draft products or packs you sell as separate products. Some stores price a case row per unit on purpose and let the cart multiply. Read each row as a question to check, not a verdict.</p>
-    <p class="intro">Up to 2,500 products are read per check. Nothing is stored: close the tab and the result is gone, unless you copy the link, which runs the check again for whoever opens it.</p>
+    <p class="intro">The check cannot tell which quantity rules, discounts, wholesale prices or shipping charges apply at checkout. It cannot pair packs sold as separate products. Verify each finding against the selected variant and cart.</p>
+    <p class="intro">Public checks cover up to 2,500 products. An export can include unavailable or unpublished options. Review those separately. File comparisons use the base price and exclude market prices, compare-at prices and checkout rules. A copied store link runs a fresh public check. It includes no file data.</p>
   </section>
 </main>
 

@@ -112,7 +112,7 @@
     var names = (product.options || []).map(function (o) { return (o && o.name) || ''; });
     var hits = [];
     for (var i = 0; i < 3; i++) {
-      var qty = {};
+      var qty = Object.create(null);
       var distinct = [];
       variants.forEach(function (v) {
         var value = optionValues(v)[i];
@@ -120,7 +120,7 @@
       });
       if (distinct.length < 2) continue;
       var numericName = PACK_NAME.test(names[i] || '');
-      var parsed = 0, worded = false, rest = {}, tier = {};
+      var parsed = 0, worded = false, rest = Object.create(null), tier = Object.create(null);
       distinct.forEach(function (value) {
         var info = packInfo(value), n = info ? info.qty : null;
         if (n !== null) worded = true;
@@ -213,7 +213,7 @@
     }
 
     if (worded) {
-      var bySku = {};
+      var bySku = Object.create(null);
       rows.forEach(function (r) { if (r.sku) (bySku[r.sku.toLowerCase()] = bySku[r.sku.toLowerCase()] || []).push(r); });
       Object.keys(bySku).forEach(function (key) {
         var same = bySku[key];
@@ -246,7 +246,7 @@
         var qty = axis.qty[label];
         if (!qty) return;
         var rest = values.filter(function (value, at) { return at !== axis.index && value && value !== 'Default Title'; }).join(' / ');
-        var key = rest + '\u0000' + axis.rest[label];
+        var key = JSON.stringify([values.filter(function (_, at) { return at !== axis.index; }),axis.rest[label]]);
         if (!groups[key]) groups[key] = { shown: rest, rows: [] };
         groups[key].rows.push(side(v, label, qty, axis.tier[label]));
       });
@@ -282,7 +282,7 @@
     var setAside = [];
     if (stats.multiPack >= 5) {
       ORDER.forEach(function (kind) {
-        var seen = {};
+        var seen = Object.create(null);
         items.forEach(function (it) { if (it.issues.some(function (i) { return i.kind === kind; })) seen[it.handle || it.product] = true; });
         var n = Object.keys(seen).length;
         if (n * 2 < stats.multiPack) return;
@@ -304,7 +304,7 @@
       it.issues.sort(function (a, b) { return ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind); });
       it.issues.forEach(function (i) { stats.byKind[i.kind] = (stats.byKind[i.kind] || 0) + 1; stats.issues++; });
     });
-    stats.flagged = items.length;
+    stats.flagged = new Set(items.map(function (it) { return it.handle || it.product; })).size;
     return { stats: stats, items: items, setAside: setAside };
   }
 
@@ -318,24 +318,29 @@
 
   /* RFC 4180 reader: quoted fields, doubled quotes, line breaks inside quotes. */
   function parseCsv(text) {
-    var rows = [], row = [], field = '', quoted = false, i = 0;
+    var rows = [], row = [], field = '', quoted = false, closed = false, i = 0;
     text = String(text).replace(/^\uFEFF/, '');
     while (i < text.length) {
       var ch = text[i];
+      if (closed && ch !== ',' && ch !== '\r' && ch !== '\n') throw new Error('Extra text after a quoted CSV field.');
       if (quoted) {
-        if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false; }
+        if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else { quoted = false; closed = true; } }
         else field += ch;
-      } else if (ch === '"') quoted = true;
-      else if (ch === ',') { row.push(field); field = ''; }
+      } else if (ch === '"') {
+        if (field) throw new Error('Unexpected quote inside a CSV field.');
+        quoted = true;
+      }
+      else if (ch === ',') { closed = false; row.push(field); field = ''; }
       else if (ch === '\n' || ch === '\r') {
         if (ch === '\r' && text[i + 1] === '\n') i++;
-        row.push(field); field = '';
+        closed = false; row.push(field); field = '';
         if (row.length > 1 || row[0] !== '') rows.push(row);
         row = [];
       } else field += ch;
       i++;
     }
-    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    if (quoted) throw new Error('The CSV ends inside a quoted field. Export it again.');
+    if (field !== '' || row.length || closed) { row.push(field); rows.push(row); }
     return rows;
   }
 
@@ -344,7 +349,18 @@
     var rows = parseCsv(text);
     if (rows.length < 2) throw new Error('That file has no product rows.');
     var head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
-    function col(name) { return head.indexOf(name); }
+    function col(name) {
+      var aliases = {
+        'handle': 'url handle', 'variant grams': 'weight value (grams)',
+        'variant sku': 'sku', 'variant price': 'price', 'variant requires shipping': 'requires shipping'
+      };
+      var matches = [];
+      head.forEach(function (label, i) {
+        if (label === name || label === aliases[name]) matches.push(i);
+      });
+      if (matches.length > 1) throw new Error('Keep only one column for ' + name + '.');
+      return matches.length ? matches[0] : -1;
+    }
     var c = {
       handle: col('handle'), title: col('title'),
       n1: col('option1 name'), v1: col('option1 value'), n2: col('option2 name'), v2: col('option2 value'),
@@ -353,29 +369,124 @@
       ships: col('variant requires shipping')
     };
     if (c.handle < 0 || c.v1 < 0 || c.price < 0) {
-      throw new Error('This does not look like a Shopify product export. It needs the columns Handle, Option1 Value and Variant Price.');
+      throw new Error('This does not look like a Shopify product export. Include Handle or URL handle, Option1 value, and Variant Price or Price.');
     }
-    var byHandle = {}, list = [];
-    rows.slice(1).forEach(function (r) {
-      var handle = (r[c.handle] || '').trim();
+    var byHandle = Object.create(null), list = [];
+    for (var level = 1; level <= 3; level++) {
+      if (c['n' + level] >= 0 && c['v' + level] < 0) throw new Error('Add Option' + level + ' value to keep variants separate.');
+    }
+    rows.slice(1).forEach(function (r, ri) {
+      if (!r.some(function (v) { return v.trim(); })) return;
+      var line = 'CSV record ' + (ri + 2) + ' ';
+      if (r.length !== head.length) throw new Error(line + 'has a different number of columns from the header.');
+      var handle = r[c.handle].trim();
+      var price = r[c.price].trim();
+      var variant = [c.v1,c.v2,c.v3,c.price,c.sku,c.grams,c.ships].some(function (i) { return i >= 0 && r[i].trim(); });
+      if (!handle && variant) throw new Error(line + 'needs a handle.');
       if (!handle) return;
       var p = byHandle[handle];
-      if (!p) { p = byHandle[handle] = { handle: handle, title: '', options: [{}, {}, {}], variants: [] }; list.push(p); }
+      if (!p) { p = byHandle[handle] = { handle: handle, title: '', options: [{}, {}, {}], variants: [], variantKeys: new Set() }; list.push(p); }
       if (c.title >= 0 && r[c.title] && !p.title) p.title = r[c.title].trim();
-      [c.n1, c.n2, c.n3].forEach(function (at, k) { if (at >= 0 && r[at] && !p.options[k].name) p.options[k].name = r[at].trim(); });
-      var price = r[c.price];
-      if (price === undefined || price === '') return; // image-only row
+      [c.n1, c.n2, c.n3].forEach(function (at, k) {
+        if (at < 0 || !r[at].trim()) return;
+        if (p.options[k].name && p.options[k].name !== r[at].trim()) throw new Error(line + 'changes an option name inside one product.');
+        p.options[k].name = r[at].trim();
+      });
+      if (!variant) return; // image-only row
+      if (!r[c.v1].trim()) throw new Error(line + 'needs its first option value.');
+      if (!/^\d{1,10}(?:\.\d{1,2})?$/.test(price)) throw new Error(line + 'needs a plain price with up to two decimal places.');
+      if (c.grams >= 0 && r[c.grams].trim() && !/^\d{1,10}(?:\.\d{1,6})?$/.test(r[c.grams].trim())) throw new Error(line + 'needs a non-negative weight in grams.');
+      if (c.ships >= 0 && r[c.ships].trim() && !/^(true|false)$/i.test(r[c.ships].trim())) throw new Error(line + 'needs TRUE or FALSE in the shipping column.');
+      var key = JSON.stringify([r[c.v1],r[c.v2] || '',r[c.v3] || '']);
+      if (p.variantKeys.has(key)) throw new Error(line + 'repeats a handle and option combination. Use one row per variant.');
+      p.variantKeys.add(key);
       p.variants.push({
         option1: r[c.v1] || null, option2: c.v2 >= 0 ? r[c.v2] || null : null, option3: c.v3 >= 0 ? r[c.v3] || null : null,
+        sourceRow: ri + 2, weightText: c.grams >= 0 ? r[c.grams].trim() : '',
+        shipText: c.ships >= 0 ? r[c.ships].trim().toLowerCase() : '',
         price: price, sku: c.sku >= 0 ? r[c.sku] : '', grams: c.grams >= 0 ? Number(r[c.grams]) || 0 : 0,
         requires_shipping: c.ships >= 0 ? String(r[c.ships]).trim().toLowerCase() !== 'false' : true
       });
     });
+    list = list.filter(function (p) { delete p.variantKeys; return p.variants.length; });
+    if (!list.length) throw new Error('No priced variants in this export.');
+    Object.defineProperty(list, 'columns', {value:Object.keys(c).filter(function (k) { return c[k] >= 0 && k !== 'title'; })});
     return list;
   }
 
+  // Compare only the base price, SKU and shipping fields. A SKU can itself be
+  // corrected, so identity uses the product handle and each named option.
+  function compareExports(before, after) {
+    if (!before.columns || !after.columns || JSON.stringify(before.columns) !== JSON.stringify(after.columns)) {
+      throw new Error('Export the same columns for both files. Include the same option, SKU and shipping fields.');
+    }
+    var fields = ['Price'];
+    if (before.columns.includes('sku')) fields.push('SKU');
+    if (before.columns.includes('grams')) fields.push('Grams');
+    if (before.columns.includes('ships')) fields.push('Requires shipping');
+    function index(products) {
+      var found = new Map();
+      products.forEach(function (p) {
+        p.variants.forEach(function (v) {
+          var opts = optionValues(v).map(function (value, i) {
+            return [p.options[i].name || '', value];
+          });
+          var id = JSON.stringify([p.handle, opts]);
+          if (found.has(id)) throw new Error('A variant appears twice in an export. Check handles and options.');
+          found.set(id, {
+            handle:p.handle, opts:opts, row:v.sourceRow,
+            Price: (cents(v.price) / 100).toFixed(2), SKU:v.sku || '',
+            Grams:v.weightText === '' ? '' : String(Number(v.weightText)),
+            'Requires shipping':v.shipText
+          });
+        });
+      });
+      return found;
+    }
+    var left=index(before), right=index(after), changes=[];
+    var counts={edited:0, earlier:0, later:0, same:0};
+    function change(state, from, to, field) {
+      var item=from || to;
+      changes.push({state:state, handle:item.handle, opts:item.opts, field:field,
+        oldRow:from ? from.row : '', newRow:to ? to.row : '',
+        from:from && field ? from[field] : '', to:to && field ? to[field] : ''});
+    }
+    left.forEach(function (old, id) {
+      var revised=right.get(id);
+      if (!revised) { counts.earlier++; change('Original only',old,null,''); return; }
+      var edited=false;
+      fields.forEach(function (field) {
+        if (old[field] !== revised[field]) { change('Edited',old,revised,field); edited=true; }
+      });
+      if (edited) counts.edited++;
+      else counts.same++;
+    });
+    right.forEach(function (next,id) {
+      if (!left.has(id)) { counts.later++; change('Revised only',null,next,''); }
+    });
+    return {fields:fields,counts:counts,changes:changes};
+  }
+
+  function changeCsv(report) {
+    var columns=['Status','Handle','Option1 name','Option1 value','Option2 name','Option2 value',
+      'Option3 name','Option3 value','Original record','Revised record','Field','Original value','Revised value'];
+    var lines=[columns.join(',')];
+    report.changes.forEach(function (edit) {
+      var cells=[edit.state,edit.handle].concat(edit.opts[0],edit.opts[1],edit.opts[2],
+        [edit.oldRow,edit.newRow,edit.field,edit.from,edit.to]);
+      lines.push(cells.map(csvCell).join(','));
+    });
+    return lines.join('\r\n')+'\r\n';
+  }
+
+  function csvCell(v) {
+    v = v == null ? '' : String(v);
+    if (/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(v)) v = "'" + v;
+    return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+
   function toCsv(result, domain) {
-    function q(v) { v = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    var q = csvCell;
     function price(c) { return isNaN(c) ? '' : (c / 100).toFixed(2); }
     var lines = [['store', 'product', 'product_url', 'variant_group', 'check', 'smaller_pack', 'smaller_units', 'smaller_price', 'bigger_pack', 'bigger_units', 'bigger_price', 'note', 'listed'].join(',')];
     function put(items, listed) {
@@ -393,6 +504,6 @@
 
   return {
     parsePack: parsePack, packInfo: packInfo, packAxis: packAxis, analyze: analyze, normalizeDomain: normalizeDomain,
-    parseCsv: parseCsv, fromCsv: fromCsv, toCsv: toCsv, money: money, pounds: pounds, KIND_LABEL: KIND_LABEL
+    compareExports: compareExports, changeCsv: changeCsv, parseCsv: parseCsv, fromCsv: fromCsv, toCsv: toCsv, money: money, pounds: pounds, KIND_LABEL: KIND_LABEL
   };
 });

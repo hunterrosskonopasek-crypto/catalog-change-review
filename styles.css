@@ -97,6 +97,25 @@ mark{background:var(--mark);box-shadow:0 0 0 1px var(--mark-edge);color:inherit;
 .upload p{margin-top:.8rem;max-width:44rem}
 .file{display:inline-block;max-width:100%;overflow-wrap:anywhere;margin-top:1.2rem;font-weight:700;border:1.5px dashed #587366;border-radius:4px;padding:1rem 1.2rem;background:var(--white);cursor:pointer}
 .file input{display:block;max-width:100%;margin-top:.6rem;font:inherit;font-weight:400}
+.file-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+.file-grid label{min-width:0;display:block}
+.file-grid input{width:100%;min-width:0}
+.file-grid label:focus-within{outline:3px solid var(--accent)}
+.file-grid label:has(input:disabled){background:var(--paper);border-color:var(--line);cursor:default}
+.entry-actions,.comparison .actions{align-items:center;column-gap:1.25rem}
+#csv-state.problem{font-weight:700;color:var(--accent-dark)}
+#clear-files{margin-top:.9rem}
+.comparison{margin-bottom:2rem;padding:clamp(.95rem,3vw,2rem);background:var(--white);border:1px solid var(--line);border-top:4px solid var(--green);overflow-wrap:anywhere}
+.compare-kicker{color:var(--accent-dark);font-size:.78rem;letter-spacing:.095em;text-transform:uppercase;font-weight:700}
+.comparison h2{margin:.4rem 0}
+.counts{display:grid;grid-template-columns:repeat(4,1fr);gap:.65rem;margin:1.2rem 0;font-variant-numeric:tabular-nums}
+.counts div{background:var(--soft);padding:.7rem .85rem;display:flex;flex-direction:column-reverse}
+.counts dt{font-size:.88rem;color:var(--green)}
+.counts dd{font:1.9rem/1.2 var(--display);margin:0;color:var(--green)}
+#edits{padding:0;list-style:none;font-size:.97rem}
+#edits li{display:grid;grid-template-columns:1fr 1fr;gap:.2rem .75rem;border-bottom:1px solid var(--line);padding:.75rem 0}
+#edits li strong{font-weight:700;color:var(--green)}
+@media(max-width:620px){.counts{grid-template-columns:1fr 1fr}#edits li{grid-template-columns:1fr}.entry-actions{gap:1rem}.comparison .actions{align-items:flex-start;flex-direction:column;gap:1rem}}
 
 .explain{padding-block:2.75rem;border-top:1px solid var(--line)}
 .intro{margin-top:.9rem;max-width:44rem}

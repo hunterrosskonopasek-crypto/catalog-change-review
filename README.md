@@ -38,6 +38,8 @@ The example reports four review items. Before record 1 changes from six units pe
 
 **Selling parts on Shopify and eBay?** [Catch a SKU and a part number pointing to different listings](examples/listing-check/README.md). Use the four-row example or check whole exports locally so a duplicate across batches is visible.
 
+**Did the inventory total survive the migration?** [Try the 100-piece example](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/import-check.html?example=parts#results). Eight missing filters and eight extra belts leave the count unchanged. [Compare two locations locally](examples/inventory-balance/README.md) to catch offsetting changes, lost zeros and a switch from liters to gallons.
+
 **Checking AI-written product descriptions?** [Compare a draft to approved pack counts](https://hunterworkflowconsulting.com/product-description-pack-check?utm_source=github&utm_medium=readme&utm_campaign=pack-review) or [run the local command](listing-copy/README.md) before an import. A description can get a bowl’s diameter right and still promise four bowls where the buyer receives one. [Check the correction against the original](listing-copy/README.md#check-a-correction-against-the-original) to catch a missing product or an altered reference count.
 
 **Five rows in, three staged, two held. Which item slipped through?** [Catch a swapped pack](examples/erp-pack-staging/handoff/README.md) by matching each supplier record to the staging export and exception list. The example runs locally with one Python command.

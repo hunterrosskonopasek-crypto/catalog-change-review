@@ -12,6 +12,8 @@ Run the Action between export and import, with the approved file as the baseline
 
 **Working in Excel or Google Sheets?** [Try the three-row case and each exercise](examples/erp-pack-staging/case-or-each.md). See why a repeated code can be valid, and [check up to 25 rows without exporting a CSV](https://hunterworkflowconsulting.com/free-25-sku-diagnostic?utm_source=github&utm_medium=readme&utm_campaign=case_or_each#sheet-panel).
 
+**Need 23 pieces?** For the fictional SKU `00017`, buying 24 pieces can cost 25 cents less. [Check the three order totals](examples/erp-pack-staging/case-or-each.md#what-if-you-need-23-pieces) or [compare two pack sizes with your prices](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#pack-choice).
+
 ## Try the example
 
 [Download the source ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/heads/main.zip), unzip it and open the folder that contains `review.py`. Run the example from that folder.

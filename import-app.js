@@ -41,6 +41,7 @@
     select.textContent = '';
     headers.forEach(function (h, i) { var o = el('option', '', h); o.value = i; o.selected = i === chosen; select.appendChild(o); });
   }
+  var sampled = false;
   function hideResults() { $('results').hidden = true; setAsk(null); }
   function ready() {
     var both = files.old && files['new'];
@@ -53,6 +54,7 @@
   }
   function load(side, input) {
     var f = input.files && input.files[0];
+    if (sampled) { files.old = files['new'] = null; sampled = false; } // never compare a visitor's file with the sample
     files[side] = null; hideResults(); ready();
     if (!f) return Promise.resolve();
     if (f.size > MAX) { say('That file is over 60 MB, which is too large to compare in a browser.', true); return Promise.resolve(); }
@@ -130,12 +132,12 @@
 
   ['old', 'new'].forEach(function (side) { $(side).addEventListener('change', function () { load(side, $(side)); }); });
   ['old-key', 'new-key'].forEach(function (id) { $(id).addEventListener('change', hideResults); });
-  $('check').addEventListener('submit', function (e) { e.preventDefault(); if (files.old && files['new']) run(false); });
+  $('check').addEventListener('submit', function (e) { e.preventDefault(); if (files.old && files['new']) run(sampled); });
   $('sample').addEventListener('click', function () {
-    $('check').reset(); files.old = IC.parse(SAMPLE_OLD); files['new'] = IC.parse(SAMPLE_NEW); ready(); run(true);
+    $('check').reset(); files.old = IC.parse(SAMPLE_OLD); files['new'] = IC.parse(SAMPLE_NEW); sampled = true; ready(); run(true);
   });
   $('clear').addEventListener('click', function () {
-    $('check').reset(); files.old = files['new'] = null; hideResults(); ready(); say('Files and results cleared.');
+    $('check').reset(); files.old = files['new'] = null; sampled = false; hideResults(); ready(); say('Files and results cleared.');
   });
   setAsk(null);
 })();

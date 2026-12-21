@@ -6,8 +6,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https:; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <link rel="canonical" href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/">
-<title>Free Shopify pack-size price check · Hunter &amp; Co.</title>
-<meta name="description" content="Check Shopify pack prices, weights and SKUs. Compare an original and revised Shopify CSV, review unexpected edits and download a change list locally.">
+<title>Free Shopify pack price and duplicate SKU checker · Hunter &amp; Co.</title>
+<meta name="description" content="Find one SKU listed at different prices on separate Shopify products. Check pack prices, compare two Shopify CSVs and download the exact rows in your browser.">
 <meta property="og:title" content="Does your case of 12 cost the same as one?">
 <meta property="og:description" content="A free check of your Shopify store's pack sizes: price, shipping weight and SKU. Runs in your browser.">
 <meta property="og:type" content="website">
@@ -34,7 +34,7 @@
   <section class="hero wrap">
     <div class="hero-copy">
       <h1>Does your case of 12 cost the same as one?</h1>
-      <p class="lede">Check pack prices, shipping weights and SKUs in your public Shopify listings. Or compare two exports before you publish an update.</p>
+      <p class="lede">Check pack prices and shipping weights. Spot the same SKU at different prices across product pages, or compare two Shopify exports before you publish.</p>
       <form id="check" class="check" novalidate>
         <label for="store">Store address</label>
         <div class="check-row">
@@ -46,6 +46,7 @@
       <div class="actions entry-actions">
         <a id="open-csv" href="#upload">Check or compare CSV files</a>
         <button id="try-example" type="button" class="quiet">Try a price correction</button>
+        <a id="try-sku" href="?example=sku#results">See one SKU at two prices</a>
       </div>
       <p id="status" class="status" role="status" aria-live="polite"></p>
     </div>
@@ -76,6 +77,17 @@
     </div>
     <h2 id="results-title"></h2>
     <p id="results-summary" class="summary"></p>
+    <section id="sku-review" hidden aria-labelledby="sku-heading">
+      <h3 id="sku-heading">Same SKU, different prices</h3>
+      <p id="sku-scope"></p>
+      <div id="sku-groups"></div>
+      <div class="actions">
+        <button id="download-sku" type="button">Download SKU review (CSV)</button>
+        <button id="sku-more" type="button" class="quiet" hidden>Show more SKUs</button>
+        <a id="sku-next" href="#upload">Check your own export</a>
+      </div>
+      <p class="fine">Compare the selling unit, options and active listings before changing a price. Import the SKU column as text to keep leading zeros. Keep this report separate from your Shopify import.</p>
+    </section>
     <p id="next-export" class="fine" hidden><a href="#upload">Compare this file with a revised export</a></p>
     <div id="results-actions" class="actions">
       <button type="button" id="copy-link" class="quiet">Copy a link to this result</button>
@@ -84,13 +96,13 @@
     <ol id="rows" class="rows"></ol>
     <button type="button" id="more" class="quiet" hidden></button>
     <div id="aside" class="aside" hidden></div>
-    <p id="order-options" class="order-options" hidden>Building a price list for your team? <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#pack-choice" target="_blank" rel="noopener noreferrer">Check pack pricing and see the SKU and UOM ERP Data Pack</a>. Your store and files stay here.</p>
+    <p id="order-options" class="order-options" hidden>Comparing case and each prices from a supplier? <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#pack-choice" target="_blank" rel="noopener noreferrer">Try the pack calculator and see the offline CSV validator</a>. Your data stays here.</p>
   </section>
 
   <section id="upload" class="upload wrap" aria-labelledby="upload-title">
     <h2 id="upload-title">Check a Shopify export</h2>
     <p id="upload-why"></p>
-    <p>Export products as CSV in Shopify. Choose your original file to check pack sizes. Add a revised file from the same store to see what changed. Both stay in this browser.</p>
+    <p>Choose a Shopify product CSV with handles, option values, prices and SKUs. Add a revised export to check your edits. Both files stay in this browser.</p>
     <div class="file-grid">
       <label class="file" for="csv">1. Original export<input id="csv" type="file" accept=".csv,text/csv"></label>
       <label class="file" for="revised">2. Revised export (optional)<input id="revised" type="file" accept=".csv,text/csv" disabled></label>
@@ -124,13 +136,15 @@
         <tr><th scope="row">Same or lower shipping weight</th><td>Box of 100 and Case of 1,000 both weigh 1.30 lb.</td><td>Check the packed weights and shipping rules before comparing rates.</td></tr>
         <tr><th scope="row">No shipping weight</th><td>Each weighs 0.66 lb. Case of 12 has no weight.</td><td>Verify the shipping profile and the weight used at checkout.</td></tr>
         <tr><th scope="row">Shared SKU</th><td>Each and Case of 12 both use D-100.</td><td>Confirm how the warehouse distinguishes a single from a case.</td></tr>
+        <tr><th scope="row">Same SKU on different products</th><td>Two pages list SKU CL-08 for 12.00 and 15.00.</td><td>Check whether both pages sell the same item under the same terms.</td></tr>
       </tbody>
     </table>
   </section>
 
   <section class="explain wrap" aria-labelledby="limits-title">
     <h2 id="limits-title">What it cannot see</h2>
-    <p class="intro">The check cannot tell which quantity rules, discounts, wholesale prices or shipping charges apply at checkout. It cannot pair packs sold as separate products. Verify each finding against the selected variant and cart.</p>
+    <p class="intro">The SKU review looks for an exact code on different product handles with different sets of base prices. It includes unavailable listings and marks them when the source provides availability. It skips missing codes, missing handles, malformed prices and prices of 0.00 or 0.01. A match alone cannot confirm identical contents or what a buyer pays.</p>
+    <p class="intro">Pack-size comparisons stay within one product. Check quantity rules, discounts, wholesale terms and shipping charges in the cart.</p>
     <p class="intro">Public checks cover up to 2,500 products. An export can include unavailable or unpublished options. Review those separately. File comparisons use the base price and exclude market prices, compare-at prices and checkout rules. A copied store link runs a fresh public check. It includes no file data.</p>
   </section>
 </main>

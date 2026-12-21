@@ -9,6 +9,12 @@ lists products whose pack sizes disagree on price, shipping weight or SKU.
 
 Open `index.html?store=yourstore.com` to run a check straight from a link.
 
+## Check one SKU across multiple listings
+
+[See one SKU at two prices](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=sku#results). The fictional clip example shows how an item can have two prices even when neither product has a pack-size warning. Use **Check your own export** to review your Shopify file on your device. The SKU report lists exact matches across distinct product handles with different sets of base prices. Download the rows to keep the source record numbers. Import SKU as text to keep leading zeros. Use this report only for review.
+
+The match preserves case and whitespace. Blank SKUs, missing handles, invalid prices and placeholder prices of 0.00 and 0.01 are skipped. Public listings sometimes omit SKUs. The results include inactive options and indicate availability only where provided. Check the selling unit, price basis, visibility and promotions before making any change. After loading a revised export, check whether removed listings explain a lower count. Only the revised SKU findings appear in the new download.
+
 ## Compare the same quantity
 
 [Try the fictional shelf clips](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=whole-packs#results). Five 6-packs and three 10-packs both supply 30 clips. The checker multiplies each listed pack price by its whole-pack count. The web download includes both totals in the price note. Automated reports keep their original format.

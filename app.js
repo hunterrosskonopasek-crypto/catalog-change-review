@@ -150,8 +150,61 @@
     });
   }
 
-  function render(name, domain, result, note) {
+  var skuReport = null, skuShown = 0, skuDemo = false;
+  function clearSkus() {
+    skuReport = null; skuShown = 0; skuDemo = false;
+    if (!$('sku-review')) return;
+    $('sku-review').hidden = true;
+    $('sku-groups').textContent = $('sku-scope').textContent = '';
+    $('sku-more').hidden = true;
+  }
+
+  function moreSkus() {
+    if (!skuReport) return;
+    var end = Math.min(skuShown + 12, skuReport.groups.length);
+    for (; skuShown < end; skuShown++) {
+      var group = skuReport.groups[skuShown];
+      var card = el('article', 'sku-card');
+      var label = el('h4', '', 'SKU ');
+      label.appendChild(el('code','',group.sku));
+      var head = el('div','sku-head');
+      head.append(label, el('span','',count(group.prices)+' base prices'));
+      card.appendChild(head);
+      group.rows.slice(0,8).forEach(function(row) {
+        var entry = el('div','sku-record');
+        var product = el('div','sku-name');
+        product.appendChild(el('strong','',row.title || row.handle));
+        product.appendChild(el('small','',row.handle + (row.options ? ' · '+row.options : '')));
+        var source = row.sourceRow ? 'CSV record '+count(row.sourceRow) : 'Listing';
+        if (row.available !== null) source += row.available ? ' · Listed available' : ' · Unavailable';
+        entry.append(product,el('span','sku-source',source),
+          el('b','sku-price',(row.price/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})));
+        card.appendChild(entry);
+      });
+      if(group.rows.length > 8) card.appendChild(el('p','fine','Showing 8 of '+count(group.rows.length)+' rows. The download includes every row for this SKU.'));
+      $('sku-groups').appendChild(card);
+    }
+    $('sku-more').hidden = skuShown >= skuReport.groups.length;
+    $('sku-more').textContent = 'Show more SKUs (' + count(skuReport.groups.length - skuShown) + ' left)';
+  }
+
+  if ($('sku-review')) {
+    $('sku-more').addEventListener('click',moreSkus);
+    $('download-sku').addEventListener('click',function(){
+      if(!skuReport || !skuReport.groups.length) return;
+      var file = new Blob([P.crossSkuCsv(skuReport)],{type:'text/csv;charset=utf-8'});
+      var a = el('a'); a.href = URL.createObjectURL(file);
+      a.download = skuDemo ? 'example-sku-review.csv' : 'sku-price-review.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+    });
+  }
+  function render(name, domain, result, note, products, prior) {
     var s = result.stats, n = s.flagged, aside = result.setAside || [];
+    clearSkus();
+    if ($('sku-review') && P.crossSku && products) skuReport = P.crossSku(products);
+    var hits = skuReport ? skuReport.groups.length : 0;
+    var previous = prior && skuReport ? P.crossSku(prior).groups.length : 0;
     state.name = name; state.domain = domain; state.result = result; state.shown = 0;
     var read = 'Read ' + plural(s.products, 'product', 'products') + ' and ' + plural(s.variants, 'variant', 'variants') + '. ';
     var packs = plural(s.multiPack, 'product is', 'products are') + ' sold in more than one pack size';
@@ -169,6 +222,24 @@
       title = name + ': ' + plural(n, 'product', 'products') + ' to check';
       summary = read + packs + '. Found: ' + breakdown(s.byKind) + '.';
     }
+    if (hits) {
+      title = name + ' · ' + plural(hits, 'SKU','SKUs') + ' with different prices';
+      summary = read + (n ? plural(n,'product has','products have')+' separate pack findings below.' :
+        'Review the listings below before updating inventory or pricing.');
+      skuDemo = name === 'Fictional example';
+      $('sku-scope').textContent = (prior ? 'Revised file. ' : '')+
+        'Prices use the source currency. The same code may refer to different packs or promotions.';
+      $('sku-next').href = skuDemo ? '#upload' : '#ask';
+      $('sku-next').textContent = skuDemo ? 'Check your own export' : 'Ask about a catalog review';
+      moreSkus();
+      $('sku-review').hidden = false;
+    }
+    if (skuReport && !hits && s.variants && skuReport.skipped === s.variants) {
+      summary += ' No usable SKU and price pairs for a cross-product check.';
+    } else if (skuReport && skuReport.skipped) {
+      summary += ' SKU review skipped '+plural(skuReport.skipped,'variant','variants')+' with missing or unusable data.';
+    }
+    if (prior && (hits || previous)) summary += ' SKUs with different prices went from '+count(previous)+' to '+count(hits)+'. Verify removed and renamed rows separately.';
     if (note) {
       title = 'Partial check · ' + name;
       summary += ' ' + note;
@@ -189,19 +260,20 @@
     $('results').hidden = false;
 
     var ask = 'I used the free Shopify pack check.\n' +
+      (hits ? 'Please review '+plural(hits,'SKU','SKUs')+' with different prices across products.\n' : '') +
       (n ? 'Please scope a review of ' + plural(n, 'flagged product', 'flagged products') +
-        ' (' + breakdown(s.byKind) + ').' : 'Please scope a review of one product family.') +
+        ' (' + breakdown(s.byKind) + ').' : hits ? 'Please confirm which listings belong together.' : 'Please scope a review of one product family.') +
       '\nPlease confirm the price, timing and a secure way to share a file.\nStore or product family (optional):';
-    $('ask-title').textContent = n ? 'Want a second look at these findings?' : 'Need a catalog review?';
-    $('ask-form').textContent = n ? 'Ask about these findings' : 'Ask Hunter about a review';
+    $('ask-title').textContent = n || hits ? 'Want a second look at these findings?' : 'Need a catalog review?';
+    $('ask-form').textContent = n || hits ? 'Ask about these findings' : 'Ask Hunter about a review';
     $('ask-form').href = FORM + encodeURIComponent(ask);
     $('ask-mail').href = MAIL + '?subject=Pack%20check&body=' + encodeURIComponent(ask);
-    summaryNote.textContent = n ? 'The form and email include the count and issue types. Your store address, product details and CSV stay out of the request unless you add them.' :
+    summaryNote.textContent = n || hits ? 'The form and email include the count and issue types. Your store address, product details and CSV stay out of the request unless you add them.' :
       'You can describe the scope before sharing any product data. No file is attached.';
     summaryNote.hidden = false;
     var hasPrice = ['same_price', 'costs_less', 'unit_price_up'].some(function (key) { return s.byKind[key] > 0; });
     tools.hidden = !hasPrice;
-    if ($('order-options')) $('order-options').hidden = !hasPrice;
+    if ($('order-options')) $('order-options').hidden = !hasPrice && !hits;
     $('results').focus({ preventScroll: true });
     $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
@@ -219,6 +291,7 @@
   var originalHeading = $('ask-title').textContent;
   var fileRead = 0;
   function resetInquiry() {
+    clearSkus();
     if ($('order-options')) $('order-options').hidden = true;
     $('copy-link').hidden=true;
     $('ask-title').textContent = originalHeading;
@@ -259,7 +332,7 @@
       setStatus('');
       $('store').value = domain;
       try { history.replaceState(null, '', '?store=' + encodeURIComponent(domain)); } catch (e) { /* file:// */ }
-      render(domain, domain, P.analyze(got.products, domain), note);
+      render(domain, domain, P.analyze(got.products, domain), note, got.products);
     } catch (err) {
       if (err.code === 'busy') {
         setStatus('The store is limiting requests. Choose a product export below to continue.', true);
@@ -354,7 +427,7 @@
     $('save-changes').hidden=report.changes.length===0;
     $('save-changes').textContent=sample?'Download example changes (CSV)':'Download changes (CSV)';
     $('comparison').hidden=false;
-    render(sample?'Example revision':'Revised export','',result,'');
+    render(sample?'Example revision':'Revised export','',result,'',revised,first);
     if(sample) {
       $('ask-title').textContent=originalHeading;
       $('ask-form').textContent='Ask Hunter about a review';
@@ -394,7 +467,7 @@
           baseline=products;
           $('revised').disabled=false;
           fileStatus('Original ready. Choose a revised export above to compare it.');
-          render('Your export','',result,'');
+          render('Your export','',result,'',products);
         }
       } catch(err) {problem(err.name==='TypeError'?'Choose a UTF-8 Shopify CSV with valid product rows.':err.message);}
     };
@@ -427,6 +500,22 @@
   var asked = new URLSearchParams(location.search).get('store');
   if (asked && !new URLSearchParams(location.search).has('upload')) { $('store').value = asked; run(asked); }
   var params = new URLSearchParams(location.search);
+  if (!params.has('store') && !params.has('upload') && params.get('example') === 'sku') {
+    var skuRows = P.fromCsv('URL handle,Title,Option1 name,Option1 value,Price,SKU\n'+
+      'shelf-clips,Shelf clips,Size,8 mm,12.00,CL-08\n'+
+      'fixture-parts,Fixture parts,Part,8 mm shelf clips,15.00,CL-08');
+    render('Fictional example','',P.analyze(skuRows,''),'',skuRows);
+    if (skuReport && skuReport.groups.length) {
+      $('results-title').textContent = 'One SKU, two prices. Which goes on the order?';
+      $('results-summary').textContent = 'Fictional example. Two product pages use CL-08. Check whether each price covers the same quantity before you edit either listing.';
+      $('sku-scope').textContent = 'The prices differ by $3.00 in this sample export. Both source records are in the download.';
+    }
+    $('ask-title').textContent = originalHeading;
+    $('ask-form').textContent = 'Ask Hunter about a review';
+    $('ask-form').href = originalForm; $('ask-mail').href = originalMail;
+    summaryNote.textContent = 'This inquiry opens without any example data.';
+    $('clear-files').hidden = false;
+  }
   if (!params.has('store') && !params.has('upload') && params.get('example') === 'whole-packs') {
     var packDemo = 'URL handle,Title,Option1 name,Option1 value,Price,SKU\n' +
       'example-clips,Fictional shelf clips,Pack,6 Pack,9.99,DEMO06\nexample-clips,,,10 Pack,18.00,DEMO10';

@@ -543,6 +543,66 @@
     return {fields:fields,counts:counts,changes:changes};
   }
 
+  // Compare the set of base prices for each handle, without pairing variants.
+  // A handle differs iff its set is smaller than the union for this SKU.
+  function crossSku(products) {
+    var index = new Map(), groups = [], skipped = 0;
+    if (Array.isArray(products)) products.forEach(function (product) {
+      if (!product || !Array.isArray(product.variants)) return;
+      var handle = typeof product.handle === 'string' ? product.handle.trim() : '';
+      var title = typeof product.title === 'string' ? product.title : '';
+      product.variants.forEach(function (v) {
+        var sku = v && v.sku;
+        var amount = v && (typeof v.price === 'string' || typeof v.price === 'number') &&
+          /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(String(v.price).trim());
+        var price = amount && Number(amount[1]) * 100 + Number(((amount[2] || '') + '00').slice(0, 2));
+        if (!handle || typeof sku !== 'string' || !sku.trim() || !(price > 1)) {
+          skipped++;
+          return;
+        }
+        var group = index.get(sku);
+        if (!group) {
+          group = { handles: new Map(), prices: new Set(), rows: [] };
+          index.set(sku, group);
+        }
+        if (!group.handles.has(handle)) group.handles.set(handle, new Set());
+        group.handles.get(handle).add(price);
+        group.prices.add(price);
+        var options = [v.option1, v.option2, v.option3].filter(function (value) {
+          return (typeof value === 'string' && value !== '') || Number.isFinite(value);
+        }).join(' / ');
+        group.rows.push({ handle: handle, title: title, options: options, price: price,
+          sourceRow: Number.isSafeInteger(v.sourceRow) && v.sourceRow >= 2 ? v.sourceRow : 0,
+          available: typeof v.available === 'boolean' ? v.available : null });
+      });
+    });
+    index.forEach(function (group, sku) {
+      if (group.handles.size < 2 || group.prices.size < 2) return;
+      var differs = false;
+      group.handles.forEach(function (prices) {
+        if (prices.size < group.prices.size) differs = true;
+      });
+      if (differs) groups.push({ sku: sku, prices: group.prices.size, rows: group.rows });
+    });
+    return { groups: groups, skipped: skipped };
+  }
+
+  function crossSkuCsv(report) {
+    var lines = ['\uFEFFSKU,Distinct base prices,Handle,Product title,Options,Base price,Source CSV record,Reported available'];
+    function cell(value) {
+      // Also guard against hidden controls and full-width formula prefixes.
+      if (typeof value === 'string' && /^[\s\x00-\x1f\u200b-\u200f]*[=+@＝＋＠－-]/.test(value)) value = "'" + value;
+      return csvCell(value);
+    }
+    report.groups.forEach(function (group) {
+      group.rows.forEach(function (row) {
+        lines.push([group.sku, group.prices, row.handle, row.title, row.options, (row.price / 100).toFixed(2),
+          row.sourceRow || '', row.available == null ? '' : row.available].map(cell).join(','));
+      });
+    });
+    return lines.join('\r\n') + '\r\n';
+  }
+
   function changeCsv(report) {
     var columns=['Status','Handle','Option1 name','Option1 value','Option2 name','Option2 value',
       'Option3 name','Option3 value','Original record','Revised record','Field','Original value','Revised value'];
@@ -585,6 +645,7 @@
 
   return {
     parsePack: parsePack, packInfo: packInfo, packAxis: packAxis, analyze: analyze, normalizeDomain: normalizeDomain,
+    crossSku: crossSku, crossSkuCsv: crossSkuCsv,
     compareExports: compareExports, changeCsv: changeCsv, parseCsv: parseCsv, fromCsv: fromCsv, toCsv: toCsv, money: money, pounds: pounds, KIND_LABEL: KIND_LABEL
   };
 });

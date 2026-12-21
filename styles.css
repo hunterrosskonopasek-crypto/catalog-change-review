@@ -77,6 +77,30 @@ mark{background:var(--mark);box-shadow:0 0 0 1px var(--mark-edge);color:inherit;
 .row-group{font-size:.9rem;color:var(--muted)}
 .row-text{max-width:36rem}
 .pack-demo{margin-top:.85rem;font-size:.96rem;text-align:center}
+#sku-review{margin:1.45rem 0 1.1rem;padding:clamp(1rem,3vw,1.8rem);background:var(--soft);border-radius:8px}
+#sku-heading{margin:0;font:1.6rem/1.18 var(--display);color:var(--green)}
+#sku-scope{margin-top:.45rem;max-width:46rem}
+#sku-groups{display:grid;gap:1rem;margin:1rem 0}
+.sku-card{background:var(--white);border:1px solid #c5d1c3;border-radius:6px;overflow:hidden;overflow-wrap:anywhere}
+.sku-head{background:var(--green);color:white;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4rem 1rem;padding:.7rem 1.1rem;font-size:.88rem}
+.sku-head h4{margin:0;font-size:.87rem;letter-spacing:.05em}
+.sku-head code{font:600 1.07rem/1.25 ui-monospace,monospace;color:var(--mark);white-space:pre-wrap}
+.sku-record{display:grid;grid-template-columns:minmax(0,1fr) minmax(8rem,auto) minmax(6rem,auto);align-items:center;gap:.4rem 1.4rem;padding:1rem 1.1rem}
+.sku-record+.sku-record{border-top:1px solid var(--line)}
+.sku-name strong{color:var(--green);font-size:1.07rem}
+.sku-name small,.sku-source{display:block;color:var(--muted);font-size:.91rem}
+.sku-price{padding:.1rem .4rem;justify-self:end;background:var(--mark);color:var(--green);font-size:1.17rem;font-variant-numeric:tabular-nums}
+.sku-card .fine{padding:0 1.1rem 1rem}
+#sku-review .actions{align-items:center;gap:.85rem 1.25rem}
+#sku-review .fine{max-width:50rem}
+@media(max-width:42rem){
+  .sku-record{grid-template-columns:minmax(0,1fr) auto;gap:.2rem .5rem;padding:.9rem}
+  .sku-name{grid-column:1/-1}
+  .sku-source{font-size:.84rem}
+  .sku-head{padding:.65rem .9rem}
+  .sku-price{font-size:1.05rem}
+  #sku-review button{width:100%}
+}
 .whole-packs{grid-column:1/-1;background:var(--white);border-left:4px solid var(--green);padding:1rem 1.2rem;display:grid;grid-template-columns:1fr 1fr;gap:.4rem 1.8rem;overflow-wrap:anywhere}
 .whole-packs strong,.whole-packs p,.whole-packs small{grid-column:1/-1}
 .whole-packs strong{font:1.32rem/1.3 var(--display)}

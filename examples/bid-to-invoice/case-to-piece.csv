@@ -1,0 +1,5 @@
+scenario,sku,cases_ordered,each_per_case,usd_per_case,each_received,each_billed,usd_per_each,qty_difference_usd,rate_difference_usd,net_usd
+partial,00418,3,12,30.00,24,36,2.75,30.00,9.00,39.00
+received,00418,3,12,30.00,36,36,2.75,0.00,9.00,9.00
+corrected,00418,3,12,30.00,36,36,2.50,0.00,0.00,0.00
+offset,00418,3,12,30.00,24,30,2.00,15.00,-15.00,0.00

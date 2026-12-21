@@ -114,7 +114,7 @@
 
   function breakdown(byKind) {
     return Object.keys(P.KIND_LABEL).filter(function (k) { return byKind[k]; }).map(function (k) {
-      return byKind[k] + ' ' + P.KIND_LABEL[k].toLowerCase();
+      return byKind[k] + ' ' + P.KIND_LABEL[k].toLowerCase().replace('sku', 'SKU');
     }).join(', ');
   }
 
@@ -124,7 +124,7 @@
     box.hidden = !groups.length;
     groups.forEach(function (g) {
       var d = el('details', 'set-aside');
-      d.appendChild(el('summary', '', 'Set aside: ' + g.label.toLowerCase() + ' on ' + g.products + ' of ' + g.of + ' multi-pack products'));
+      d.appendChild(el('summary', '', 'Set aside: ' + g.label.toLowerCase().replace('sku', 'SKU') + ' on ' + g.products + ' of ' + g.of + ' multi-pack products'));
       d.appendChild(el('p', '', 'When half or more of a store\'s multi-pack products show the same thing, it is usually how the store is set up (flat-rate shipping, per-unit prices with a quantity rule, one SKU per product) rather than a slip. They are listed here in case that is not what you intended.'));
       var list = el('ol', 'rows');
       g.items.slice(0, SHOW).forEach(function (item) { list.appendChild(rowNode(item)); });

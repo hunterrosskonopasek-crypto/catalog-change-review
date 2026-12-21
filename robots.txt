@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hunterrosskonopasek-crypto.github.io/catalog-change-review/sitemap.xml

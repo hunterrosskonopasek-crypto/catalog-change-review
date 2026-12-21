@@ -1,6 +1,6 @@
 /* Import check: compares an old system's export with the new system's export, record by record.
    No network access. Works in a browser (window.ImportCheck) and in Node (require).
-   Rules follow hwc-migration-verify 1.3.2 with its automatic settings, for text files (CSV, TSV, ; or |). */
+   Text comparison based on hwc-migration-verify 1.3.2. The browser requires rectangular input and unambiguous ID pairs. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.ImportCheck = factory();
@@ -52,6 +52,10 @@
     var records = [];
     rows.slice(1).forEach(function (r, n) {
       if (r.every(function (x) { return !text(x); })) return;
+      if (r.length !== headers.length) {
+        throw new Error('Record ' + (n + 2) + ' has ' + r.length + (r.length === 1 ? ' field' : ' fields') + '. The header has ' + headers.length +
+          '. Check the separator, quotes and any missing cells, then select the export again.');
+      }
       records.push({ cells: r, row: n + 2 });
     });
     if (!records.length) throw new Error('This file has a header row and no records.');
@@ -151,10 +155,12 @@
   }
   function keyOf(v) {
     var s = text(v).toUpperCase();
-    if (/^\d+\.0+$/.test(s)) s = s.split('.')[0];
     return isBlank(s) ? '' : s;
   }
-  function looseKey(k) { return k.replace(/^(\d+)\.0+$/, '$1').replace(/^0+/, '') || '0'; }
+  function looseKey(k) {
+    if (!/^\d+(?:\.0+)?$/.test(k)) return k;
+    return k.replace(/^(\d+)\.0+$/, '$1').replace(/^0+/, '') || '0';
+  }
 
   // The likeliest record ID: a column on both sides, nearly always filled and unique, whose values overlap most.
   function suggestKey(a, b) {
@@ -176,14 +182,17 @@
 
   /* ---------- compare ---------- */
   function index(records, col) {
-    var map = new Map(), dups = [], blanks = [];
+    var map = new Map(), dups = [], blanks = [], repeated = new Set(), candidates = new Map();
     records.forEach(function (r) {
       var k = keyOf(r.cells[col]);
-      if (!k) blanks.push(r.row);
-      else if (map.has(k)) dups.push([k, r.row]);
+      if (!k) { blanks.push(r.row); return; }
+      // Null marks a collision, including two copies of the very same ID.
+      var group = looseKey(k);
+      candidates.set(group, candidates.has(group) ? null : k);
+      if (map.has(k)) { dups.push([k, r.row]); repeated.add(k); }
       else map.set(k, r);
     });
-    return { map: map, dups: dups, blanks: blanks };
+    return { map: map, dups: dups, blanks: blanks, repeated: repeated, candidates: candidates };
   }
   function compare(a, b, oldKey, newKey) {
     var out = [], S = index(a.records, oldKey), T = index(b.records, newKey), cols = pairColumns(a.headers, b.headers, oldKey, newKey);
@@ -192,23 +201,31 @@
     T.blanks.forEach(function (n) { add('new file row ' + n, RECORD, 'BLANK_KEY_TARGET', '', '', n); });
     S.dups.forEach(function (d) { add(d[0], RECORD, 'DUPLICATE_KEY_SOURCE', '', '', d[1]); });
     T.dups.forEach(function (d) { add(d[0], RECORD, 'DUPLICATE_KEY_TARGET', '', '', d[1]); });
-    var pairs = [], missing = [], taken = new Set(), loose = new Map(), FLOAT = /^\d+\.0+$/;
+    // Never let row order decide which quantity, price or asset to compare.
+    // Match original IDs first. Relax numeric formatting only for one-to-one groups
+    // across both complete files, including IDs that already have an exact match.
+    var pairs = [], taken = new Set();
     S.map.forEach(function (r, k) {
-      var t = T.map.get(k);
-      if (!t) { missing.push(k); return; }
-      pairs.push([k, r, t]); taken.add(k);
-      if (FLOAT.test(text(t.cells[newKey])) && !FLOAT.test(text(r.cells[oldKey]))) add(k, RECORD, 'KEY_FORMAT', k, t.cells[newKey]);
+      if (T.map.has(k)) {
+        taken.add(k);
+        if (!S.repeated.has(k) && !T.repeated.has(k)) pairs.push([k, r, T.map.get(k)]);
+        return;
+      }
+      var group = looseKey(k), tk = T.candidates.get(group);
+      if (tk === undefined) { add(k, RECORD, 'MISSING_IN_TARGET', k, ''); return; }
+      if (tk === null || S.candidates.get(group) === null) {
+        add(k, RECORD, 'AMBIGUOUS_KEY_SOURCE', '', '', r.row);
+        return;
+      }
+      taken.add(tk);
+      add(k, RECORD, 'KEY_FORMAT', r.cells[oldKey], T.map.get(tk).cells[newKey]);
+      pairs.push([k, r, T.map.get(tk)]);
     });
-    T.map.forEach(function (r, k) { if (!taken.has(k)) { var l = looseKey(k); loose.has(l) ? loose.get(l).push(k) : loose.set(l, [k]); } });
-    missing.forEach(function (k) {
-      var c = loose.get(looseKey(k)) || [];
-      if (c.length === 1) {
-        var tk = c.pop(); taken.add(tk);
-        add(k, RECORD, 'KEY_FORMAT', k, T.map.get(tk).cells[newKey]);
-        pairs.push([k, S.map.get(k), T.map.get(tk)]);
-      } else add(k, RECORD, 'MISSING_IN_TARGET', k, '');
+    T.map.forEach(function (r, k) {
+      if (taken.has(k)) return;
+      if (S.candidates.has(looseKey(k))) add(k, RECORD, 'AMBIGUOUS_KEY_TARGET', '', '', r.row);
+      else add(k, RECORD, 'EXTRA_IN_TARGET', '', r.cells[newKey]);
     });
-    T.map.forEach(function (r, k) { if (!taken.has(k)) add(k, RECORD, 'EXTRA_IN_TARGET', '', r.cells[newKey]); });
     cols.pairs.forEach(function (p) {
       var asText = a.records.some(function (r) { return /^0\d+$/.test(text(r.cells[p[0]])); });
       pairs.forEach(function (x) {

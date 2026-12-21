@@ -112,6 +112,7 @@
   <section id="limits" class="explain wrap" aria-labelledby="limits-title">
     <h2 id="limits-title">What it misses</h2>
     <p class="intro">It can't tell which system is right, only where they disagree. It reads one list at a time, so it won't check links between lists, attachments, permissions, balances or reports.</p>
+    <p class="intro">Check that your ID identifies one record. The checker skips repeated IDs. If zeros or a trailing decimal change, it compares values only when one record on each side fits. Confirm uncertain IDs in the original system.</p>
     <p class="intro">Columns are paired by name. Any column whose name changed is listed as not compared. The paid review matches those by hand.</p>
     <p class="intro">Dates such as 3/4/2021 are read month first. A two-digit year is read as the most likely century.</p>
   </section>
@@ -122,7 +123,7 @@
   <p>This page loads no trackers and sets no cookies.</p>
 </footer>
 <noscript><p class="wrap">This check needs JavaScript, because it runs in your browser rather than on a server.</p></noscript>
-<script src="importcheck.js"></script>
-<script src="import-app.js"></script>
+<script src="importcheck.js?v=unique1"></script>
+<script src="import-app.js?v=unique1"></script>
 </body>
 </html>

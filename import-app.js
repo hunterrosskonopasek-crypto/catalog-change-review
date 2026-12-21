@@ -6,6 +6,8 @@
   var LABEL = {
     MISSING_IN_TARGET: ['Missing record', 'Missing records'], EXTRA_IN_TARGET: ['Extra record', 'Extra records'],
     DUPLICATE_KEY_SOURCE: ['Repeated ID, old file', 'Repeated IDs, old file'], DUPLICATE_KEY_TARGET: ['Repeated ID, new file', 'Repeated IDs, new file'],
+    AMBIGUOUS_KEY_SOURCE: ['Uncertain ID, old file', 'Uncertain IDs, old file'],
+    AMBIGUOUS_KEY_TARGET: ['Uncertain ID, new file', 'Uncertain IDs, new file'],
     BLANK_KEY_SOURCE: ['No ID, old file', 'No ID, old file'], BLANK_KEY_TARGET: ['No ID, new file', 'No ID, new file'],
     KEY_FORMAT: ['Changed ID', 'Changed IDs'], VALUE_DROPPED: ['Went blank', 'Went blank'], TRUNCATED: ['Cut short', 'Cut short'],
     VALUE_MISMATCH: ['Changed value', 'Changed values'], VALUE_ADDED: ['Filled in', 'Filled in']
@@ -42,7 +44,14 @@
     headers.forEach(function (h, i) { var o = el('option', '', h); o.value = i; o.selected = i === chosen; select.appendChild(o); });
   }
   var sampled = false;
-  function hideResults() { $('results').hidden = true; setAsk(null); }
+  var pending;
+  function hideResults() {
+    clearTimeout(pending);
+    $('go').disabled = !(files.old && files['new']);
+    $('results').hidden = true;
+    ['results-title', 'results-summary', 'counts', 'columns', 'edits', 'scope'].forEach(function (id) { $(id).textContent = ''; });
+    setAsk(null);
+  }
   function ready() {
     var both = files.old && files['new'];
     $('go').disabled = !both; $('key-row').hidden = !both; $('clear').hidden = !(files.old || files['new']);
@@ -64,11 +73,11 @@
       files[side] = IC.parse(decode(buf));
       say(plural(files[side].records.length, 'record') + ' in ' + f.name + '.');
       ready();
-    }).catch(function (e) { say(e.message || 'This file could not be read. Export it again as CSV.', true); });
+    }).catch(function (e) { if (input.files[0] !== f) return; say(e.message || 'This file could not be read. Export it again as CSV.', true); });
   }
 
   function setAsk(r) {
-    var words = r ? 'I ran the free import check.\nOld file: ' + plural(r.oldRecords, 'record') + '. New file: ' + plural(r.newRecords, 'record') + '.\nDifferences: ' + num(r.findings.length) + '.\nI would like a price for the full review.'
+    var words = r ? 'I ran the free import check.\nOld file: ' + plural(r.oldRecords, 'record') + '. New file: ' + plural(r.newRecords, 'record') + '.\nRecords paired: ' + num(r.matched) + '. Shared fields checked per pair: ' + num(r.compared.length) + '.\nFindings: ' + num(r.findings.length) + '.\nI would like a price for the full review.'
       : 'I would like a price for an import review.';
     $('ask-form').href = FORM + encodeURIComponent(words);
     $('ask-mail').href = MAIL + encodeURIComponent(words);
@@ -88,9 +97,14 @@
   }
   function show(r, sample) {
     var n = r.findings.length;
-    $('results-title').textContent = n ? plural(n, 'difference') + ' to look at' : 'No differences found';
-    $('results-summary').textContent = (sample ? 'Fictional sample. ' : '') + num(r.matched) + ' of ' + plural(r.oldRecords, 'old record') + (r.oldRecords === 1 ? ' was' : ' were') + ' found in the new file, across ' + plural(r.compared.length, 'shared column') + '.' +
-      (r.matched ? '' : ' No record IDs matched, so check that the right ID columns are chosen.');
+    var held = r.counts.AMBIGUOUS_KEY_SOURCE || r.counts.AMBIGUOUS_KEY_TARGET ||
+      r.counts.DUPLICATE_KEY_SOURCE || r.counts.DUPLICATE_KEY_TARGET;
+    var clean = !r.compared.length ? 'Only record IDs checked' :
+      r.oldOnly.length || r.newOnly.length ? 'No differences in the fields checked' : 'No differences found';
+    $('results-title').textContent = n ? plural(n, 'finding') + ' to review' : clean;
+    $('results-summary').textContent = (sample ? 'Fictional sample. ' : '') + num(r.matched) + ' of ' + plural(r.oldRecords, 'old record') + (r.oldRecords === 1 ? ' was' : ' were') + ' paired with a unique record in the new file. Fields per pair: ' + num(r.compared.length) + '.' +
+      (held ? ' Values for repeated or uncertain IDs were skipped. Confirm the original IDs before comparing those records.' : '') +
+      (r.matched ? '' : ' No unique matches. Check the ID columns in both files.');
     $('counts').textContent = '';
     ORDER.filter(function (k) { return r.counts[k]; }).forEach(function (k) {
       var d = el('div'); d.appendChild(el('dt', '', LABEL[k][r.counts[k] === 1 ? 0 : 1])); d.appendChild(el('dd', '', num(r.counts[k]))); $('counts').appendChild(d);
@@ -114,14 +128,15 @@
     var gaps = [];
     if (r.oldOnly.length) gaps.push('Only in the old file: ' + r.oldOnly.join(', ') + '.');
     if (r.newOnly.length) gaps.push('Only in the new file: ' + r.newOnly.join(', ') + '.');
-    $('scope').textContent = gaps.length ? 'These columns were not compared. ' + gaps.join(' ') : 'Every column was compared.';
+    $('scope').textContent = gaps.length ? 'These columns were not compared. ' + gaps.join(' ') : !r.compared.length ? 'There are no other fields to compare.' : 'All columns are paired. Only matched records are compared.';
     setAsk(sample ? null : r);
     $('results').hidden = false; $('results').focus({ preventScroll: true });
     if ($('results').scrollIntoView) $('results').scrollIntoView({ block: 'start' });
   }
   function run(sample) {
+    hideResults();
     say('Comparing\u2026'); $('go').disabled = true;
-    setTimeout(function () {
+    pending = setTimeout(function () {
       try {
         var r = IC.compare(files.old, files['new'], +$('old-key').value, +$('new-key').value);
         show(r, sample); say('Compared ' + num(r.oldRecords) + ' old and ' + num(r.newRecords) + ' new records.');
@@ -131,7 +146,7 @@
   }
 
   ['old', 'new'].forEach(function (side) { $(side).addEventListener('change', function () { load(side, $(side)); }); });
-  ['old-key', 'new-key'].forEach(function (id) { $(id).addEventListener('change', hideResults); });
+  ['old-key', 'new-key'].forEach(function (id) { $(id).addEventListener('change', function () { hideResults(); say('ID selection changed. Compare again to update the results.'); }); });
   $('check').addEventListener('submit', function (e) { e.preventDefault(); if (files.old && files['new']) run(sampled); });
   $('sample').addEventListener('click', function () {
     $('check').reset(); files.old = IC.parse(SAMPLE_OLD); files['new'] = IC.parse(SAMPLE_NEW); sampled = true; ready(); run(true);

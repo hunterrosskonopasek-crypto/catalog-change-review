@@ -27,6 +27,20 @@ The first check flags two rows with three findings. Enter `EA` in C8 of the work
 
 Ten cases contain 120 pieces. At the example prices, ten cases cost $300 and 120 individual pieces cost $330. The $30 difference excludes freight, taxes and discounts. Actual cost depends on the supplier’s terms.
 
+## What if you need 23 pieces?
+
+The same two prices give a different answer when the order doesn’t divide evenly into cases. Assume the supplier lets you mix units at the listed prices.
+
+| Order for `00017` | Pieces received | Merchandise total |
+| --- | ---: | ---: |
+| 23 singles | 23 | $63.25 |
+| 1 case and 11 singles | 23 | $60.25 |
+| 2 cases | 24 | $60.00 |
+
+If the customer needs exactly 23 pieces, choose one case and 11 singles. If purchasing can use an extra piece, two cases cost 25 cents less. Keep the extra piece separate from the customer’s requested quantity.
+
+[Try the case and single prices in your browser](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#pack-choice). Turn off mixing to see what happens when the supplier accepts only one pack size per order. You can save the comparison locally. The calculator runs separately from the CSV checks.
+
 [Compare the first two corrected rows](approved.csv) with the approved reference. The third product is a separate test of leading zeros. In the browser, open **Prepare the full file for the validator** to map a sample or download a correction list. A complete set of values still needs source approval.
 
 For recurring imports, [try the ERP Data Pack example](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=readme&utm_campaign=case_or_each#example-checker). The $299 pack is optional. You can complete this exercise for free.

@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23163c31'/%3E%3Ctext x='9' y='23' font-family='Georgia,serif' font-size='20' fill='%23fffefa'%3EH%3C/text%3E%3Ccircle cx='25' cy='20' r='2' fill='%23bd4b29'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="import.css">
+<link rel="stylesheet" href="import.css?v=totals1">
 </head>
 <body class="import">
 <a class="skip" href="#main">Skip to the check</a>
@@ -39,12 +39,12 @@
           <label class="file" for="new">2. New system's export<input id="new" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
         </div>
         <div id="key-row" class="key-row" hidden>
-          <label for="old-key">Record ID in the old file<select id="old-key"></select></label>
-          <label for="new-key">Record ID in the new file<select id="new-key"></select></label>
+          <label for="old-key">Record ID in the old file<select id="old-key" required></select></label>
+          <label for="new-key">Record ID in the new file<select id="new-key" required></select></label>
         </div>
         <div class="actions">
           <button type="submit" id="go" disabled>Compare the files</button>
-          <button type="button" id="sample" class="quiet">Try a sample</button>
+          <button type="button" id="sample" class="quiet">Try the asset example</button>
           <button type="button" id="clear" class="quiet" hidden>Clear files and results</button>
         </div>
       </form>
@@ -60,12 +60,25 @@
         <div class="ledger-row"><b>Cost</b><span>1,850.00</span><span>1850</span></div>
       </div>
       <figcaption>Fictional example. Three fields need a look. The cost only changed its formatting, so it isn't counted.</figcaption>
+      <div class="offset-example">
+        <h2>100 parts in. 100 parts out.</h2>
+        <p>Eight filters disappeared and eight belts appeared. A total alone would miss both changes.</p>
+        <button type="button" class="quiet" id="parts">Try the parts example</button>
+      </div>
     </figure>
   </section>
 
   <section id="results" class="results wrap" hidden tabindex="-1" aria-labelledby="results-title">
     <h2 id="results-title"></h2>
     <p id="results-summary" class="summary"></p>
+    <section class="balance" id="balance" hidden aria-labelledby="balance-title">
+      <div class="balance-head">
+        <h3 id="balance-title">Do the totals hide a change?</h3>
+        <label>Compare totals for <select id="measure"></select></label>
+      </div>
+      <div id="totals" aria-live="polite"></div>
+      <p class="fine">Only add quantities with the same unit or amounts in the same currency. Confirm the export dates and filters match.</p>
+    </section>
     <dl id="counts" class="counts"></dl>
     <div id="columns" class="columns"></div>
     <div id="rows-wrap" hidden>
@@ -73,6 +86,11 @@
       <ul id="edits"></ul>
     </div>
     <p id="scope" class="fine"></p>
+    <div class="actions">
+      <button type="button" id="save-brief">Save a private summary</button>
+      <a href="#review">Ask for an independent check</a>
+    </div>
+    <p class="fine" id="brief-privacy">The text file contains counts and review steps. It leaves out filenames, field names, record IDs, values and totals.</p>
   </section>
 
   <section id="review" class="ask-wrap wrap" aria-labelledby="ask-title">
@@ -84,15 +102,21 @@
         <li><b>A person reads the results.</b> We match renamed columns, set the rules for dates and amounts, and group errors that share a cause.</li>
         <li><b>One recheck.</b> Send the corrected export within 30 days. Each item comes back as resolved, still there or new, with your notes kept.</li>
       </ul>
-      <p>First results come within five business days of usable files, and the recheck within three. You sign a one-page order, then pay an invoice before work starts. Your vendor makes the corrections.</p>
+      <p>We confirm the scope, price, timing and payment terms in writing before you decide. Your software vendor makes the corrections.</p>
       <p class="ask-actions">
         <a id="ask-form" class="button" target="_blank" rel="noopener" href="https://form.jotform.com/263065301224041?whatIs=Catalog">Ask about a review</a>
         <a id="ask-mail" href="mailto:hunter@hunterworkflowconsulting.com?subject=Import%20check">Email Hunter instead</a>
       </p>
+      <p id="inquiry-note" class="fine-light"></p>
       <p class="fine-light">Please don't send files with your first message. We agree on how to share them first.</p>
     </div>
   </section>
 
+  <aside class="wrap pack-offer" aria-labelledby="pack-title">
+    <div><h2 id="pack-title">Preparing a supplier price list?</h2>
+      <p>Check pack sizes, SKUs and units of measure in a supplier CSV before import. The offline SKU and UOM ERP Data Pack costs $299 once and requires Python 3.9 or later. It’s a separate tool for supplier files.</p></div>
+    <a class="button" href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack" target="_blank" rel="noopener noreferrer">View the $299 data pack</a>
+  </aside>
   <section class="explain wrap" aria-labelledby="finds-title">
     <h2 id="finds-title">What it finds</h2>
     <table>
@@ -111,7 +135,8 @@
 
   <section id="limits" class="explain wrap" aria-labelledby="limits-title">
     <h2 id="limits-title">What it misses</h2>
-    <p class="intro">It can't tell which system is right, only where they disagree. It reads one list at a time, so it won't check links between lists, attachments, permissions, balances or reports.</p>
+    <p class="intro">It can't tell which system is right, only where they disagree. It reads one list at a time and cannot verify transactions, links between lists, attachments, permissions or reports.</p>
+    <p class="intro">For common quantity and amount columns, the totals check requires the same exact IDs in both files and plain decimal values with up to six decimal places. A blank or formatted amount stops that total. Check that all rows use the same unit or currency.</p>
     <p class="intro">Check that your ID identifies one record. The checker skips repeated IDs. If zeros or a trailing decimal change, it compares values only when one record on each side fits. Confirm uncertain IDs in the original system.</p>
     <p class="intro">Columns are paired by name. Any column whose name changed is listed as not compared. The paid review matches those by hand.</p>
     <p class="intro">Dates such as 3/4/2021 are read month first. A two-digit year is read as the most likely century.</p>
@@ -123,7 +148,8 @@
   <p>This page loads no trackers and sets no cookies.</p>
 </footer>
 <noscript><p class="wrap">This check needs JavaScript, because it runs in your browser rather than on a server.</p></noscript>
-<script src="importcheck.js?v=unique1"></script>
-<script src="import-app.js?v=unique1"></script>
+<script src="importcheck.js?v=totals1"></script>
+<script src="import-totals.js?v=totals1"></script>
+<script src="import-app.js?v=totals1"></script>
 </body>
 </html>

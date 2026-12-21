@@ -1,4 +1,21 @@
 /* Additions to styles.css for the import check page. */
+.offset-example{border-left:4px solid var(--accent);padding:.2rem 1.1rem;margin-top:1.65rem}
+.offset-example h2{font-size:1.65rem}.offset-example p{margin:.5rem 0 .9rem;line-height:1.45}
+.balance{margin:1.5rem 0;padding:clamp(.95rem,3vw,1.7rem);background:var(--white);border:1px solid #b8cabb;border-top:4px solid var(--green);border-radius:5px}
+.balance-head,.import .actions,.pack-offer{display:flex;flex-wrap:wrap;align-items:center;gap:1rem}
+.balance-head,.pack-offer{justify-content:space-between}
+.balance-head label{font-size:.95rem;min-width:0;max-width:100%}
+.balance select{font:inherit;max-width:100%;background:var(--white);border:1px solid var(--green);color:var(--green);border-radius:4px;padding:.55rem}
+.balance h4{font:normal clamp(1.6rem,3vw,2.15rem)/1.1 var(--display);margin:1.1rem 0 .6rem;color:var(--accent-dark)}
+.totals-panel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem;margin:1rem 0}
+.totals-panel div{background:var(--soft);border-radius:3px;padding:.7rem .95rem;min-width:0;overflow-wrap:anywhere}
+.totals-panel dt{font-size:.9rem;color:var(--green)}.totals-panel dd{margin:0;font:normal 1.65rem var(--display);font-variant-numeric:tabular-nums}
+.import #scope,.import #status,.import #results-summary,.import .balance,.import .hero-copy{overflow-wrap:anywhere;min-width:0}
+.import .pack-offer{padding:1.6rem clamp(1.1rem,4vw,2.1rem);background:var(--soft);margin:1.6rem auto;border-radius:4px}
+.pack-offer div{flex:1 1 26rem}.pack-offer h2{font-size:1.7rem}.pack-offer p{font-size:1rem;margin-top:.55rem}
+.balance .offset-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.75fr);padding:.5rem 0;border-top:1px solid var(--line);gap:1rem;font-variant-numeric:tabular-nums}
+.offset-row strong:last-child{text-align:right}.balance .offset-up{color:var(--green)}.balance .offset-down{color:var(--accent-dark)}
+@media(max-width:42rem){.totals-panel{grid-template-columns:repeat(2,minmax(0,1fr))}.totals-panel dd{font-size:1.35rem}.import .balance-head select{display:block;margin-top:.3rem}.balance .offset-row{gap:.3rem;font-size:.93rem}.import .file{overflow-wrap:anywhere;min-width:0}}
 .import #check{margin-top:1.4rem}
 .import .file{margin-top:0}
 .key-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-top:1rem}

@@ -43,10 +43,57 @@
     select.textContent = '';
     headers.forEach(function (h, i) { var o = el('option', '', h); o.value = i; o.selected = i === chosen; select.appendChild(o); });
   }
-  var sampled = false;
+  var sampled = false, current = null, totals = null, measures = [], IT = window.ImportTotals;
+  function drawTotals() {
+    var box = $('totals'), pair = measures[+$('measure').value];
+    box.textContent = ''; totals = null;
+    if (!pair || !current) return;
+    totals = IT.compare(files.old, files['new'], +$('old-key').value, +$('new-key').value, pair[0], pair[1], current);
+    if (totals.hold) {
+      box.appendChild(el('h4', '', 'Total withheld'));
+      box.appendChild(el('p', '', totals.hold === 'keys' ?
+        'First match every ID exactly once in each file. Look for missing, repeated or reformatted IDs.' :
+        'One or more amounts are blank or outside the supported decimal format. Check them before comparing totals.'));
+      return;
+    }
+    var n = totals.up + totals.down;
+    box.appendChild(el('h4', '', totals.equal ?
+      (n ? 'Same total, ' + plural(n, 'record') + ' changed' : 'This field matches on every paired record') :
+      'The total changed by ' + totals.net));
+    var dl = el('dl', 'totals-panel');
+    [['Old total',totals.before],['New total',totals.after],['Increases','+' + totals.plus],['Decreases','−' + totals.minus]].forEach(function (entry) {
+      var item = el('div'); item.appendChild(el('dt','',entry[0])); item.appendChild(el('dd','',entry[1])); dl.appendChild(item);
+    });
+    box.appendChild(dl);
+    if (n) box.appendChild(el('p', '', plural(totals.up, 'record') + ' increased and ' + plural(totals.down, 'record') + ' decreased. ' +
+      (n > totals.examples.length ? 'Here are six changes to review.' : 'Check each change against the original list.')));
+    totals.examples.forEach(function (cells) {
+      var row = el('div','offset-row');
+      row.appendChild(el('strong','',cells[0])); row.appendChild(el('span','',cells[1] + ' → ' + cells[2]));
+      row.appendChild(el('strong',cells[3].startsWith('+') ? 'offset-up':'offset-down',cells[3])); box.appendChild(row);
+    });
+  }
+  function offerTotals(result) {
+    current = result;
+    measures = IT.fields(files.old, files['new'], +$('old-key').value, +$('new-key').value);
+    $('balance').hidden = !measures.length;
+    fill($('measure'), measures.map(function (pair) { return files.old.headers[pair[0]]; }), 0);
+    drawTotals();
+  }
+  $('measure').addEventListener('change', drawTotals);
+  $('save-brief').addEventListener('click', function () {
+    if (!current) return;
+    var words = IT.brief(current, totals, sampled, LABEL);
+    var file = URL.createObjectURL(new Blob([words], {type:'text/plain;charset=UTF-8'}));
+    var a = el('a'); a.href = file; a.download = sampled ? 'example-import-check.txt' : 'import-check-summary.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(file); }, 30000);
+  });
   var pending;
   function hideResults() {
     clearTimeout(pending);
+    totals = current = null; measures = [];
+    $('totals').textContent = ''; $('measure').textContent = ''; $('balance').hidden = true;
     $('go').disabled = !(files.old && files['new']);
     $('results').hidden = true;
     ['results-title', 'results-summary', 'counts', 'columns', 'edits', 'scope'].forEach(function (id) { $(id).textContent = ''; });
@@ -55,10 +102,14 @@
   function ready() {
     var both = files.old && files['new'];
     $('go').disabled = !both; $('key-row').hidden = !both; $('clear').hidden = !(files.old || files['new']);
-    if (!both) return;
+    if (!both) { $('old-key').textContent = ''; $('new-key').textContent = ''; return; }
     var key = IC.suggestKey(files.old, files['new']);
-    fill($('old-key'), files.old.headers, key ? key.oldKey : 0);
-    fill($('new-key'), files['new'].headers, key ? key.newKey : 0);
+    fill($('old-key'), files.old.headers, key ? key.oldKey : -1);
+    fill($('new-key'), files['new'].headers, key ? key.newKey : -1);
+    if (!key) ['old-key', 'new-key'].forEach(function (id) {
+      var opt = new Option('Choose ID column', '', true, true);
+      opt.disabled = true; $(id).prepend(opt); $(id).value = '';
+    });
     say(key ? 'Records will be matched on ' + files.old.headers[key.oldKey] + '. Change it if that isn\u2019t the record ID.' : 'Choose the column that holds the record ID in each file.');
   }
   function load(side, input) {
@@ -77,6 +128,9 @@
   }
 
   function setAsk(r) {
+    $('inquiry-note').textContent = r ?
+      'The form opens with record and finding counts only. Check the message before you submit it.' :
+      'The inquiry opens without file data or example results.';
     var words = r ? 'I ran the free import check.\nOld file: ' + plural(r.oldRecords, 'record') + '. New file: ' + plural(r.newRecords, 'record') + '.\nRecords paired: ' + num(r.matched) + '. Shared fields checked per pair: ' + num(r.compared.length) + '.\nFindings: ' + num(r.findings.length) + '.\nI would like a price for the full review.'
       : 'I would like a price for an import review.';
     $('ask-form').href = FORM + encodeURIComponent(words);
@@ -123,12 +177,13 @@
     var kinds = ORDER.map(function (k) { return r.findings.filter(function (e) { return e.issue === k; }).slice(0, SHOWN); }), list = [];
     for (var i = 0; i < SHOWN && list.length < SHOWN; i++) kinds.forEach(function (g) { if (g[i] && list.length < SHOWN) list.push(g[i]); });
     $('edits').textContent = ''; list.forEach(function (e) { $('edits').appendChild(describe(e)); });
-    $('rows-title').textContent = n > SHOWN ? 'The first ' + SHOWN + ' of ' + num(n) : 'Each difference';
+    $('rows-title').textContent = n > SHOWN ? SHOWN + ' examples from ' + num(n) + ' findings' : 'Each difference';
     $('rows-wrap').hidden = !n;
     var gaps = [];
     if (r.oldOnly.length) gaps.push('Only in the old file: ' + r.oldOnly.join(', ') + '.');
     if (r.newOnly.length) gaps.push('Only in the new file: ' + r.newOnly.join(', ') + '.');
     $('scope').textContent = gaps.length ? 'These columns were not compared. ' + gaps.join(' ') : !r.compared.length ? 'There are no other fields to compare.' : 'All columns are paired. Only matched records are compared.';
+    offerTotals(r);
     setAsk(sample ? null : r);
     $('results').hidden = false; $('results').focus({ preventScroll: true });
     if ($('results').scrollIntoView) $('results').scrollIntoView({ block: 'start' });
@@ -147,7 +202,18 @@
 
   ['old', 'new'].forEach(function (side) { $(side).addEventListener('change', function () { load(side, $(side)); }); });
   ['old-key', 'new-key'].forEach(function (id) { $(id).addEventListener('change', function () { hideResults(); say('ID selection changed. Compare again to update the results.'); }); });
-  $('check').addEventListener('submit', function (e) { e.preventDefault(); if (files.old && files['new']) run(sampled); });
+  $('check').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!$('old-key').value || !$('new-key').value) return say('Choose both ID columns.', true);
+    if (files.old && files['new']) run(sampled);
+  });
+  function partsExample() {
+    $('check').reset();
+    files.old = IC.parse('Part ID,Description,On hand,Reserved\nFILTER-07,Filter,32,2\nBELT-14,Belt,16,0\nSEAL-03,Seal,40,6\nCAP-02,Cap,12,1');
+    files['new'] = IC.parse('Part ID,Description,On hand,Reserved\nBELT-14,Belt,24,0\nSEAL-03,Seal,40,6\nCAP-02,Cap,12,1\nFILTER-07,Filter,24,2');
+    sampled = true; ready(); run(true);
+  }
+  $('parts').addEventListener('click', partsExample);
   $('sample').addEventListener('click', function () {
     $('check').reset(); files.old = IC.parse(SAMPLE_OLD); files['new'] = IC.parse(SAMPLE_NEW); sampled = true; ready(); run(true);
   });
@@ -155,4 +221,5 @@
     $('check').reset(); files.old = files['new'] = null; sampled = false; hideResults(); ready(); say('Files and results cleared.');
   });
   setAsk(null);
+  if (new URLSearchParams(location.search).get('example') === 'parts') partsExample();
 })();

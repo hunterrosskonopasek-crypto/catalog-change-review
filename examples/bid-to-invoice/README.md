@@ -24,6 +24,10 @@ The buyer chooses West. The purchase order lists 100 pieces at $2.16 each, plus 
 
 The two delivery files are successive snapshots of the same PO line. Review them separately. Appending them would count the order twice. An unmatched receipt can be a timing issue. Confirm the source records before requesting a credit.
 
+## What if the invoice switches units?
+
+[Reconcile a case order with a per-piece invoice](case-to-piece.md). Four examples show how to separate a short delivery from a rate change, even when the two amounts cancel.
+
 ## Use the files
 
 Any spreadsheet can open these examples. For a repeated review, [Catalog Check Pro](https://hwc-catalog-check-pro.marinegnome.chatgpt.site/) includes the purchasing desk for one business at $149 per month. In **Compare supplier bids**, use the quote file. In **Match invoices**, run each delivery snapshot separately. The purchasing tools process up to 5,000 rows per CSV locally in the browser. Download the full report and review list before leaving the page.

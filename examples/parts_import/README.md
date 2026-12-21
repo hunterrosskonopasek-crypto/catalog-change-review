@@ -1,5 +1,7 @@
 # Did the parts import preserve the reorder limits?
 
+For quantities on hand, [check two stockrooms against the same snapshot](../inventory-balance/README.md). The two checks cover different fields.
+
 A receiving clerk looks up part `00073`. The new list shows `73`. They might be different items, so this check flags the old code as missing and the new code as added. It never guesses which one to use.
 
 In the same fictional import, part `00851` now has a minimum of 14 and a maximum of 3. The report shows both what changed and why those values could cause a problem.

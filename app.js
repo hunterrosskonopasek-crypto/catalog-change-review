@@ -6,6 +6,7 @@
   var MAX_PAGES = 10, PAGE = 250, SHOW = 40;
   var FORM = 'https://form.jotform.com/263065301224041?whatIs=Catalog&q4_textarea2=';
   var MAIL = 'mailto:hunter@hunterworkflowconsulting.com';
+  var BUY = 'https://buy.stripe.com/8x2aEX8rmdh8dAecNdbZe0e';
   var state = { name: '', domain: '', result: null, shown: 0, busy: false };
 
   function $(id) { return document.getElementById(id); }
@@ -134,7 +135,7 @@
     });
   }
 
-  function render(name, domain, result, note) {
+  function render(name, domain, result, note, capped) {
     var s = result.stats, n = s.flagged, aside = result.setAside || [];
     state.name = name; state.domain = domain; state.result = result; state.shown = 0;
     var read = 'Read ' + plural(s.products, 'product', 'products') + ' and ' + plural(s.variants, 'variant', 'variants') + '. ';
@@ -168,7 +169,10 @@
     var ask = n
       ? 'I ran the free pack check on ' + about + '. It listed ' + plural(n, 'product', 'products') + ' to check (' + breakdown(s.byKind) + '). Please tell me what a review of the catalog would cover and cost.'
       : 'I ran the free pack check on ' + about + '. Please tell me what a catalog review would cover and cost.';
-    $('ask-title').textContent = n ? 'Want these fixed and the rest of the catalog checked?' : 'Want the whole catalog checked?';
+    $('ask-title').textContent = capped ? 'This check stopped at ' + count(MAX_PAGES * PAGE) + ' products. Want the rest read?'
+      : n ? 'Want every row, with the dollar gap on each?' : 'Want the whole catalog checked?';
+    // Stripe accepts letters, digits, dashes and underscores here; it ties the order to this store.
+    $('buy').href = BUY + (domain ? '?client_reference_id=pc_' + domain.replace(/[^A-Za-z0-9]+/g, '_').slice(0, 190) : '');
     $('ask-form').textContent = n ? 'Send this list to Hunter' : 'Ask Hunter about a review';
     $('ask-form').href = FORM + encodeURIComponent(ask + '\nBest way to reply:');
     $('ask-mail').href = MAIL + '?subject=' + encodeURIComponent('Pack check for ' + about) + '&body=' + encodeURIComponent(ask + '\n\nBest way to reply:');
@@ -200,7 +204,7 @@
       setStatus('');
       $('store').value = domain;
       try { history.replaceState(null, '', '?store=' + encodeURIComponent(domain)); } catch (e) { /* file:// */ }
-      render(domain, domain, P.analyze(got.products, domain), note);
+      render(domain, domain, P.analyze(got.products, domain), note, got.capped);
     } catch (err) {
       if (err.code === 'busy') setStatus(domain + ' asked for fewer requests just now. Wait a minute, then check again.', true);
       else {

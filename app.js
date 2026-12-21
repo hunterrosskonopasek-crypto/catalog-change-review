@@ -205,7 +205,7 @@
       if (err.code === 'busy') setStatus(domain + ' asked for fewer requests just now. Wait a minute, then check again.', true);
       else {
         setStatus('No public product list could be read at ' + domain + '.', true);
-        offerUpload('That usually means the store is not on Shopify, is behind a password, or has its product feed turned off. You can still run the same check on a product export.');
+        offerUpload('That usually means the store is not on Shopify, is behind a password, has its product feed turned off, or its bot protection turned this request away. Trying again in a minute sometimes works. You can also run the same check on a product export.');
         $('upload').scrollIntoView({ block: 'nearest' });
       }
     } finally { state.busy = false; $('go').disabled = false; }

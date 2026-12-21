@@ -1,0 +1,323 @@
+"""Read one store's public Shopify product feed and list pack sizes whose price, weight or SKU disagree.
+
+Read-only. It requests the same public /products.json feed any visitor's browser can load,
+or reads a saved copy with --file. Nothing is written to the store and no login is used.
+"""
+import argparse
+from collections import Counter, defaultdict
+from datetime import date
+from decimal import Decimal, InvalidOperation
+import json
+from pathlib import Path
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+
+AGENT = "catalog-change-review storefront_pack_check (public product feed reader)"
+MAX_BYTES = 32 * 1024 * 1024
+MAX_PAGES = 40
+HOST = re.compile(r"(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}")
+MEASURE = r"(?:\s*(?:ft|feet|foot|in|inch|inches|yd|yards?|m|mm|cm|oz|fl|lb|lbs|g|kg|ml|l|gal|gallons?|qt|pt|sq|mil|ga|gauge|amp|v|w)\b|\s*[\"'])"
+HOLDER = (r"(?:cases?|cs|box|boxes|bx|packs?|pk|pkgs?|bags?|cartons?|ctn|bundles?|sets?|sleeves?|pallets?|"
+          r"lots?|kits?|trays?|crates?|rolls?|tubs?|pails?)")
+NUMBER = r"(\d{1,3}(?:,\d{3})+|\d{1,6})"
+ALONE = r"(?<![\d,.x\u00d7])(?<![x\u00d7]\s)"   # not the tail of a number or of a dimension such as 10 x 150
+RULES = [re.compile(p, re.I) for p in (
+    rf"\b{HOLDER}\s+of\s+{NUMBER}\b(?!{MEASURE})(?!\s*{HOLDER}\b)",          # case of 12, not pallet of 70 cases
+    rf"\b{HOLDER}\s*[(\[]\s*{NUMBER}\s*[)\]]",                               # case (12)
+    rf"{ALONE}{NUMBER}\s*(?:/|per)\s*{HOLDER}\b",                            # 12/case, 12 per box
+    rf"{ALONE}{NUMBER}\s*-?\s*(?:packs?|pk|pcs?|pieces?|count|ct|units?)\b",  # 12-pack, 4,500 count
+    rf"{ALONE}{NUMBER}\s*[x\u00d7]\s*\d+(?:\.\d+)?\s*(?:ml|l|oz|fl\.?\s*oz|g|kg|lbs?)\b(?!\s*[x\u00d7])",  # 6 x 500 ml
+)]
+WORDS = [(re.compile(r"\b(?:double|twin)[\s-]pack\b", re.I), 2), (re.compile(r"\btriple[\s-]pack\b", re.I), 3),
+         (re.compile(r"\bhalf[\s-]dozen\b", re.I), 6), (re.compile(r"(?<!baker's )(?<!bakers )\bdozen\b", re.I), 12),
+         (re.compile(r"\b(?:1\s*[/-]?\s*)?(?:each|ea|single|singles|individual)\b", re.I), 1)]
+PLACEHOLDER = Decimal("0.01")
+TINY_GRAMS = 15
+ORDER = ("same_price", "lower_weight", "same_weight", "unit_price_up", "same_sku", "weight_missing")
+SAYS = {
+    "same_price": "{big} ({bq} units) is priced the same as {small} ({sq}): both are {bp}.",
+    "same_weight": "{big} ({bq} units) lists the same shipping weight as {small} ({sq}): {bw} against {sw}.",
+    "lower_weight": "{big} ({bq} units) lists a lower shipping weight than {small} ({sq}): {bw} against {sw}.",
+    "unit_price_up": "{big} works out to {bu} per unit, more than {su} per unit for {small}.",
+    "same_sku": "{big} and {small} share the SKU {sku}.",
+    "weight_missing": "{zero} has no shipping weight while {other} lists {ow}.",
+}
+
+
+WIDE = {"same_price": "one price across pack sizes", "same_weight": "one shipping weight across pack sizes",
+        "lower_weight": "a larger pack weighing less than a smaller one",
+        "unit_price_up": "a larger pack costing more per unit", "same_sku": "one SKU across pack sizes",
+        "weight_missing": "a weight on one pack size and none on another"}
+
+
+class BadInput(Exception):
+    """Carries a short message that is safe to print."""
+
+
+def pack_label(text):
+    """Return (units, rest of the label) for a label that names a count, or None."""
+    text = text or ""
+    for rule in RULES:
+        found = rule.search(text)
+        if found and 0 < int(found.group(1).replace(",", "")) <= 500000:
+            return int(found.group(1).replace(",", "")), remainder(text, found)
+    for rule, quantity in WORDS:
+        found = rule.search(text)
+        if found:
+            return quantity, remainder(text, found)
+    return None
+
+
+def remainder(text, found):
+    return re.sub(r"[\W_]+", " ", text[:found.start()] + " " + text[found.end():]).strip().lower()
+
+
+def pack_quantity(text):
+    """Return the number of units a pack label names, or None when it names none."""
+    label = pack_label(text)
+    return label[0] if label else None
+
+
+def money(value):
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return None
+    return amount if amount.is_finite() and amount >= 0 else None
+
+
+def show_money(amount):
+    return f"${amount.quantize(Decimal('0.01'))}"
+
+
+def show_weight(grams):
+    return f"{grams / 453.59237:.2f} lb" if grams else "0 lb"
+
+
+def rows(product):
+    """Yield one dict per variant whose label names a pack count, keyed by the rest of the label."""
+    for variant in product.get("variants") or []:
+        options = [str(variant.get(k) or "") for k in ("option1", "option2", "option3")]
+        labels = [pack_label(o) for o in options]
+        named = [label for label in labels if label]
+        if len(named) != 1 or variant.get("available") is False:
+            continue
+        price = money(variant.get("price"))
+        if price is None:
+            continue
+        grams = variant.get("grams")
+        yield {
+            "rest": tuple(label[1] if label else option.strip().lower() for option, label in zip(options, labels)),
+            "quantity": named[0][0], "label": str(variant.get("title") or "").strip(), "price": price,
+            "grams": grams if isinstance(grams, int) and grams >= 0 else 0,
+            "ships": variant.get("requires_shipping") is not False,
+            "sku": str(variant.get("sku") or "").strip(), "id": variant.get("id"),
+        }
+
+
+def compare(small, big):
+    """Return (kind, facts) for every way the larger pack disagrees with the smaller one."""
+    found = []
+    facts = {"big": big["label"], "small": small["label"], "bq": big["quantity"], "sq": small["quantity"]}
+    if big["quantity"] <= small["quantity"]:
+        return found
+    clear = big["quantity"] * 2 >= small["quantity"] * 3          # at least one and a half times the units
+    weights = dict(facts, bw=show_weight(big["grams"]), sw=show_weight(small["grams"]))
+    if small["price"] > PLACEHOLDER and big["price"] == small["price"]:
+        if clear:
+            found.append(("same_price", dict(facts, bp=show_money(big["price"]))))
+    elif small["price"] > PLACEHOLDER and big["price"] / big["quantity"] > small["price"] / small["quantity"] * Decimal("1.02"):
+        found.append(("unit_price_up", dict(facts, bu=show_money(big["price"] / big["quantity"]),
+                                            su=show_money(small["price"] / small["quantity"]))))
+    if small["grams"] >= TINY_GRAMS and big["grams"]:
+        if big["grams"] < small["grams"] * 0.9:
+            found.append(("lower_weight", weights))
+        elif clear and big["grams"] <= small["grams"] * 1.02:
+            found.append(("same_weight", weights))
+    elif big["ships"] and small["ships"] and bool(big["grams"]) != bool(small["grams"]):
+        zero, other = (big, small) if not big["grams"] else (small, big)
+        if other["grams"] >= TINY_GRAMS:
+            found.append(("weight_missing", dict(facts, zero=zero["label"], other=other["label"],
+                                                 ow=show_weight(other["grams"]))))
+    if big["sku"] and big["sku"].lower() == small["sku"].lower():
+        found.append(("same_sku", dict(facts, sku=big["sku"])))
+    return found
+
+
+def default_weights(products):
+    """Return weights carried by so many variants that they read as a store-wide default."""
+    weights = Counter(v.get("grams") for p in products if isinstance(p, dict) for v in p.get("variants") or []
+                      if isinstance(v.get("grams"), int) and v.get("grams") > 0)
+    total = sum(weights.values())
+    return {grams for grams, count in weights.items() if total >= 20 and count / total >= 0.15}
+
+
+def review(products, base=""):
+    """Return (summary, findings) for a list of product dicts from the feed."""
+    findings, variants, multi, skus, skipped = [], 0, 0, defaultdict(set), 0
+    defaults = default_weights(products)
+    for product in products:
+        if not isinstance(product, dict):
+            raise BadInput("the feed holds a product that is not an object")
+        for variant in product.get("variants") or []:
+            variants += 1
+            if str(variant.get("sku") or "").strip():
+                skus[str(variant["sku"]).strip().lower()].add(product.get("id"))
+        groups = defaultdict(list)
+        for row in rows(product):
+            groups[row["rest"]].append(row)
+        seen = False
+        for group in groups.values():
+            group.sort(key=lambda r: r["quantity"])
+            if group[0]["quantity"] == group[-1]["quantity"]:
+                continue
+            seen = True
+            small = group[0]
+            for big in group[1:]:
+                for kind, facts in compare(small, big):
+                    if kind in ("same_weight", "lower_weight") and big["grams"] in defaults:
+                        skipped += 1
+                        continue
+                    link = f"{base}/products/{product.get('handle')}?variant={big['id']}" if base else ""
+                    findings.append({"kind": kind, "product": str(product.get("title") or "").strip(),
+                                     "handle": product.get("handle"), "link": link,
+                                     "text": SAYS[kind].format(**facts)})
+        multi += seen
+    spread = Counter(kind for kind, _ in {(f["kind"], f["handle"]) for f in findings})
+    store_wide = {kind: count for kind, count in spread.items() if multi >= 4 and count * 2 >= multi}
+    findings = [f for f in findings if f["kind"] not in store_wide]
+    findings.sort(key=lambda f: (ORDER.index(f["kind"]), f["product"].lower()))
+    summary = {"products": len(products), "variants": variants, "multi_pack_products": multi,
+               "skus_on_more_than_one_product": sum(len(v) > 1 for v in skus.values()),
+               "default_weight_rows_left_out": skipped, "store_wide": store_wide,
+               "findings": dict(Counter(f["kind"] for f in findings))}
+    return summary, findings
+
+
+def get(url):
+    request = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "application/json, text/plain"})
+    with urllib.request.urlopen(request, timeout=30) as reply:
+        if urllib.request.urlsplit(reply.geturl()).netloc != urllib.request.urlsplit(url).netloc:
+            raise BadInput("the store redirected to another address")
+        body = reply.read(MAX_BYTES + 1)
+    if len(body) > MAX_BYTES:
+        raise BadInput("the feed page is larger than this tool reads")
+    return body
+
+
+def allowed(base):
+    """Honor a robots.txt rule that closes the feed to every visitor."""
+    try:
+        text = get(base + "/robots.txt").decode("utf-8", "replace")
+    except urllib.error.HTTPError as error:
+        return error.code not in (401, 403) and error.code < 500
+    except (urllib.error.URLError, TimeoutError, BadInput):
+        return True
+    applies = False
+    for line in text.splitlines():
+        key, _, value = line.split("#")[0].partition(":")
+        key, value = key.strip().lower(), value.strip()
+        if key == "user-agent":
+            applies = value == "*"
+        elif applies and key == "disallow" and value and "/products.json".startswith(value.rstrip("*$")):
+            return False
+    return True
+
+
+def fetch(store, pages, delay):
+    host = re.sub(r"^https?://", "", store.strip().lower()).split("/")[0]
+    if not HOST.fullmatch(host):
+        raise BadInput("give a store address such as example-store.com")
+    base = "https://" + host
+    if not allowed(base):
+        raise BadInput("this store's robots.txt closes its product feed, so nothing was read")
+    products = []
+    for page in range(1, pages + 1):
+        if page > 1:
+            time.sleep(delay)
+        try:
+            data = json.loads(get(f"{base}/products.json?limit=250&page={page}"))
+            batch = data["products"]
+        except urllib.error.HTTPError as error:
+            raise BadInput(f"the store answered {error.code} for its product feed") from None
+        except (urllib.error.URLError, TimeoutError):
+            raise BadInput("the store could not be reached") from None
+        except (ValueError, KeyError, TypeError):
+            raise BadInput("no public Shopify product feed was found at this address") from None
+        if not isinstance(batch, list):
+            raise BadInput("no public Shopify product feed was found at this address")
+        products += batch
+        if len(batch) < 250:
+            break
+    return base, products
+
+
+def load(path):
+    path = Path(path)
+    if not path.is_file() or path.stat().st_size > MAX_BYTES:
+        raise BadInput("the saved feed is not a regular file of the supported size")
+    try:
+        data = json.loads(path.read_bytes())
+    except ValueError:
+        raise BadInput("the saved feed is not valid JSON") from None
+    products = data.get("products") if isinstance(data, dict) else data
+    if not isinstance(products, list):
+        raise BadInput("the saved feed has no list of products")
+    return products
+
+
+def report(name, summary, findings, limit):
+    lines = [f"# Pack check: {name}", "",
+             f"Read {summary['products']} products and {summary['variants']} variants on {date.today().isoformat()}. "
+             f"{summary['multi_pack_products']} products sell one item in more than one pack size.", ""]
+    for kind, count in sorted(summary["store_wide"].items(), key=lambda item: ORDER.index(item[0])):
+        lines += [f"{count} of those products show the same pattern ({WIDE[kind]}). Half or more of the store "
+                  "does this, so it reads as how the store is set up and those rows are not listed.", ""]
+    if not findings:
+        lines += ["No pack size disagreed with a smaller one on price, weight or SKU."]
+    else:
+        lines += [f"## {len(findings)} row{'s' if len(findings) != 1 else ''} to check", ""]
+        for number, finding in enumerate(findings[:limit], 1):
+            where = f" <{finding['link']}>" if finding["link"] else ""
+            lines.append(f"{number}. **{finding['product']}**: {finding['text']}{where}")
+        if len(findings) > limit:
+            lines += ["", f"{len(findings) - limit} more rows are in the JSON output."]
+    lines += ["", "Each row states what the public feed shows. A shared price or weight can be intended, "
+              "so confirm against the approved item record before changing anything."]
+    return "\n".join(lines) + "\n"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("store", nargs="?", help="store address, for example example-store.com")
+    parser.add_argument("--file", help="read a saved products.json instead of the network")
+    parser.add_argument("--pages", type=int, default=8, help="feed pages of 250 products to read (default 8)")
+    parser.add_argument("--delay", type=float, default=1.5, help="seconds between feed pages (default 1.5)")
+    parser.add_argument("--limit", type=int, default=25, help="rows to print (default 25)")
+    parser.add_argument("--json", dest="out", help="also write every row to this JSON file")
+    args = parser.parse_args(argv)
+    try:
+        if bool(args.store) == bool(args.file):
+            raise BadInput("give either a store address or --file")
+        if not 1 <= args.pages <= MAX_PAGES or args.delay < 1 or args.limit < 1:
+            raise BadInput(f"use 1 to {MAX_PAGES} pages, a delay of at least 1 second and a limit of at least 1")
+        if args.file:
+            base, name, products = "", Path(args.file).name, load(args.file)
+        else:
+            base, products = fetch(args.store, args.pages, args.delay)
+            name = base[len("https://"):]
+        summary, findings = review(products, base)
+    except BadInput as error:
+        print(f"storefront_pack_check: {error}", file=sys.stderr)
+        return 2
+    if args.out:
+        Path(args.out).write_text(json.dumps({"store": name, "summary": summary, "findings": findings}, indent=2) + "\n")
+    sys.stdout.write(report(name, summary, findings, args.limit))
+    return 1 if findings else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

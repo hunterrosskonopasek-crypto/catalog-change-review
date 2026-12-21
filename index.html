@@ -58,6 +58,7 @@
         <div class="tag"><span class="tag-pack">Case of 12</span><span class="tag-units">12 units</span><span class="tag-value"><mark>$8.50</mark></span></div>
       </div>
       <figcaption>Fictional example. Both options list $8.50. Check whether the cart multiplies the price for a case.</figcaption>
+      <p class="pack-demo"><a href="?example=case-count#results">What if a case label is missing a zero?</a></p>
       <p class="pack-demo"><a href="?example=whole-packs#results" target="_blank" rel="noopener noreferrer">Compare 6-packs and 10-packs for 30 units</a> ↗</p>
     </figure>
   </section>
@@ -159,6 +160,7 @@
   <section class="explain wrap" aria-labelledby="limits-title">
     <h2 id="limits-title">What it cannot see</h2>
     <p class="intro">The SKU review looks for an exact code on different product handles with different sets of base prices. It includes unavailable listings and marks them when the source provides availability. It skips missing codes, missing handles, malformed prices and prices of 0.00 or 0.01. A match alone cannot confirm identical contents or what a buyer pays.</p>
+    <p class="intro">Include Description or Body (HTML) to compare explicit English pack counts against the product text. If an option says “Case of 80” and the description says “Case quantity 800”, its price comparison goes on hold. A missing description or an unrecognized phrase leaves the count unverified.</p>
     <p class="intro">Pack-size comparisons stay within one product. Check quantity rules, discounts, wholesale terms and shipping charges in the cart.</p>
     <p class="intro">Public checks cover up to 2,500 products. An export can include unavailable or unpublished options. Review those separately. File comparisons use the base price and exclude market prices, compare-at prices and checkout rules. A copied store link runs a fresh public check. It includes no file data.</p>
   </section>
@@ -170,7 +172,7 @@
 </footer>
 
 <noscript><p class="wrap">This check needs JavaScript, because it runs in your browser rather than on a server.</p></noscript>
-<script src="packcheck.js"></script>
-<script src="app.js"></script>
+<script src="packcheck.js?v=case-count1"></script>
+<script src="app.js?v=case-count1"></script>
 </body>
 </html>

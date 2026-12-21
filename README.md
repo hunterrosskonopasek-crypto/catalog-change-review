@@ -17,6 +17,12 @@ Choose a Shopify export with `Compare-at price` or `Variant Compare At Price`. T
 
 The store reader in `tools/whole_store_check.js` keeps the original 21-column report and adds a separate `-price-context.csv` next to it. The summary gives distinct product counts. The rows describe the feed at the time of the read. Check current variant selection, quantities and terms separately. Run the regression suite with `node --test test/*.test.js`.
 
+## Check the count before the price
+
+[See the 80 or 800 case example](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=case-count#results). When explicit counts for the same pack type conflict or give several possible quantities, the price comparison moves to **Verify pack counts**. This happens before store-wide pattern detection, basket totals and price ranking. Both reports keep the row with a hold label. Weight and SKU checks remain separate.
+
+The check reads English count statements from option labels and product text. Include Description or Body (HTML) in a CSV. A product description may cover several options. Confirm the exact contents with the supplier before changing a price or label. Missing or unsupported phrases do not verify the quantity. This rule reviews existing pack price flags only.
+
 ## Check one SKU across multiple listings
 
 [See one SKU at two prices](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=sku#results). The fictional clip example shows how an item can have two prices even when neither product has a pack-size warning. Use **Check your own export** to review your Shopify file on your device. The SKU report lists exact matches across distinct product handles with different sets of base prices. Download the rows to keep the source record numbers. Import SKU as text to keep leading zeros. Use this report only for review.

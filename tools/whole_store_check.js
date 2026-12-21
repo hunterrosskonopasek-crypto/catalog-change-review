@@ -59,13 +59,14 @@ function toRows(result, domain, checked, context = P.priceContext(result)) {
         gap_per_bigger_pack: Number.isFinite(gap) ? dollars(Math.abs(gap)) : '',
         gap_direction: !Number.isFinite(gap) || gap === 0 ? '' : gap > 0 ? 'bigger pack listed below the smaller pack rate' : 'bigger pack listed above the smaller pack rate',
         what_the_store_shows: f.text, listed,
-        live_recheck: isPrice ? (checked[it.handle] || 'unread') : 'not re-read (weight or SKU row)',
+        live_recheck: isPrice ? (checked[it.handle] || 'unread') : listed.startsWith('hold:') ? 'on hold' : 'not re-read (weight or SKU row)',
         _kind: f.kind, _gap: Number.isFinite(gap) ? Math.abs(gap) : 0, _handle: it.handle,
         _priceContext: isPrice ? status.get(f.small) : undefined
       });
     }));
   }
   put(result.items, 'to check');
+  (result.holds || []).forEach(g => put(g.items, 'hold: ' + g.label));
   (result.setAside || []).forEach(g => put(g.items, 'set aside: on ' + g.products + ' of ' + g.of + ' multi-pack products, likely store setup'));
   return rows;
 }
@@ -94,6 +95,10 @@ function sameAsLive(feedProduct, liveProduct) {
     const ref = v.compare_at_price, current = l.compare_at_price;
     return (blank(ref) ? blank(current) : !blank(current) &&
       /^\d{1,10}(\.\d{1,2})?$/.test(String(ref)) && Number(current) === cents(ref)) &&
+      ['option1','option2','option3'].every((key,i) => {
+        if (key in l) return (l[key] || '') === (v[key] || '');
+        return !Array.isArray(l.options) || (l.options[i] || '') === (v[key] || '');
+      }) &&
       Number(l.price) === cents(v.price) && Boolean(l.available) === (v.available !== false);
   });
 }
@@ -217,9 +222,12 @@ function summaryText(o) {
     lines.push('Counts use the feed snapshot. Verify sale terms, selected options and purchase quantities before drawing a conclusion.');
   }
   Object.keys(byCheck).forEach(k => lines.push('  ' + k + ': ' + byCheck[k]));
-  if (o.recheck) lines.push('Price rows confirmed against the live product page: ' + confirmed.length + ' of ' + priceRows.length +
+  if (o.recheck) lines.push('Price rows matching a second read of the product data: ' + confirmed.length + ' of ' + priceRows.length +
     (priceRows.length > confirmed.length ? ' (the rest changed after the read, or could not be re-read, and are marked in the file)' : ''));
-  const setAside = o.rows.filter(r => r.listed !== 'to check').length;
+  if (o.recheck) lines.push('Verify that a shopper can select each option. Product data alone cannot establish order terms.');
+  const held = o.rows.filter(r => r.listed.startsWith('hold:')).length;
+  if (held) lines.push('Price comparisons on hold for quantity review: ' + held);
+  const setAside = o.rows.filter(r => r.listed.startsWith('set aside:')).length;
   if (setAside) lines.push('Rows set aside as likely store setup (the same thing on half or more of your multi-pack products): ' + setAside);
   lines.push('');
   const top = confirmed.filter(r => r._priceContext === 'persists' || r._priceContext === 'none')

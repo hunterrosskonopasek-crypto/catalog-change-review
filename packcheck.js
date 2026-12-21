@@ -211,6 +211,106 @@
     return counts;
   }
 
+  // Compare recognized English count statements only. Never substitute a
+  // product-level number for a variant label. Keep this module standalone.
+  var countGuard = (function () {
+
+    const container = '(case|carton|pack|box|sleeve)';
+    const number = '(\\d[\\d,]*\\d|\\d)';
+    const units = '(?:pieces?|pcs?|units?|items?|ea(?:ch)?|count|ct)';
+    const rules = [
+      // family first
+      [new RegExp('\\b' + container + '\\s+(?:of\\s+|(?:qty\\.?|quantity|count|size|contains)(?![a-z])\\s*[:=]?\\s*)' + number, 'gi'), 1],
+      [new RegExp('\\b(?:' + units + '|quantity|qty\\.?)\\s*(?:/|per\\s+)\\s*' + container + '\\s*[:=]?\\s*' + number, 'gi'), 1],
+      // number first
+      [new RegExp('\\b' + number + '\\s*(?:' + units + '\\s*)?(?:/|per\\s+)\\s*' + container + '\\b', 'gi'), 2],
+      [new RegExp('\\b' + number + '[ -]*(pack)\\b', 'gi'), 2]
+    ];
+    const measure = /^(?:\.\d+)?\s*-?\s*(?:["'″′”%×]|x\s*\d|(?:fl\.?\s*oz|oz|ounces?|lbs?|pounds?|g|grams?|kg|ml|l|litres?|liters?|gal|qt|pt|cm|mm|m|in|inch(?:es)?|ft|feet|yd|mil|gauge|gsm|usd|dollars?|cents?)\b)/i;
+    const other = /^\s*(?:cases?|cartons?|packs?|boxes|box|sleeves?|pallets?|rolls?|bags?|sets?|bundles?|dozen)\b/i;
+    const identifier = /(?:\b(?:sku|model|item\s*(?:no\.?|number|#)|upc|price|cost|usd|save|off|pallet(?:\s+(?:of|qty|quantity))?)\s*[:=#-]?|[$£€#]|[\w]-|\d\s*[x-])\s*$/i;
+
+    // Lightweight normalization for typical Shopify rich text. Keep table cells
+    // together but separate rows and paragraphs to avoid joining unrelated values.
+    function plain(raw) {
+      return raw.replace(/<!--[\s\S]*?-->/g, '\n')
+        .replace(/<(style|script|template|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, '\n')
+        .replace(/<\/?(?:p|div|li|tr|h[1-6])\b[^>]*>/gi, '\n')
+        .replace(/<(?:"[^"]*"|'[^']*'|[^'">])*>/g, ' ')
+        .replace(/&(?:nbsp|#160|#xa0);/gi, ' ').replace(/&(?:quot|#34);/gi, '"')
+        .replace(/&(?:times|#215);/gi, '×').replace(/&(?:#44|comma);/gi, ',')
+        .replace(/[\u2010-\u2015]/g, '-').replace(/[^\S\n]+/g, ' ');
+    }
+
+    function check(product, variant, pageCache) {
+      const groups = new Map();
+      function scan(obj, field, side) {
+        if (!obj || typeof obj[field] !== 'string') return;
+        for (const line of plain(obj[field]).split('\n')) {
+          for (const [rule, index] of rules) {
+            rule.lastIndex = 0;
+            let m;
+            while ((m = rule.exec(line))) {
+              const family = m[index].toLowerCase(), raw = m[3 - index];
+              const before = line.slice(0, m.index), after = line.slice(rule.lastIndex);
+              if (/[.\/×]$/.test(before) || identifier.test(before) || /^\s*(?:\/|per\s+)\s*pallets?\b/i.test(after)) continue;
+              if (index === 2 && (/\d[,.]\s*$/.test(before) || /^-\w/.test(after))) continue;
+              if (index === 1 && (measure.test(after) || /^[a-z]/i.test(after) && !/^(?:ct|pcs?|units?)\b/i.test(after))) continue;
+              const qty = Number(raw.replace(/,/g, ''));
+              const uncertain = !/^[1-9]\d*$|^[1-9]\d{0,2}(?:,\d{3})+$/.test(raw) ||
+                !Number.isSafeInteger(qty) || (index === 1 && (other.test(after) ||
+                /^(?:\.\d|\s*(?:[-/+]|or\b|to\b|and\b|,)\s*\d|\s+\d)/i.test(after))) ||
+                (index === 2 && /\d\s*(?:or|to|and|\/)\s*$/i.test(before));
+              if (!groups.has(family)) groups.set(family, {family, variant: [], page: []});
+              groups.get(family)[side].push({source: field, text: m[0], qty: uncertain ? null : qty});
+            }
+          }
+        }
+      }
+      for (const field of ['title', 'option1', 'option2', 'option3']) scan(variant, field, 'variant');
+      if (pageCache && pageCache.has(product)) {
+        for (const {family, page} of pageCache.get(product)) {
+          if (!groups.has(family)) groups.set(family, {family, variant: [], page: []});
+          groups.get(family).page = page;
+        }
+      } else {
+        for (const field of ['title', 'body_html', 'description', 'descriptionHtml']) scan(product, field, 'page');
+        if (pageCache) pageCache.set(product, Array.from(groups.values()).filter(g => g.page.length));
+      }
+      const families = Array.from(groups.values());
+      for (const group of families) {
+        const a = new Set(group.variant.map(e => e.qty)), b = new Set(group.page.map(e => e.qty));
+        group.status = a.has(null) || b.has(null) || a.size > 1 || b.size > 1 ? 'ambiguous'
+          : !a.size || !b.size ? 'insufficient'
+          : b.has(group.variant[0].qty) ? 'match' : 'conflict';
+      }
+      // Page-only statements about a different family don't validate or
+      // invalidate a variant. Two variant families require manual selection.
+      const targets = families.filter(f => f.variant.length);
+      const status = targets.some(f => f.status === 'conflict') ? 'conflict'
+        : targets.length > 1 || families.some(f => f.status === 'ambiguous') ? 'ambiguous'
+        : targets.length ? targets[0].status : 'insufficient';
+      return {status, hold: status !== 'match', families};
+    }
+    return {check};
+  })();
+
+  function countReview(f, rows, readCount) {
+    if (['same_price', 'costs_less', 'unit_price_up'].indexOf(f.kind) < 0) return;
+    var relevant = f.kind === 'same_price' && f.small === rows[0] &&
+      f.big === rows[rows.length - 1] ? rows : [f.small, f.big];
+    for (var j = 0; j < relevant.length; j++) {
+      var row = relevant[j], group = readCount(row);
+      if (!group) continue;
+      var counts = Array.from(new Set(group.page.map(function (e) { return e.qty; })));
+      var detail = counts.length && counts.indexOf(null) < 0 ?
+        ' Product text lists ' + counts.slice(0, 5).join(' / ') + (counts.length > 5 ? ' and more' : '') + ' per ' + group.family + '.' :
+        ' There are unclear or competing ' + group.family + ' counts.';
+      return {kind:'count_review', label:'Verify quantity', text:'The option reads “' + row.label +
+        '”.' + detail + ' Confirm the contents of this exact option before comparing prices.'};
+    }
+  }
+
   function side(variant, label, qty, tier) {
     var base = exactPrice(variant.price);
     var raw = variant.compare_at_price, comparison = exactPrice(raw);
@@ -356,7 +456,7 @@
      kinds that show up on half or more of the store's multi-pack products, which is
      usually how the store is set up rather than a slip. */
   function analyze(products, domain) {
-    var items = [];
+    var items = [], held = [], pageCache = new WeakMap(), variants = new WeakMap(), checks = new WeakMap();
     var stats = { products: 0, variants: 0, multiPack: 0, flagged: 0, issues: 0, byKind: {} };
     (products || []).forEach(function (product) {
       if (!product || !Array.isArray(product.variants)) return;
@@ -387,8 +487,18 @@
             basketEligible(v, row);
           group.family = family;
         }
+        variants.set(row, v);
         group.rows.push(row);
       });
+      function readCount(row) {
+        if (!checks.has(row)) {
+          var evidence = countGuard.check(product, variants.get(row), pageCache);
+          checks.set(row, evidence.families.find(function (g) {
+            return g.variant.length && (g.status === 'conflict' || g.status === 'ambiguous');
+          }));
+        }
+        return checks.get(row);
+      }
       var compared = false;
       Object.keys(groups).forEach(function (key) {
         var rest = groups[key].shown;
@@ -408,13 +518,22 @@
         compared = true;
         var issues = compareGroup(rows, axis.worded);
         if (!issues.length) return;
-        if (groups[key].eligible) issues.forEach(addBasket);
-        items.push({
+        var item = {
           product: product.title || product.handle || 'Untitled product',
           handle: product.handle || '',
           url: domain && product.handle ? 'https://' + domain + '/products/' + encodeURIComponent(product.handle) : '',
-          variantGroup: rest, issues: issues
+          variantGroup: rest, issues: []
+        };
+        var pending = [];
+        issues.forEach(function (f) {
+          var review = countReview(f, rows, readCount);
+          if (!review) { item.issues.push(f); return; }
+          pending.push(Object.assign({small:f.small, big:f.big}, review));
         });
+        if (pending.length) held.push(Object.assign({}, item, {issues:pending}));
+        if (!item.issues.length) return;
+        if (groups[key].eligible) item.issues.forEach(addBasket);
+        items.push(item);
       });
       if (compared) stats.multiPack++;
     });
@@ -445,7 +564,13 @@
       it.issues.forEach(function (i) { stats.byKind[i.kind] = (stats.byKind[i.kind] || 0) + 1; stats.issues++; });
     });
     stats.flagged = new Set(items.map(function (it) { return it.handle || it.product; })).size;
-    return { stats: stats, items: items, setAside: setAside };
+    var holds = held.length ? [{
+      kind:'count_review', items:held, label:'Verify pack counts',
+      reason:'Match the option to the product description or supplier record. A description can cover several sizes.',
+      products:new Set(held.map(function (it) { return it.handle || it.product; })).size,
+      count:held.reduce(function (n, it) { return n + it.issues.length; }, 0)
+    }] : [];
+    return { stats: stats, items: items, setAside: setAside, holds: holds };
   }
 
   /* Accepts "store.com", "https://www.store.com/collections/all", "  Store.COM/ ". */
@@ -491,6 +616,7 @@
     var head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
     function col(name) {
       var aliases = {
+        'body (html)': 'description',
         'variant compare at price': 'compare-at price', 'handle': 'url handle', 'variant grams': 'weight value (grams)',
         'variant sku': 'sku', 'variant price': 'price', 'variant requires shipping': 'requires shipping'
       };
@@ -501,6 +627,7 @@
       if (matches.length > 1) throw new Error('Keep only one column for ' + name + '.');
       return matches.length ? matches[0] : -1;
     }
+    var bodyColumn = col('body (html)');
     var c = {
       handle: col('handle'), title: col('title'),
       n1: col('option1 name'), v1: col('option1 value'), n2: col('option2 name'), v2: col('option2 value'),
@@ -539,6 +666,7 @@
         return value && ((head[i] === 'status' && value !== 'active') || (head[i] === 'published' && value !== 'true'));
       })) inactiveProducts.add(p);
       if (c.title >= 0 && r[c.title] && !p.title) p.title = r[c.title].trim();
+      if (bodyColumn >= 0 && r[bodyColumn] && !p.body_html) p.body_html = r[bodyColumn];
       [c.n1, c.n2, c.n3].forEach(function (at, k) {
         if (at < 0 || !r[at].trim()) return;
         if (p.options[k].name && p.options[k].name !== r[at].trim()) throw new Error(line + 'changes an option name inside one product.');
@@ -734,12 +862,13 @@
       });
     }
     put(result.items, 'to check');
+    (result.holds || []).forEach(function (g) { put(g.items, 'hold: ' + g.label); });
     (result.setAside || []).forEach(function (group) { put(group.items, 'set aside: on ' + group.products + ' of ' + group.of + ' multi-pack products'); });
     return lines.join('\r\n') + '\r\n';
   }
 
   return {
-    parsePack: parsePack, packInfo: packInfo, packAxis: packAxis, analyze: analyze, normalizeDomain: normalizeDomain,
+    countGuard: countGuard, parsePack: parsePack, packInfo: packInfo, packAxis: packAxis, analyze: analyze, normalizeDomain: normalizeDomain,
     priceContext: priceContext, priceContextCsv: priceContextCsv, productCounts: productCounts,
     crossSku: crossSku, crossSkuCsv: crossSkuCsv,
     compareExports: compareExports, changeCsv: changeCsv, parseCsv: parseCsv, fromCsv: fromCsv, toCsv: toCsv, money: money, pounds: pounds, KIND_LABEL: KIND_LABEL

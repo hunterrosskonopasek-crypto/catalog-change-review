@@ -70,7 +70,7 @@
   function tag(kind, side) {
     var t = el('div', 'tag');
     t.appendChild(el('span', 'tag-pack', side.label));
-    t.appendChild(el('span', 'tag-units', side.qty === 1 ? '1 unit' : count(side.qty) + ' units'));
+    t.appendChild(el('span', 'tag-units', kind === 'count_review' ? 'Count unverified' : side.qty === 1 ? '1 unit' : count(side.qty) + ' units'));
     var v = el('span', 'tag-value');
     v.appendChild(el('mark', '', valueFor(kind, side)));
     t.appendChild(v);
@@ -140,8 +140,14 @@
     box.hidden = !groups.length;
     groups.forEach(function (g) {
       var d = el('details', 'set-aside');
-      d.appendChild(el('summary', '', 'Set aside: ' + g.label.toLowerCase().replace('sku', 'SKU') + ' on ' + g.products + ' of ' + g.of + ' multi-pack products'));
-      d.appendChild(el('p', '', 'When half or more of a store\'s multi-pack products show the same thing, it is usually how the store is set up (flat-rate shipping, per-unit prices with a quantity rule, one SKU per product) rather than a slip. They are listed here in case that is not what you intended.'));
+      if (g.reason) {
+        d.appendChild(el('summary', '', g.label + ' · ' + plural(g.count, 'row', 'rows') + ' on hold'));
+        d.appendChild(el('p', '', g.reason));
+        d.open = state.name === 'Fictional example' || (!state.result.stats.flagged && g.count <= 3);
+      } else {
+        d.appendChild(el('summary', '', 'Set aside: ' + g.label.toLowerCase().replace('sku', 'SKU') + ' on ' + g.products + ' of ' + g.of + ' multi-pack products'));
+        d.appendChild(el('p', '', 'When half or more of a store\'s multi-pack products show the same thing, it is usually how the store is set up (flat-rate shipping, per-unit prices with a quantity rule, one SKU per product) rather than a slip. They are listed here in case that is not what you intended.'));
+      }
       var list = el('ol', 'rows');
       g.items.slice(0, SHOW).forEach(function (item) { list.appendChild(rowNode(item)); });
       d.appendChild(list);
@@ -276,6 +282,8 @@
   }
   function render(name, domain, result, note, products, prior) {
     var s = result.stats, n = s.flagged, aside = result.setAside || [];
+    var holds = result.holds || [];
+    var held = holds.reduce(function (n, g) { return n + g.count; }, 0);
     clearSkus();
     if ($('sku-review') && P.crossSku && products) skuReport = P.crossSku(products);
     var hits = skuReport ? skuReport.groups.length : 0;
@@ -291,6 +299,9 @@
     } else if (!s.multiPack) {
       title = name + ': no pack sizes to compare';
       summary = read + 'No comparable pack options were identified. Check missing quantities and products listed separately.';
+    } else if (!n && held) {
+      title = name + ' · Verify pack counts';
+      summary = read + 'Check the quantity on the source record.';
     } else if (!n) {
       title = name + ': nothing stands out';
       summary = read + packs + (aside.length ? ', and no product breaks the store\'s own pattern.' : '. No differences met the flagging rules for the available fields.');
@@ -316,6 +327,8 @@
       summary += ' SKU review skipped '+plural(skuReport.skipped,'variant','variants')+' with missing or unusable data.';
     }
     if (prior && (hits || previous)) summary += ' SKUs with different prices went from '+count(previous)+' to '+count(hits)+'. Verify removed and renamed rows separately.';
+    if (held) summary += ' ' + plural(held, 'price comparison is', 'price comparisons are') +
+      ' on hold for a quantity check and excluded from the flagged total. See the reasons below or download all rows.';
     if (note) {
       title = 'Partial check · ' + name;
       summary += ' ' + note;
@@ -328,24 +341,25 @@
     $('results-summary').textContent = summary;
     $('next-export').hidden = !baseline || !!edits;
     $('rows').textContent = '';
-    $('results-actions').hidden = !n && !aside.length;
+    $('results-actions').hidden = !n && !aside.length && !held;
     $('copy-link').hidden = !domain || name !== domain;
     $('more').hidden = true;
     if (n) showMore();
-    showSetAside(aside);
+    showSetAside(holds.concat(aside));
     $('results').hidden = false;
 
     var ask = 'I used the free Shopify pack check.\n' +
       (screen ? 'Please check the promotion terms. At reference prices, '+plural(screen.sensitive,'warning clears','warnings clear')+' and '+plural(screen.persists,'warning remains','warnings remain')+'.\n' : '') +
+      (held ? 'Please help verify '+plural(held, 'pack count', 'pack counts')+'.\n' : '') +
       (hits ? 'Please review '+plural(hits,'SKU','SKUs')+' with different prices across products.\n' : '') +
       (n ? 'Please scope a review of ' + plural(n, 'flagged product', 'flagged products') +
         ' (' + breakdown(s.byKind) + ').' : hits ? 'Please confirm which listings belong together.' : 'Please scope a review of one product family.') +
       '\nPlease confirm the price, timing and a secure way to share a file.\nStore or product family (optional):';
-    $('ask-title').textContent = n || hits ? 'Want a second look at these findings?' : 'Need a catalog review?';
-    $('ask-form').textContent = n || hits ? 'Ask about these findings' : 'Ask Hunter about a review';
+    $('ask-title').textContent = n || hits || held ? 'Want a second look at these findings?' : 'Need a catalog review?';
+    $('ask-form').textContent = n || hits || held ? 'Ask about these findings' : 'Ask Hunter about a review';
     $('ask-form').href = FORM + encodeURIComponent(ask);
     $('ask-mail').href = MAIL + '?subject=Pack%20check&body=' + encodeURIComponent(ask);
-    summaryNote.textContent = n || hits ? 'The form and email include the count and issue types. Your store address, product details and CSV stay out of the request unless you add them.' :
+    summaryNote.textContent = n || hits || held ? 'The form and email include the count and issue types. Your store address, product details and CSV stay out of the request unless you add them.' :
       'You can describe the scope before sharing any product data. No file is attached.';
     summaryNote.hidden = false;
     var hasPrice = ['same_price', 'costs_less', 'unit_price_up'].some(function (key) { return s.byKind[key] > 0; });
@@ -590,6 +604,19 @@
     $('ask-form').href=originalForm; $('ask-mail').href=originalMail;
     summaryNote.textContent='This inquiry opens without any example data.';
     $('clear-files').hidden=false;
+  }
+  if (!params.has('store') && !params.has('upload') && params.get('example') === 'case-count') {
+    var review = P.fromCsv('URL handle,Title,Option1 name,Option1 value,Price,Compare-at price,Description,SKU\n' +
+      'rings,Sealing rings,Pack,Each,1,,Case quantity 800,SR1\nrings,,,Case of 80,400,,,SR80');
+    render('Fictional example', '', P.analyze(review, ''), '', review);
+    $('results-title').textContent = 'Does this case hold 80 or 800 rings?';
+    $('results-summary').textContent = 'Fictional example. One ring costs $1. At $400 a case, 80 rings would cost $5 each and 800 would cost $0.50 each. Verify the count before changing either price.';
+    $('ask-title').textContent = originalHeading;
+    $('ask-form').textContent = 'Ask Hunter about a review';
+    $('ask-form').href = originalForm;
+    $('ask-mail').href = originalMail;
+    summaryNote.textContent = 'This inquiry opens without any example data.';
+    $('clear-files').hidden = false;
   }
   if (!params.has('store') && !params.has('upload') && params.get('example') === 'sku') {
     var skuRows = P.fromCsv('URL handle,Title,Option1 name,Option1 value,Price,SKU\n'+

@@ -50,7 +50,8 @@ class PackLabels(unittest.TestCase):
             self.assertEqual(check.pack_quantity(label), expected, label)
 
     def test_a_count_of_containers_is_not_a_count_of_units(self):
-        for label in ("Pallet of 70 Cases", "Case of 10 boxes", "Pallet of 40 cs"):
+        for label in ("Pallet of 70 Cases", "Case of 10 boxes", "Pallet of 40 cs", "Case of 25 Dozen",
+                      "Pack of 2 - Total 40 count", '3"  16 rolls per case  $14.40 per roll'):
             self.assertIsNone(check.pack_quantity(label), label)
 
     def test_the_rest_of_a_label_is_kept_for_matching(self):
@@ -58,6 +59,15 @@ class PackLabels(unittest.TestCase):
                                 "1/Each": (1, ""), '13" x 17" - 500/Case': (500, "13 x 17"),
                                 "12 pack - 6.5oz": (12, "6 5oz"), ".120 900/CS": (900, "120")}.items():
             self.assertEqual(check.pack_label(label), expected, label)
+
+    def test_words_that_only_describe_the_pack_do_not_split_one_item_in_two(self):
+        for label, expected in {"Red, 6 count": (6, "red"), "Red, Bulk - 120 count": (120, "red"),
+                                "Single unit": (1, ""), "Case pack of 6": (6, "")}.items():
+            self.assertEqual(check.pack_label(label), expected, label)
+
+    def test_a_numbered_size_is_not_a_count(self):
+        self.assertIsNone(check.pack_quantity("CARBIDE BUR FG #6 PK 100"))
+        self.assertEqual(check.pack_label("#10 - 25 pack"), (25, "10"))
 
 
 class Review(unittest.TestCase):
@@ -120,6 +130,12 @@ class Review(unittest.TestCase):
 
     def test_a_missing_weight_needs_a_real_weight_beside_it(self):
         self.assertEqual(self.kinds(variant("12 Pack", "40.00", 5), variant("24 Pack", "78.00", 0)), [])
+
+    def test_a_larger_pack_is_also_compared_with_the_next_one_down(self):
+        rows = [variant("Each", "1.00", 100), variant("5 Pack", "4.50", 500), variant("10 Pack", "9.50", 1000)]
+        text = check.review([product(*rows)])[1]
+        self.assertEqual([f["kind"] for f in text], ["unit_price_up"])
+        self.assertIn("more than $0.90 per unit for 5 Pack", text[0]["text"])
 
     def test_variants_that_cannot_be_bought_are_skipped(self):
         self.assertEqual(self.kinds(variant("Each", "4.00", 100),

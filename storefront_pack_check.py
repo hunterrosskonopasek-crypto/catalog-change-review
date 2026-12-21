@@ -23,9 +23,9 @@ MEASURE = r"(?:\s*(?:ft|feet|foot|in|inch|inches|yd|yards?|m|mm|cm|oz|fl|lb|lbs|
 HOLDER = (r"(?:cases?|cs|box|boxes|bx|packs?|pk|pkgs?|bags?|cartons?|ctn|bundles?|sets?|sleeves?|pallets?|"
           r"lots?|kits?|trays?|crates?|rolls?|tubs?|pails?)")
 NUMBER = r"(\d{1,3}(?:,\d{3})+|\d{1,6})"
-ALONE = r"(?<![\d,.x\u00d7])(?<![x\u00d7]\s)"   # not the tail of a number or of a dimension such as 10 x 150
+ALONE = r"(?<![\d,.x\u00d7#])(?<![x\u00d7]\s)"  # not the tail of a number, a dimension such as 10 x 150, or a size such as #6
 RULES = [re.compile(p, re.I) for p in (
-    rf"\b{HOLDER}\s+of\s+{NUMBER}\b(?!{MEASURE})(?!\s*{HOLDER}\b)",          # case of 12, not pallet of 70 cases
+    rf"\b{HOLDER}\s+of\s+{NUMBER}\b(?!{MEASURE})(?!\s*(?:{HOLDER}|dozen)\b)",  # case of 12, not pallet of 70 cases
     rf"\b{HOLDER}\s*[(\[]\s*{NUMBER}\s*[)\]]",                               # case (12)
     rf"{ALONE}{NUMBER}\s*(?:/|per)\s*{HOLDER}\b",                            # 12/case, 12 per box
     rf"{ALONE}{NUMBER}\s*-?\s*(?:packs?|pk|pcs?|pieces?|count|ct|units?)\b",  # 12-pack, 4,500 count
@@ -34,6 +34,8 @@ RULES = [re.compile(p, re.I) for p in (
 WORDS = [(re.compile(r"\b(?:double|twin)[\s-]pack\b", re.I), 2), (re.compile(r"\btriple[\s-]pack\b", re.I), 3),
          (re.compile(r"\bhalf[\s-]dozen\b", re.I), 6), (re.compile(r"(?<!baker's )(?<!bakers )\bdozen\b", re.I), 12),
          (re.compile(r"\b(?:1\s*[/-]?\s*)?(?:each|ea|single|singles|individual)\b", re.I), 1)]
+NESTED = re.compile(rf"\b{HOLDER}\s+of\s+{NUMBER}\s*(?:{HOLDER}|dozen)\b", re.I)   # a count of containers
+FILLER = {"bulk", "unit", "units", "case", "pack", "qty", "quantity", "total"}   # "Bulk - 120 count" is "120 count"
 PLACEHOLDER = Decimal("0.01")
 TINY_GRAMS = 15
 ORDER = ("same_price", "lower_weight", "same_weight", "unit_price_up", "same_sku", "weight_missing")
@@ -58,12 +60,15 @@ class BadInput(Exception):
 
 
 def pack_label(text):
-    """Return (units, rest of the label) for a label that names a count, or None."""
+    """Return (units, rest of the label) for a label that names one count, or None."""
     text = text or ""
-    for rule in RULES:
-        found = rule.search(text)
-        if found and 0 < int(found.group(1).replace(",", "")) <= 500000:
-            return int(found.group(1).replace(",", "")), remainder(text, found)
+    hits = [found for rule in RULES for found in rule.finditer(text)]
+    counts = {int(found.group(1).replace(",", "")) for found in hits}
+    if len(counts) > 1 or NESTED.search(text):
+        return None                                   # "Pack of 2 - Total 40 count" names two
+    if counts:
+        units = counts.pop()
+        return (units, remainder(text, hits[0])) if 0 < units <= 500000 else None
     for rule, quantity in WORDS:
         found = rule.search(text)
         if found:
@@ -72,7 +77,9 @@ def pack_label(text):
 
 
 def remainder(text, found):
-    return re.sub(r"[\W_]+", " ", text[:found.start()] + " " + text[found.end():]).strip().lower()
+    """Return the label without its count and without words that only describe the pack."""
+    words = re.sub(r"[\W_]+", " ", text[:found.start()] + " " + text[found.end():]).lower().split()
+    return " ".join(word for word in words if word not in FILLER)
 
 
 def pack_quantity(text):
@@ -175,16 +182,20 @@ def review(products, base=""):
             if group[0]["quantity"] == group[-1]["quantity"]:
                 continue
             seen = True
-            small = group[0]
-            for big in group[1:]:
-                for kind, facts in compare(small, big):
-                    if kind in ("same_weight", "lower_weight") and big["grams"] in defaults:
-                        skipped += 1
-                        continue
-                    link = f"{base}/products/{product.get('handle')}?variant={big['id']}" if base else ""
-                    findings.append({"kind": kind, "product": str(product.get("title") or "").strip(),
-                                     "handle": product.get("handle"), "link": link,
-                                     "text": SAYS[kind].format(**facts)})
+            for place, big in enumerate(group[1:], 1):
+                told = set()
+                for small in (group[0], group[place - 1]):
+                    for kind, facts in compare(small, big):
+                        if kind in told:
+                            continue
+                        told.add(kind)
+                        if kind in ("same_weight", "lower_weight") and big["grams"] in defaults:
+                            skipped += 1
+                            continue
+                        link = f"{base}/products/{product.get('handle')}?variant={big['id']}" if base else ""
+                        findings.append({"kind": kind, "product": str(product.get("title") or "").strip(),
+                                         "handle": product.get("handle"), "link": link,
+                                         "text": SAYS[kind].format(**facts)})
         multi += seen
     spread = Counter(kind for kind, _ in {(f["kind"], f["handle"]) for f in findings})
     store_wide = {kind: count for kind, count in spread.items() if multi >= 4 and count * 2 >= multi}

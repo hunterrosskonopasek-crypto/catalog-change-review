@@ -76,6 +76,15 @@ mark{background:var(--mark);box-shadow:0 0 0 1px var(--mark-edge);color:inherit;
 .row-title a{color:inherit}
 .row-group{font-size:.9rem;color:var(--muted)}
 .row-text{max-width:36rem}
+.pack-demo{margin-top:.85rem;font-size:.96rem;text-align:center}
+.whole-packs{grid-column:1/-1;background:var(--white);border-left:4px solid var(--green);padding:1rem 1.2rem;display:grid;grid-template-columns:1fr 1fr;gap:.4rem 1.8rem;overflow-wrap:anywhere}
+.whole-packs strong,.whole-packs p,.whole-packs small{grid-column:1/-1}
+.whole-packs strong{font:1.32rem/1.3 var(--display)}
+.whole-packs div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2rem .8rem;border-block:1px solid var(--line);padding-block:.5rem;font-variant-numeric:tabular-nums}
+.whole-packs p{font-weight:700;color:var(--accent-dark)}
+.whole-packs small{color:var(--muted);font-size:.9rem}
+.order-options{margin-top:1.1rem;max-width:46rem}
+@media(max-width:44rem){.whole-packs{grid-template-columns:1fr;padding:.82rem}.whole-packs div + div{border-top:0;padding-top:0}}
 .row .tag{padding:.7rem .7rem .7rem 1.8rem}
 .row .tag::before{left:.6rem}
 #more{margin-top:1.2rem}

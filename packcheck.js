@@ -156,6 +156,54 @@
     };
   }
 
+  // Basket examples are stricter than the issue detector. A CSV describes base
+  // prices and may have no stock column. A public variant must be available.
+  var filePrices = new WeakSet();
+  var inactiveProducts = new WeakSet();
+  var TIER = /\b(?:tiers?|breaks?|minimum|maximum|wholesale|subscription|subscribe|from|volume pricing|per[- ](?:item|unit|piece)|each price|price per|(?:buy|save) \d+)\b/i;
+  function basketFamily(label) {
+    // Require one complete count expression. Avoid interpreting nested
+    // containers, discount qualifiers, bare quantities or measures as units.
+    var name = label.trim().toLowerCase().replace(/\s+/g, ' ');
+    var match = /^(?:\d{1,3}(?:,\d{3})+|\d{1,5})\s*-?\s*(packs?|pks?|count|ct|cnt|pcs?|pieces?|units?)$/.exec(name)
+      || /^(?:\d{1,3}(?:,\d{3})+|\d{1,5})\s*(?:\/|per)\s*(case|cs|box|bx|pack|pk|bag|carton|ctn|sleeve)$/.exec(name)
+      || /^(case|box|pack|pk|bag|carton|ctn|set|bundle|sleeve|tray|crate) (?:of )?(?:\d{1,3}(?:,\d{3})+|\d{1,5})$/.exec(name);
+    if (!match) return null;
+    var word = match[1];
+    if (/^(?:packs?|pks?)$/.test(word)) return 'pack';
+    if (/^(?:count|ct|cnt|pcs?|pieces?|units?)$/.test(word)) return 'units';
+    return ({ cs: 'case', bx: 'box', ctn: 'carton' })[word] || word;
+  }
+
+  function basketEligible(v, row) {
+    if (v.available !== true && !(v.available === undefined && filePrices.has(v))) return false;
+    if (v.requires_selling_plan || (v.selling_plan_allocations || []).length ||
+        (v.quantity_price_breaks || []).length || (v.price_breaks || []).length) return false;
+    var rule = v.quantity_rule;
+    if (rule && (rule.min !== 1 || rule.increment !== 1 || rule.max != null)) return false;
+    // Parse the decimal directly. Never use an approximate or rounded input.
+    if (typeof v.price !== 'number' && typeof v.price !== 'string') return false;
+    var fields = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(String(v.price).trim());
+    return !!fields && row.price > 1 &&
+      row.price === Number(fields[1]) * 100 + Number(((fields[2] || '') + '00').slice(0, 2));
+  }
+
+  function addBasket(issue) {
+    if (issue.kind !== 'same_price' && issue.kind !== 'costs_less' && issue.kind !== 'unit_price_up') return;
+    var small = issue.small, big = issue.big;
+    var a = small.qty, b = big.qty;
+    while (b) { var remainder = a % b; a = b; b = remainder; }
+    var smallCount = big.qty / a, bigCount = small.qty / a;
+    var units = small.qty * smallCount;
+    // Bound the example at one million units, 10,000 packs per side and
+    // $1 million per total. Even the intermediate products stay safe integers.
+    if (units > 1000000 || smallCount > 10000 || small.price > 100000000 || big.price > 100000000) return;
+    var smallTotal = small.price * smallCount, bigTotal = big.price * bigCount;
+    if (smallTotal > 100000000 || bigTotal > 100000000) return;
+    issue.basket = { units: units, smallCount: smallCount, bigCount: bigCount,
+      smallTotal: smallTotal, bigTotal: bigTotal };
+  }
+
   var REAL_GRAMS = 15;
   function closeWeight(a, b) { return a > 0 && b > 0 && Math.abs(a - b) <= b * 0.02; }
   function units(x) { return x.qty === 1 ? '1 unit' : x.qty + ' units'; }
@@ -239,6 +287,9 @@
       var axis = packAxis(product);
       if (!axis) return;
       var groups = {};
+      var fixedPrices = axis.worded && !inactiveProducts.has(product) && !product.requires_selling_plan && !product.quantity_price_breaks_configured &&
+        !(product.selling_plan_groups || []).length &&
+        !(product.options || []).some(function (o) { return o && TIER.test(o.name); });
       product.variants.forEach(function (v) {
         if (v.available === false) return; // cannot be bought, so nothing to lose
         var values = optionValues(v);
@@ -247,8 +298,17 @@
         if (!qty) return;
         var rest = values.filter(function (value, at) { return at !== axis.index && value && value !== 'Default Title'; }).join(' / ');
         var key = JSON.stringify([values.filter(function (_, at) { return at !== axis.index; }),axis.rest[label]]);
-        if (!groups[key]) groups[key] = { shown: rest, rows: [] };
-        groups[key].rows.push(side(v, label, qty, axis.tier[label]));
+        if (!groups[key]) groups[key] = { shown: rest, rows: [], eligible: fixedPrices && !TIER.test(rest) };
+        var group = groups[key];
+        var row = side(v, label, qty, axis.tier[label]);
+        if (group.eligible) {
+          var family = basketFamily(label);
+          group.eligible = !!family && (!group.family || family === group.family) &&
+            !values.some(function (value, i) { return i !== axis.index && packInfo(value); }) &&
+            basketEligible(v, row);
+          group.family = family;
+        }
+        group.rows.push(row);
       });
       var compared = false;
       Object.keys(groups).forEach(function (key) {
@@ -269,6 +329,7 @@
         compared = true;
         var issues = compareGroup(rows, axis.worded);
         if (!issues.length) return;
+        if (groups[key].eligible) issues.forEach(addBasket);
         items.push({
           product: product.title || product.handle || 'Untitled product',
           handle: product.handle || '',
@@ -371,6 +432,12 @@
     if (c.handle < 0 || c.v1 < 0 || c.price < 0) {
       throw new Error('This does not look like a Shopify product export. Include Handle or URL handle, Option1 value, and Variant Price or Price.');
     }
+    // Optional status fields constrain examples only. Keep existing CSV
+    // findings and export columns unchanged.
+    var statusFields = [];
+    head.forEach(function (key, i) {
+      if (/^(?:status|published|(?:variant )?available)$/.test(key)) statusFields.push(i);
+    });
     var byHandle = Object.create(null), list = [];
     for (var level = 1; level <= 3; level++) {
       if (c['n' + level] >= 0 && c['v' + level] < 0) throw new Error('Add Option' + level + ' value to keep variants separate.');
@@ -386,6 +453,11 @@
       if (!handle) return;
       var p = byHandle[handle];
       if (!p) { p = byHandle[handle] = { handle: handle, title: '', options: [{}, {}, {}], variants: [], variantKeys: new Set() }; list.push(p); }
+      // Shopify can put product-level status only on the first row.
+      if (!p.variants.length && statusFields.some(function (i) {
+        var value = r[i].trim().toLowerCase();
+        return value && ((head[i] === 'status' && value !== 'active') || (head[i] === 'published' && value !== 'true'));
+      })) inactiveProducts.add(p);
       if (c.title >= 0 && r[c.title] && !p.title) p.title = r[c.title].trim();
       [c.n1, c.n2, c.n3].forEach(function (at, k) {
         if (at < 0 || !r[at].trim()) return;
@@ -407,6 +479,10 @@
         price: price, sku: c.sku >= 0 ? r[c.sku] : '', grams: c.grams >= 0 ? Number(r[c.grams]) || 0 : 0,
         requires_shipping: c.ships >= 0 ? String(r[c.ships]).trim().toLowerCase() !== 'false' : true
       });
+      if (statusFields.every(function (i) {
+        var status = r[i].trim().toLowerCase();
+        return !status || status === (head[i] === 'status' ? 'active' : 'true');
+      })) filePrices.add(p.variants[p.variants.length - 1]);
     });
     list = list.filter(function (p) { delete p.variantKeys; return p.variants.length; });
     if (!list.length) throw new Error('No priced variants in this export.');
@@ -485,15 +561,20 @@
     return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   }
 
-  function toCsv(result, domain) {
+  function toCsv(result, domain, includeExamples) {
     var q = csvCell;
     function price(c) { return isNaN(c) ? '' : (c / 100).toFixed(2); }
     var lines = [['store', 'product', 'product_url', 'variant_group', 'check', 'smaller_pack', 'smaller_units', 'smaller_price', 'bigger_pack', 'bigger_units', 'bigger_price', 'note', 'listed'].join(',')];
     function put(items, listed) {
       items.forEach(function (it) {
         it.issues.forEach(function (f) {
+          var b = includeExamples === true && f.basket;
+          var example = !b ? '' : ' For ' + b.units + ' units at listed pack prices, ' +
+            b.smallCount + ' x ' + f.small.qty + ' total ' + money(b.smallTotal) + ' and ' +
+            b.bigCount + ' x ' + f.big.qty + ' total ' + money(b.bigTotal) +
+            '. Check contents and cart rules.';
           lines.push([domain || '', it.product, it.url, it.variantGroup, f.label, f.small.label, f.small.qty, price(f.small.price),
-            f.big.label, f.big.qty, price(f.big.price), f.text, listed].map(q).join(','));
+            f.big.label, f.big.qty, price(f.big.price), f.text + example, listed].map(q).join(','));
         });
       });
     }

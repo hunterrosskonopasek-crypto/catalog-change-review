@@ -77,6 +77,23 @@
     return t;
   }
 
+  function orderExample(f) {
+    var b = f.basket, block = el('div', 'whole-packs');
+    var delta = b.bigTotal - b.smallTotal;
+    block.appendChild(el('strong', '', count(b.units) + ' units either way'));
+    function choice(n, side, total) {
+      var line = el('div');
+      line.append(el('span', '', count(n) + (n === 1 ? ' pack of ' : ' packs of ') + count(side.qty)),
+        el('b', '', P.money(total)));
+      return line;
+    }
+    block.append(choice(b.smallCount, f.small, b.smallTotal), choice(b.bigCount, f.big, b.bigTotal));
+    block.appendChild(el('p', '', delta ? 'The ' + count(delta > 0 ? f.small.qty : f.big.qty) +
+      '-pack option totals ' + P.money(Math.abs(delta)) + ' less.' : 'Both totals match.'));
+    block.appendChild(el('small', '', 'Using listed pack prices. Confirm contents, quantity rules and discounts in the cart.'));
+    return block;
+  }
+
   function rowNode(item) {
     var li = el('li', 'row');
     var title = el('p', 'row-title');
@@ -95,6 +112,7 @@
       pair.appendChild(el('div', 'verdict', f.label));
       pair.appendChild(tag(f.kind, f.big));
       issue.appendChild(pair);
+      if (f.basket) issue.appendChild(orderExample(f));
       li.appendChild(issue);
     });
     return li;
@@ -183,6 +201,7 @@
     summaryNote.hidden = false;
     var hasPrice = ['same_price', 'costs_less', 'unit_price_up'].some(function (key) { return s.byKind[key] > 0; });
     tools.hidden = !hasPrice;
+    if ($('order-options')) $('order-options').hidden = !hasPrice;
     $('results').focus({ preventScroll: true });
     $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
@@ -200,6 +219,7 @@
   var originalHeading = $('ask-title').textContent;
   var fileRead = 0;
   function resetInquiry() {
+    if ($('order-options')) $('order-options').hidden = true;
     $('copy-link').hidden=true;
     $('ask-title').textContent = originalHeading;
     $('ask-form').textContent = 'Ask Hunter about a review';
@@ -269,10 +289,10 @@
 
   $('download').addEventListener('click', function () {
     if (!state.result) return;
-    var blob = new Blob([P.toCsv(state.result, state.domain)], { type: 'text/csv;charset=utf-8' });
+    var blob = new Blob([P.toCsv(state.result, state.domain, true)], { type: 'text/csv;charset=utf-8' });
     var a = el('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'pack-check-' + (state.domain || 'export').replace(/[^a-z0-9.-]/g, '-') + '.csv';
+    a.download = 'pack-check-' + (state.name === 'Fictional example' ? 'example' : state.domain || 'export').replace(/[^a-z0-9.-]/g, '-') + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   });
@@ -406,4 +426,18 @@
   }
   var asked = new URLSearchParams(location.search).get('store');
   if (asked && !new URLSearchParams(location.search).has('upload')) { $('store').value = asked; run(asked); }
+  var params = new URLSearchParams(location.search);
+  if (!params.has('store') && !params.has('upload') && params.get('example') === 'whole-packs') {
+    var packDemo = 'URL handle,Title,Option1 name,Option1 value,Price,SKU\n' +
+      'example-clips,Fictional shelf clips,Pack,6 Pack,9.99,DEMO06\nexample-clips,,,10 Pack,18.00,DEMO10';
+    render('Fictional example', '', P.analyze(P.fromCsv(packDemo), ''), '');
+    $('results-title').textContent = 'Which pack costs less for 30 clips?';
+    $('results-summary').textContent = 'Fictional example. Compare five 6-packs with three 10-packs. Both orders contain exactly 30 clips.';
+    $('ask-title').textContent = originalHeading;
+    $('ask-form').textContent = 'Ask Hunter about a review';
+    $('ask-form').href = originalForm;
+    $('ask-mail').href = originalMail;
+    summaryNote.textContent = 'This inquiry opens without any example data.';
+    $('clear-files').hidden = false;
+  }
 })();

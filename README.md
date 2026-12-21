@@ -9,6 +9,12 @@ lists products whose pack sizes disagree on price, shipping weight or SKU.
 
 Open `index.html?store=yourstore.com` to run a check straight from a link.
 
+## Compare the same quantity
+
+[Try the fictional shelf clips](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=whole-packs#results). Five 6-packs and three 10-packs both supply 30 clips. The checker multiplies each listed pack price by its whole-pack count. The web download includes both totals in the price note. Automated reports keep their original format.
+
+This illustration appears only for selected price findings with clear pack counts in the same family. It uses the first shared quantity. It excludes mixed baskets and ignores cart rules, stock limits, shipping, taxes and discounts. Confirm the unit, currency and actual order terms before changing a listing. The [SKU and UOM ERP Data Pack](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#pack-choice) includes a separate comparison on its product page.
+
 ## Check a revised export
 
 Open [Compare Shopify CSV files](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?upload=1#upload). Choose **Try a price correction** to see a fictional case where correcting one price introduces a duplicate SKU. For real data, choose two exports of the same products in the same base currency. Files stay in memory in the browser. Use **Clear files and results** to start over.

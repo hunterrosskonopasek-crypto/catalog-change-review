@@ -1,0 +1,10 @@
+{"products": [
+  {"id": 11, "title": "Demo filters", "handle": "demo-filters", "variants": [
+    {"id": 1101, "title": "4 pack", "option1": "4 pack", "price": "12.25", "grams": 400},
+    {"id": 1102, "title": "6 pack", "option1": "6 pack", "price": "10.25", "grams": 600}
+  ]},
+  {"id": 12, "title": "Demo clips", "handle": "demo-clips", "variants": [
+    {"id": 1201, "title": "Set of 4", "option1": "Set of 4", "price": "8.00", "grams": 100},
+    {"id": 1202, "title": "Case of 12", "option1": "Case of 12", "price": "120.00", "grams": 1200}
+  ]}
+]}

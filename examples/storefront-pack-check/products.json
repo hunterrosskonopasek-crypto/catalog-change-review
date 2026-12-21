@@ -1,0 +1,16 @@
+{"products": [
+ {"id": 1, "title": "Demo Nitrile Gloves, Large", "handle": "demo-nitrile-gloves-large", "variants": [
+   {"id": 101, "title": "Box of 100", "option1": "Box of 100", "sku": "DEMO-NG-L-BX", "price": "12.00", "grams": 590, "requires_shipping": true},
+   {"id": 102, "title": "Case of 1000", "option1": "Case of 1000", "sku": "DEMO-NG-L-CS", "price": "108.00", "grams": 590, "requires_shipping": true}]},
+ {"id": 2, "title": "Demo Degreaser", "handle": "demo-degreaser", "variants": [
+   {"id": 201, "title": "32 oz / Each", "option1": "32 oz", "option2": "Each", "sku": "DEMO-DG-32", "price": "8.50", "grams": 1040, "requires_shipping": true},
+   {"id": 202, "title": "32 oz / Case of 12", "option1": "32 oz", "option2": "Case of 12", "sku": "DEMO-DG-32", "price": "8.50", "grams": 12480, "requires_shipping": true},
+   {"id": 203, "title": "1 Gallon / Each", "option1": "1 Gallon", "option2": "Each", "sku": "DEMO-DG-GAL", "price": "24.00", "grams": 3900, "requires_shipping": true},
+   {"id": 204, "title": "1 Gallon / Case of 4", "option1": "1 Gallon", "option2": "Case of 4", "sku": "DEMO-DG-GAL-CS", "price": "104.00", "grams": 0, "requires_shipping": true}]},
+ {"id": 3, "title": "Demo Shop Towels", "handle": "demo-shop-towels", "variants": [
+   {"id": 301, "title": "Each", "option1": "Each", "sku": "DEMO-ST-EA", "price": "3.00", "grams": 250, "requires_shipping": true},
+   {"id": 302, "title": "6 Pack", "option1": "6 Pack", "sku": "DEMO-ST-6", "price": "16.50", "grams": 1500, "requires_shipping": true}]},
+ {"id": 4, "title": "Demo Safety Vest", "handle": "demo-safety-vest", "variants": [
+   {"id": 401, "title": "Medium", "option1": "Medium", "sku": "DEMO-SV-M", "price": "9.00", "grams": 200, "requires_shipping": true},
+   {"id": 402, "title": "Large", "option1": "Large", "sku": "DEMO-SV-L", "price": "9.00", "grams": 200, "requires_shipping": true}]}
+]}

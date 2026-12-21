@@ -10,6 +10,8 @@ Run the Action between export and import, with the approved file as the baseline
 
 [Check up to 25 SKUs in your browser](https://hunterworkflowconsulting.com/free-25-sku-diagnostic?utm_source=github&utm_medium=readme&utm_campaign=catalog_change_review) · [Try the free ERP pack example](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=readme&utm_campaign=catalog_change_review#example) · [Request a private quote for a full export](https://form.jotform.com/263065301224041?whatIs=Catalog&q4_textarea2=Please%20scope%20a%20pre-import%20catalog%20repair.%20I%20need%20a%20quote%20for%20the%20full%20export%20and%20proposed%20corrections%20for%20my%20team%20to%20test.%20Please%20confirm%20the%20secure%20file%20route%2C%20price%20and%20timing%20before%20I%20send%20data.%0AGitHub%20Catalog%20Change%20Review.)
 
+**Six rows went in. Six came back.** [Find the three changed SKUs](examples/erp-pack-staging/sku-text/README.md) with a free Excel review and a local recheck that follows each supplier line when rows move.
+
 **Working in Excel or Google Sheets?** [Try the three-row case and each exercise](examples/erp-pack-staging/case-or-each.md). See why a repeated code can be valid, and [check up to 25 rows without exporting a CSV](https://hunterworkflowconsulting.com/free-25-sku-diagnostic?utm_source=github&utm_medium=readme&utm_campaign=case_or_each#sheet-panel).
 
 **Need 23 pieces?** For the fictional SKU `00017`, buying 24 pieces can cost 25 cents less. [Check the three order totals](examples/erp-pack-staging/case-or-each.md#what-if-you-need-23-pieces) or [compare two pack sizes with your prices](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#pack-choice).

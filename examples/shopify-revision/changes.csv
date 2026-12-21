@@ -1,0 +1,7 @@
+Status,Handle,Option1 name,Option1 value,Option2 name,Option2 value,Option3 name,Option3 value,Original record,Revised record,Field,Original value,Revised value
+Edited,carton-label,Pack,Case of 12,,,,,3,3,Price,8.50,85.00
+Edited,paper-mailer,Pack,Pack of 10,,,,,5,5,SKU,PM-10,PM-01
+Edited,sealing-tape,Pack,Case of 6,,,,,7,7,Grams,1320,180
+Edited,edge-guard,Pack,Pack of 8,,,,,9,9,Price,18.00,22.00
+Original only,padded-sleeve,Pack,Pack of 12,,,,,11,,,,
+Revised only,padded-sleeve,Pack,Pack of 10,,,,,,11,,,

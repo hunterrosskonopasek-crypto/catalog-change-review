@@ -1,0 +1,11 @@
+Handle,Title,Option1 Name,Option1 Value,Variant Price,Variant SKU,Variant Grams,Variant Requires Shipping
+carton-label,Carton labels,Pack,Each,8.50,CL-01,240,true
+carton-label,,,Case of 12,8.50,CL-12,2880,true
+paper-mailer,Paper mailers,Pack,Each,1.25,PM-01,25,true
+paper-mailer,,,Pack of 10,11.00,PM-10,250,true
+sealing-tape,Sealing tape,Pack,Each,4.00,ST-01,220,true
+sealing-tape,,,Case of 6,22.00,ST-06,1320,true
+edge-guard,Edge guards,Pack,Each,2.50,EG-01,75,true
+edge-guard,,,Pack of 8,18.00,EG-08,600,true
+padded-sleeve,Padded sleeves,Pack,Each,3.00,PS-01,60,true
+padded-sleeve,,,Pack of 12,24.00,PS-12,720,true

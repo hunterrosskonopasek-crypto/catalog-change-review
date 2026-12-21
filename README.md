@@ -26,6 +26,8 @@ The example reports four review items. Before record 1 changes from six units pe
 
 ## Choose a check for your export
 
+**Reviewing a revised Shopify file?** A correct case price can hide an accidental SKU change. [Work through five decisions](examples/shopify-revision/README.md) using two fictional exports, a field map and editable findings. [Compare your own exports in the browser](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?upload=1#upload).
+
 **Checking a supplier correction without Python?** [Try the three-row case review in your browser](https://hunterworkflowconsulting.com/catalog-hygiene-benchmark#file-review) or [open the offline version from the ZIP](examples/case-codes/README.md#send-purchasing-a-report). The printable report gives purchasing record numbers and questions to resolve. It leaves out product names, SKUs, barcodes and prices.
 
 **Does a case scan as a single item?** [Check item and case barcodes across an entire supplier file](examples/case-codes/README.md). Two extra zeroes can hide the same code on different rows. Run the free offline check again after a correction to catch changes to previously clear records.

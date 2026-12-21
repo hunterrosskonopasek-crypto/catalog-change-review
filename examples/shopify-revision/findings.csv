@@ -1,0 +1,6 @@
+case_id,handle,original_record,revised_record,reference,issue,observed,proposed_action,reviewer,decision,decision_reference
+01,carton-label,3,3,A1,Corrected price,USD 85.00 agrees with the approved price file,Retain USD 85.00,Pricing,Confirm,
+02,paper-mailer,5,5,A2,Duplicate SKU,PM-01 now identifies both one mailer and ten,Restore PM-10 on record 5 and recheck,Warehouse,Correct,
+03,sealing-tape,7,7,A3,Lower listed weight,180 g for six is lower than 220 g for one,Weigh the packed case and verify shipping settings,Fulfillment,Hold,
+04,edge-guard,9,9,A4,Higher unit price,USD 22.00 for eight exceeds eight singles by USD 2.00,Confirm premium and price approval,Sales,Hold,
+05,padded-sleeve,11,11,A5,Unmatched options,PS-12 appears with twelve in one file and ten in the other,Confirm effective date and identifier before mapping,Supplier,Hold,

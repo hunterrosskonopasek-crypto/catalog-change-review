@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from decimal import Decimal, InvalidOperation
 import json
+import math
 from pathlib import Path
 import re
 import sys
@@ -40,18 +41,20 @@ FILLER = {"bulk", "unit", "units", "case", "pack", "qty", "quantity", "total"}  
 OUTER = re.compile(r"\b(?:cases?|cs|cartons?|ctn|pallets?)\b", re.I)   # "Case of 12" beside "Set of 4" may hold 12 sets
 PLACEHOLDER = Decimal("0.01")
 TINY_GRAMS = 15
-ORDER = ("same_price", "lower_weight", "same_weight", "unit_price_up", "same_sku", "weight_missing")
+ORDER = ("lower_total", "same_price", "lower_weight", "same_weight", "unit_price_up", "same_sku", "weight_missing")
 SAYS = {
+    "lower_total": "{big} costs {bp} in total, {gap} less than {small} at {sp}.",
     "same_price": "{big} ({bq} units) is priced the same as {small} ({sq}): both are {bp}.",
     "same_weight": "{big} ({bq} units) lists the same shipping weight as {small} ({sq}): {bw} against {sw}.",
     "lower_weight": "{big} ({bq} units) lists a lower shipping weight than {small} ({sq}): {bw} against {sw}.",
-    "unit_price_up": "{big} works out to {bu} per unit, more than {su} per unit for {small}.",
+    "unit_price_up": "{big} works out to {bu} per unit, more than {su} per unit for {small}.{assumption}",
     "same_sku": "{big} and {small} share the SKU {sku}.",
     "weight_missing": "{zero} has no shipping weight while {other} lists {ow}.",
 }
 
 
-WIDE = {"same_price": "one price across pack sizes", "same_weight": "one shipping weight across pack sizes",
+WIDE = {"lower_total": "a larger pack priced below a smaller one",
+        "same_price": "one price across pack sizes", "same_weight": "one shipping weight across pack sizes",
         "lower_weight": "a larger pack weighing less than a smaller one",
         "unit_price_up": "a larger pack costing more per unit", "same_sku": "one SKU across pack sizes",
         "weight_missing": "a weight on one pack size and none on another"}
@@ -95,7 +98,7 @@ def money(value):
         amount = Decimal(str(value))
     except (InvalidOperation, ValueError):
         return None
-    return amount if amount.is_finite() and amount >= 0 else None
+    return amount if amount.is_finite() and 0 <= amount < 10**14 and amount.as_tuple().exponent >= -6 else None
 
 
 def show_money(amount):
@@ -142,12 +145,28 @@ def compare(small, big):
         return found
     clear = big["quantity"] * 2 >= small["quantity"] * 3          # at least one and a half times the units
     weights = dict(facts, bw=show_weight(big["grams"]), sw=show_weight(small["grams"]))
-    if small["price"] > PLACEHOLDER and big["price"] == small["price"]:
-        if clear:
+    if min(small["price"], big["price"]) > PLACEHOLDER:
+        if big["price"] < small["price"]:
+            found.append(("lower_total", dict(facts, bp=show_money(big["price"]), sp=show_money(small["price"]),
+                                              gap=show_money(small["price"] - big["price"]))))
+        elif big["price"] == small["price"] and clear:
             found.append(("same_price", dict(facts, bp=show_money(big["price"]))))
-    elif small["price"] > PLACEHOLDER and big["price"] / units(small, big) > small["price"] / small["quantity"] * Decimal("1.02"):
-        found.append(("unit_price_up", dict(facts, bu=show_money(big["price"] / big["quantity"]),
-                                            su=show_money(small["price"] / small["quantity"]))))
+        else:
+            basis = units(small, big)
+            if big["price"] * small["quantity"] > small["price"] * basis * Decimal("1.02"):
+                larger, smaller = big["price"] / basis, small["price"] / small["quantity"]
+                # Avoid printing two identical cent values as a price increase.
+                places = 2
+                while places < 14 and (round(larger, places) == round(smaller, places)
+                                       or round(smaller, places) == 0):
+                    places += 1
+                assumption = ""
+                if basis != big["quantity"]:
+                    assumption = (f" Assuming {big['quantity']} sets of {small['quantity']} "
+                                  f"({basis} units). Confirm the case contents.")
+                found.append(("unit_price_up", dict(facts, bu=f"${larger:.{places}f}",
+                                                     su=f"${smaller:.{places}f}", basis=basis,
+                                                     assumption=assumption)))
     if small["grams"] >= TINY_GRAMS and big["grams"]:
         if big["grams"] < small["grams"] * 0.9:
             found.append(("lower_weight", weights))
@@ -174,10 +193,17 @@ def default_weights(products):
 def review(products, base=""):
     """Return (summary, findings) for a list of product dicts from the feed."""
     findings, variants, multi, skus, skipped = [], 0, 0, defaultdict(set), 0
-    defaults = default_weights(products)
     for product in products:
         if not isinstance(product, dict):
             raise BadInput("the feed holds a product that is not an object")
+        variants_in_product = product.get("variants", [])
+        if not isinstance(variants_in_product, list) or any(not isinstance(v, dict) for v in variants_in_product):
+            raise BadInput("each product must contain a list of variant objects")
+        for key in ("id", "handle"):
+            if not isinstance(product.get(key), (int, str, type(None))):
+                raise BadInput("invalid product identifier")
+    defaults = default_weights(products)
+    for product in products:
         for variant in product.get("variants") or []:
             variants += 1
             if str(variant.get("sku") or "").strip():
@@ -204,6 +230,7 @@ def review(products, base=""):
                         link = f"{base}/products/{product.get('handle')}?variant={big['id']}" if base else ""
                         findings.append({"kind": kind, "product": str(product.get("title") or "").strip(),
                                          "handle": product.get("handle"), "link": link,
+                                         "smaller_variant_id": small["id"], "larger_variant_id": big["id"],
                                          "text": SAYS[kind].format(**facts)})
         multi += seen
     spread = Counter(kind for kind, _ in {(f["kind"], f["handle"]) for f in findings})
@@ -217,9 +244,15 @@ def review(products, base=""):
     return summary, findings
 
 
+class StoreOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        # Never visit a second host or skip its store rules via a redirect.
+        raise BadInput("the store redirected this request. Use the canonical store address or --file")
+
+
 def get(url):
     request = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "application/json, text/plain"})
-    with urllib.request.urlopen(request, timeout=30) as reply:
+    with urllib.request.build_opener(StoreOnly).open(request, timeout=30) as reply:
         if urllib.request.urlsplit(reply.geturl()).netloc != urllib.request.urlsplit(url).netloc:
             raise BadInput("the store redirected to another address")
         body = reply.read(MAX_BYTES + 1)
@@ -229,21 +262,35 @@ def get(url):
 
 
 def allowed(base):
-    """Honor a robots.txt rule that closes the feed to every visitor."""
+    """Stop on a matching disallow, an unavailable rules file or a rate limit."""
     try:
         text = get(base + "/robots.txt").decode("utf-8", "replace")
     except urllib.error.HTTPError as error:
-        return error.code not in (401, 403) and error.code < 500
+        if error.code in (404, 410):
+            return True
+        if error.code in (401, 403):
+            return False
+        raise BadInput(f"robots.txt returned HTTP {error.code}. No feed requested. Use --file for a saved copy") from None
     except (urllib.error.URLError, TimeoutError, BadInput):
-        return True
+        raise BadInput("could not verify robots.txt. No feed requested. Use --file for a saved copy") from None
     applies = False
+    in_rules = False
     for line in text.splitlines():
         key, _, value = line.split("#")[0].partition(":")
         key, value = key.strip().lower(), value.strip()
         if key == "user-agent":
-            applies = value == "*"
-        elif applies and key == "disallow" and value and "/products.json".startswith(value.rstrip("*$")):
-            return False
+            if in_rules:
+                applies = False
+            applies = applies or value == "*" or bool(value and AGENT.lower().startswith(value.lower()))
+            in_rules = False
+        elif key in ("allow", "disallow"):
+            in_rules = True
+            if applies and key == "disallow" and value:
+                # Conservatively honor the literal prefix up to a wildcard or
+                # page-specific query. This check runs before any feed page.
+                prefix = value.rstrip("$").split("*", 1)[0].split("?", 1)[0]
+                if "/products.json".startswith(prefix):
+                    return False
     return True
 
 
@@ -294,19 +341,27 @@ def report(name, summary, findings, limit):
              f"Read {summary['products']} products and {summary['variants']} variants on {date.today().isoformat()}. "
              f"{summary['multi_pack_products']} products sell one item in more than one pack size.", ""]
     for kind, count in sorted(summary["store_wide"].items(), key=lambda item: ORDER.index(item[0])):
-        lines += [f"{count} of those products show the same pattern ({WIDE[kind]}). Half or more of the store "
-                  "does this, so it reads as how the store is set up and those rows are not listed.", ""]
+        lines += [f"{count} of those products show the same pattern ({WIDE[kind]}). "
+                  "This affects at least half of the comparable products in this sample. "
+                  "Confirm whether this is intentional. Individual rows for this pattern are omitted.", ""]
+    if summary.get("page_limit_reached"):
+        lines += ["The last requested page was full. Further products may be missing from this check.", ""]
     if not findings:
-        lines += ["No pack size disagreed with a smaller one on price, weight or SKU."]
+        if not summary["multi_pack_products"]:
+            lines += ["No eligible pack sizes to compare. Check pack labels and availability."]
+        elif summary["store_wide"]:
+            lines += ["No additional product-level rows to check beyond the store-wide patterns above."]
+        else:
+            lines += ["No pack size disagreed with a smaller one on price, weight or SKU."]
     else:
         lines += [f"## {len(findings)} row{'s' if len(findings) != 1 else ''} to check", ""]
         for number, finding in enumerate(findings[:limit], 1):
             where = f" <{finding['link']}>" if finding["link"] else ""
             lines.append(f"{number}. **{finding['product']}**: {finding['text']}{where}")
         if len(findings) > limit:
-            lines += ["", f"{len(findings) - limit} more rows are in the JSON output."]
-    lines += ["", "Each row states what the public feed shows. A shared price or weight can be intended, "
-              "so confirm against the approved item record before changing anything."]
+            lines += ["", f"{len(findings) - limit} more rows. Use --json to save all individual findings."]
+    lines += ["", "Prices use the feed currency, shown with a $ symbol. Check the currency, actual case contents "
+              "and checkout terms against the approved item record. Shipping charges are not calculated."]
     return "\n".join(lines) + "\n"
 
 
@@ -322,21 +377,29 @@ def main(argv=None):
     try:
         if bool(args.store) == bool(args.file):
             raise BadInput("give either a store address or --file")
-        if not 1 <= args.pages <= MAX_PAGES or args.delay < 1 or args.limit < 1:
+        if not 1 <= args.pages <= MAX_PAGES or not math.isfinite(args.delay) or args.delay < 1 or args.limit < 1:
             raise BadInput(f"use 1 to {MAX_PAGES} pages, a delay of at least 1 second and a limit of at least 1")
         if args.file:
+            if args.out and Path(args.out).resolve() == Path(args.file).resolve():
+                raise BadInput("choose a JSON output path different from the saved feed")
             base, name, products = "", Path(args.file).name, load(args.file)
         else:
             base, products = fetch(args.store, args.pages, args.delay)
             name = base[len("https://"):]
         summary, findings = review(products, base)
-    except BadInput as error:
+        if not args.file and len(products) == args.pages * 250:
+            summary["page_limit_reached"] = True
+        if args.out:
+            target = Path(args.out)
+            if args.file and target.exists() and target.samefile(args.file):
+                raise BadInput("choose a JSON output path different from the saved feed")
+            target.write_text(json.dumps({"store": name, "summary": summary, "findings": findings}, indent=2) + "\n",
+                              encoding="utf-8")
+    except (BadInput, OSError, InvalidOperation) as error:
         print(f"storefront_pack_check: {error}", file=sys.stderr)
         return 2
-    if args.out:
-        Path(args.out).write_text(json.dumps({"store": name, "summary": summary, "findings": findings}, indent=2) + "\n")
     sys.stdout.write(report(name, summary, findings, args.limit))
-    return 1 if findings else 0
+    return 1 if findings or summary["store_wide"] else 0
 
 
 if __name__ == "__main__":

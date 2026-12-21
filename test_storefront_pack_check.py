@@ -200,13 +200,14 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(len(saved["findings"]), 5)
         self.assertEqual(saved["summary"]["multi_pack_products"], 3)
 
-    def test_clean_feed_exits_zero(self):
+    def test_no_comparable_rows_discloses_the_gap(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "feed.json"
             path.write_text(json.dumps({"products": [product(variant("Each", "4.00"), variant("Large", "4.00"))]}))
             status, out, _ = run("--file", str(path))
         self.assertEqual(status, 0)
-        self.assertIn("No pack size disagreed", out)
+        self.assertIn("No eligible pack sizes", out)
+        self.assertNotIn("No pack size disagreed", out)
 
     def test_bad_input_exits_two_without_a_traceback(self):
         with tempfile.TemporaryDirectory() as directory:

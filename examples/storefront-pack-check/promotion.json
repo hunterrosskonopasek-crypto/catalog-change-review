@@ -1,0 +1,12 @@
+{
+  "products": [
+    {"id": 1, "handle": "demo-tags", "title": "Demo shipping tags", "variants": [
+      {"id": 11, "title": "6 Pack", "option1": "6 Pack", "price": "6.00", "compare_at_price": "9.00"},
+      {"id": 12, "title": "12 Pack", "option1": "12 Pack", "price": "15.00", "compare_at_price": null}
+    ]},
+    {"id": 2, "handle": "demo-rings", "title": "Demo key rings", "variants": [
+      {"id": 21, "title": "6 Pack", "option1": "6 Pack", "price": "6.00", "compare_at_price": "7.00"},
+      {"id": 22, "title": "12 Pack", "option1": "12 Pack", "price": "15.00", "compare_at_price": null}
+    ]}
+  ]
+}

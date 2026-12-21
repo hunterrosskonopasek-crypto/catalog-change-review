@@ -40,6 +40,7 @@ NESTED = re.compile(rf"\b{HOLDER}\s+of\s+{NUMBER}\s*(?:{HOLDER}|dozen)\b", re.I)
 FILLER = {"bulk", "unit", "units", "case", "pack", "qty", "quantity", "total"}   # "Bulk - 120 count" is "120 count"
 OUTER = re.compile(r"\b(?:cases?|cs|cartons?|ctn|pallets?)\b", re.I)   # "Case of 12" beside "Set of 4" may hold 12 sets
 PLACEHOLDER = Decimal("0.01")
+PRICE_WARNINGS = {"lower_total", "same_price", "unit_price_up"}
 TINY_GRAMS = 15
 ORDER = ("lower_total", "same_price", "lower_weight", "same_weight", "unit_price_up", "same_sku", "weight_missing")
 SAYS = {
@@ -121,13 +122,16 @@ def rows(product):
         if price is None:
             continue
         grams = variant.get("grams")
-        yield {
+        row = {
             "rest": tuple(label[1] if label else option.strip().lower() for option, label in zip(options, labels)),
             "quantity": named[0][0], "label": str(variant.get("title") or "").strip(), "price": price,
             "grams": grams if isinstance(grams, int) and grams >= 0 else 0,
             "ships": variant.get("requires_shipping") is not False,
             "sku": str(variant.get("sku") or "").strip(), "id": variant.get("id"),
         }
+        if "compare_at_price" in variant:
+            row["compare_at_price"] = variant["compare_at_price"]
+        yield row
 
 
 def units(small, big):
@@ -190,7 +194,33 @@ def default_weights(products):
     return {grams for grams, count in weights.items() if total >= 20 and count / total >= 0.15}
 
 
-def review(products, base=""):
+def promotion_check(small, big):
+    """Re-evaluate this exact pair, preserving the listed-price finding and its two IDs."""
+    if units(small, big) != big["quantity"]:
+        return {"status": "unclear", "reason": "Confirm whether the case holds sets or pieces."}
+    reference = []
+    for row in (small, big):
+        if "compare_at_price" not in row:
+            return {"status": "unclear", "reason": "A compare-at field is missing."}
+        value = row["compare_at_price"]
+        if value is None or (isinstance(value, str) and not value.strip()):
+            reference.append(row)
+            continue
+        amount = money(value) if re.fullmatch(r"[0-9]{1,14}(?:\.[0-9]{1,6})?", str(value).strip()) else None
+        if amount is None or amount <= row["price"]:
+            return {"status": "unclear", "reason": "A compare-at price is invalid or no higher than listed."}
+        reference.append(dict(row, price=amount))
+    if reference == [small, big]:
+        return {"status": "none", "reason": "Both compare-at prices are blank."}
+    warnings = [kind for kind, _ in compare(*reference) if kind in PRICE_WARNINGS]
+    return {"status": "persists" if warnings else "sensitive",
+            "smaller_reference": str(reference[0]["price"]), "larger_reference": str(reference[1]["price"]),
+            "reference_warnings": warnings,
+            "reason": ("A price warning remains for this pair at reference prices." if warnings else
+                       "This pair clears at reference prices. Verify promotion dates and terms.")}
+
+
+def review(products, base="", *, check_promotions=False):
     """Return (summary, findings) for a list of product dicts from the feed."""
     findings, variants, multi, skus, skipped = [], 0, 0, defaultdict(set), 0
     for product in products:
@@ -232,6 +262,8 @@ def review(products, base=""):
                                          "handle": product.get("handle"), "link": link,
                                          "smaller_variant_id": small["id"], "larger_variant_id": big["id"],
                                          "text": SAYS[kind].format(**facts)})
+                        if check_promotions and kind in PRICE_WARNINGS:
+                            findings[-1]["promotion"] = promotion_check(small, big)
         multi += seen
     spread = Counter(kind for kind, _ in {(f["kind"], f["handle"]) for f in findings})
     store_wide = {kind: count for kind, count in spread.items() if multi >= 4 and count * 2 >= multi}
@@ -358,8 +390,14 @@ def report(name, summary, findings, limit):
         for number, finding in enumerate(findings[:limit], 1):
             where = f" <{finding['link']}>" if finding["link"] else ""
             lines.append(f"{number}. **{finding['product']}**: {finding['text']}{where}")
+            if "promotion" in finding:
+                check = finding["promotion"]
+                lines.append("   " + check["reason"])
         if len(findings) > limit:
             lines += ["", f"{len(findings) - limit} more rows. Use --json to save all individual findings."]
+    if any("promotion" in f for f in findings):
+        lines += ["", "Compare-at prices are references only. Verify selectable options and actual cart prices. "
+                  "A pair that clears cannot establish that an entire product is correct."]
     lines += ["", "Prices use the feed currency, shown with a $ symbol. Check the currency, actual case contents "
               "and checkout terms against the approved item record. Shipping charges are not calculated."]
     return "\n".join(lines) + "\n"
@@ -373,6 +411,8 @@ def main(argv=None):
     parser.add_argument("--delay", type=float, default=1.5, help="seconds between feed pages (default 1.5)")
     parser.add_argument("--limit", type=int, default=25, help="rows to print (default 25)")
     parser.add_argument("--json", dest="out", help="also write every row to this JSON file")
+    parser.add_argument("--check-promotions", action="store_true",
+                        help="recheck each reported price pair using Shopify compare-at prices")
     args = parser.parse_args(argv)
     try:
         if bool(args.store) == bool(args.file):
@@ -386,7 +426,7 @@ def main(argv=None):
         else:
             base, products = fetch(args.store, args.pages, args.delay)
             name = base[len("https://"):]
-        summary, findings = review(products, base)
+        summary, findings = review(products, base, check_promotions=args.check_promotions)
         if not args.file and len(products) == args.pages * 250:
             summary["page_limit_reached"] = True
         if args.out:

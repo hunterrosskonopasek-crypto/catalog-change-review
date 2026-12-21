@@ -32,7 +32,7 @@ The example reports four review items. Before record 1 changes from six units pe
 
 **Does a case scan as a single item?** [Check item and case barcodes across an entire supplier file](examples/case-codes/README.md). Two extra zeroes can hide the same code on different rows. Run the free offline check again after a correction to catch changes to previously clear records.
 
-**Selling the same item by the each and by the case on Shopify?** [List pack sizes whose price, weight or SKU disagree](examples/storefront-pack-check/README.md). One command reads the public product feed of your own store and shows where a case of 12 carries the price or shipping weight of a single.
+**Did a sale make the case look overpriced?** [Open the Shopify team brief](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=promotion#brief). Two six-packs cost less than one 12-pack on both listings. Only one difference survives the promotion check. [Run the comparison on your own feed](examples/storefront-pack-check/README.md#check-a-promotion) or share the printable review without sharing your SKUs or prices.
 
 **Selling parts on Shopify and eBay?** [Catch a SKU and a part number pointing to different listings](examples/listing-check/README.md). Use the four-row example or check whole exports locally so a duplicate across batches is visible.
 

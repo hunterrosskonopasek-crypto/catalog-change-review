@@ -9,6 +9,14 @@ lists products whose pack sizes disagree on price, shipping weight or SKU.
 
 Open `index.html?store=yourstore.com` to run a check straight from a link.
 
+## Share the decision without sharing the catalog
+
+[Open a fictional team brief](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=promotion#brief). Pricing can check the warning that survives the sale. Merchandising can verify the offer that explains the other one.
+
+Open **Share a review brief with your team** under your own results. Save the HTML file and open it offline or print it to PDF. It contains counts, suggested checks and links for help. Product names, SKUs, prices, file names and store URLs stay out of the brief. The scope reflects the latest file only. An incomplete feed or more than 500 variants leads to a custom quote. The $750 audit covers up to 500 confirmed source rows in one family. Each pack or price row counts separately.
+
+Opening the inquiry passes counts and issue types to Jotform for your review. The examples leave those fields out. You choose whether to submit.
+
 ## Check which price warnings change during a promotion
 
 [Try the fictional shipping tags and key rings](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=promotion#results). Two six-packs cost $12 at the listed prices, while each twelve-pack costs $15. Substituting the higher compare-at amount changes the comparison for the tags. The warning for the rings remains.

@@ -280,6 +280,58 @@
       setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
     });
   }
+  var brief = null;
+  function clearBrief() {
+    brief = null;
+    if (!$('brief')) return;
+    $('brief').open = false;
+    $('brief').hidden = true;
+    $('brief-items').textContent = '';
+    $('brief-scope').textContent = $('brief-limits').textContent = $('brief-privacy').textContent = '';
+    $('brief-inquiry').removeAttribute('href');
+  }
+
+  function renderBrief(result, held, hits, example, partial, feed, revised) {
+    clearBrief();
+    var s = result.stats;
+    if (!window.CatalogBrief || !$('brief') || !s.variants) return;
+    var by = s.byKind;
+    var ref = screen && P.productCounts(screen);
+    // Use aggregate counts only. A product can appear under several kinds.
+    brief = window.CatalogBrief.build({
+      products:s.products, variants:s.variants, flagged:s.flagged, held:held, hits:hits,
+      skipped:skuReport ? skuReport.skipped : 0, shared:by.same_sku,
+      weights:(by.lighter || 0) + (by.same_weight || 0) + (by.weight_missing || 0),
+      prices:ref ? 0 : (by.same_price || 0) + (by.costs_less || 0) + (by.unit_price_up || 0),
+      persists:ref && ref.stillFlagged, cleared:ref && ref.allClear, unresolved:ref && ref.unresolved,
+      patterns:(result.setAside || []).length, example:example, partial:partial, feed:feed, revised:revised
+    });
+    $('brief-scope').textContent = brief.scope;
+    brief.actions.forEach(function (action) {
+      var item = el('li');
+      item.append(el('strong','',action.owner + ' · ' + action.label + ' (' + action.number + ')'), el('span','',action.check));
+      $('brief-items').appendChild(item);
+    });
+    $('brief-items').hidden = !brief.actions.length;
+    $('brief-limits').textContent = brief.limits;
+    $('brief-save').textContent = example ? 'Save sample brief (HTML)' : 'Save team brief (HTML)';
+    $('brief-inquiry').textContent = brief.cta;
+    $('brief-inquiry').href = brief.href;
+    $('brief-privacy').textContent = 'The printable brief leaves out your store name, SKUs, prices and files. ' +
+      (example ? 'The inquiry opens without sample data.' : 'Opening the inquiry shares counts and issue types with Jotform. You decide whether to submit.');
+    $('brief').hidden = false;
+  }
+  if ($('brief-save')) $('brief-save').addEventListener('click', function () {
+    if (!brief) return;
+    var link = el('a');
+    link.href = URL.createObjectURL(new Blob([window.CatalogBrief.file(brief)], {type:'text/html;charset=utf-8'}));
+    link.download = brief.source === 'Fictional example' ? 'example-catalog-brief.html' : 'catalog-review-brief.html';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+  });
+
   function render(name, domain, result, note, products, prior) {
     var s = result.stats, n = s.flagged, aside = result.setAside || [];
     var holds = result.holds || [];
@@ -348,6 +400,8 @@
     if (n) showMore();
     showSetAside(holds.concat(aside));
     $('results').hidden = false;
+    renderBrief(result, held, hits, name === 'Fictional example' || name === 'Example revision',
+      !!note, !!domain, !!prior);
 
     var ask = 'I used the free Shopify pack check.\n' +
       (screen ? 'Please check the promotion terms. At reference prices, '+plural(screen.sensitive,'warning clears','warnings clear')+' and '+plural(screen.persists,'warning remains','warnings remain')+'.\n' : '') +
@@ -358,9 +412,14 @@
       '\nPlease confirm the price, timing and a secure way to share a file.\nStore or product family (optional):';
     $('ask-title').textContent = n || hits || held ? 'Want a second look at these findings?' : 'Need a catalog review?';
     $('ask-form').textContent = n || hits || held ? 'Ask about these findings' : 'Ask Hunter about a review';
+    if (brief && brief.quote) {
+      $('ask-title').textContent = 'Need a quote for the full review?';
+      $('ask-form').textContent = brief.cta;
+      ask = brief.message;
+    }
     $('ask-form').href = FORM + encodeURIComponent(ask);
     $('ask-mail').href = MAIL + '?subject=Pack%20check&body=' + encodeURIComponent(ask);
-    summaryNote.textContent = n || hits || held ? 'The form and email include the count and issue types. Your store address, product details and CSV stay out of the request unless you add them.' :
+    summaryNote.textContent = n || hits || held || (brief && brief.quote) ? 'The form and email include counts and issue types. Your store address, product details and CSV stay out of the request unless you add them.' :
       'You can describe the scope before sharing any product data. No file is attached.';
     summaryNote.hidden = false;
     var hasPrice = ['same_price', 'costs_less', 'unit_price_up'].some(function (key) { return s.byKind[key] > 0; });
@@ -383,6 +442,7 @@
   var originalHeading = $('ask-title').textContent;
   var fileRead = 0;
   function resetInquiry() {
+    clearBrief();
     clearPrices();
     clearSkus();
     if ($('order-options')) $('order-options').hidden = true;
@@ -522,6 +582,7 @@
     $('comparison').hidden=false;
     render(sample?'Example revision':'Revised export','',result,'',revised,first);
     if(sample) {
+      $('clear-files').hidden=false;
       $('ask-title').textContent=originalHeading;
       $('ask-form').textContent='Ask Hunter about a review';
       $('ask-form').href=originalForm;
@@ -649,5 +710,9 @@
     $('ask-mail').href = originalMail;
     summaryNote.textContent = 'This inquiry opens without any example data.';
     $('clear-files').hidden = false;
+  }
+  if (location.hash === '#brief' && brief && brief.source === 'Fictional example') {
+    $('brief').open = true;
+    $('brief').scrollIntoView();
   }
 })();

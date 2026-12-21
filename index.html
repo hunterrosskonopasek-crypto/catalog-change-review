@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23163c31'/%3E%3Ctext x='9' y='23' font-family='Georgia,serif' font-size='20' fill='%23fffefa'%3EH%3C/text%3E%3Ccircle cx='25' cy='20' r='2' fill='%23bd4b29'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=brief1">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the check</a>
@@ -79,6 +79,18 @@
     </div>
     <h2 id="results-title"></h2>
     <p id="results-summary" class="summary"></p>
+    <details id="brief" hidden>
+      <summary>Share a review brief with your team</summary>
+      <p id="brief-scope"></p>
+      <ul id="brief-items"></ul>
+      <p class="fine" id="brief-limits"></p>
+      <div class="actions">
+        <button type="button" id="brief-save">Save brief (HTML)</button>
+        <a id="brief-inquiry" target="_blank" rel="noopener noreferrer"></a>
+        <a href="https://hunterworkflowconsulting.com/case-of-12-review.pdf" target="_blank" rel="noopener noreferrer">See five sample findings (PDF)</a>
+      </div>
+      <p class="fine" id="brief-privacy"></p>
+    </details>
     <section id="price-context" hidden aria-labelledby="context-title">
       <h3 id="context-title">Which warnings depend on a sale price?</h3>
       <p id="context-story"></p>
@@ -130,13 +142,14 @@
 
   <section id="ask" class="ask-wrap wrap" aria-labelledby="ask-title">
     <div class="ask">
-      <h2 id="ask-title">Want the whole catalog checked?</h2>
+      <h2 id="ask-title">Need a source check before you import?</h2>
       <p id="ask-text">Hunter &amp; Co. reviews catalog data for distributors, wholesalers and the agencies who build their stores. The $750 catalog audit covers up to 500 source rows in one product family. You receive an editable findings file keyed to your original rows, issue counts and five worked examples with source evidence.</p>
       <p class="ask-actions">
         <a id="ask-form" class="button" target="_blank" rel="noopener" href="https://form.jotform.com/263065301224041?whatIs=Catalog">Ask Hunter about a review</a>
         <a id="ask-mail" href="mailto:hunter@hunterworkflowconsulting.com?subject=Pack%20check">Email Hunter instead</a>
         <a href="https://hunterworkflowconsulting.com/data-audits?utm_source=pack-check&amp;utm_medium=tool#catalog" target="_blank" rel="noopener">Read what the audit covers</a>
       </p>
+      <p class="other-option">Preparing a supplier price list for ERP import? <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import" target="_blank" rel="noopener noreferrer">Try the $299 offline validator’s sample</a>. Edition 1 requires Python 3.9 or later. Already included with Catalog Check Pro.</p>
     </div>
   </section>
 
@@ -173,6 +186,7 @@
 
 <noscript><p class="wrap">This check needs JavaScript, because it runs in your browser rather than on a server.</p></noscript>
 <script src="packcheck.js?v=case-count2"></script>
-<script src="app.js?v=case-count2"></script>
+<script src="brief.js?v=brief1"></script>
+<script src="app.js?v=brief1"></script>
 </body>
 </html>

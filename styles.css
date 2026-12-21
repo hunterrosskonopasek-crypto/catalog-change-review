@@ -209,3 +209,18 @@ noscript p{padding-block:1rem;font-weight:700}
   .row{animation:arrive .25s ease-out both}
   @keyframes arrive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 }
+
+#brief{margin:1.25rem 0;background:var(--white);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:4px;padding:.9rem 1.1rem}
+#brief summary{font-weight:700;color:var(--green);cursor:pointer;line-height:1.4}
+#brief-scope{margin-top:.7rem;color:var(--muted)}
+#brief-items{padding:0;margin:1rem 0;list-style:none}
+#brief-items li{display:grid;grid-template-columns:minmax(12rem,1fr) 1.6fr;gap:1.1rem;border-top:1px solid var(--line);padding:.7rem 0;font-size:1rem}
+#brief .actions{align-items:center;gap:.8rem 1.3rem}
+#brief .fine{margin-top:.8rem}
+.ask .other-option{border-top:1px solid #638477;margin-top:1.5rem;padding-top:1rem;font-size:.98rem}
+.ask .fine{color:#e4ecdf}
+@media(max-width:42rem){
+  #brief-items li{display:block}
+  #brief-items strong{display:block;margin-bottom:.35rem}
+  #brief .actions{align-items:flex-start;flex-direction:column}
+}

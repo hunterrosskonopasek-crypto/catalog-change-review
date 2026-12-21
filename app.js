@@ -26,11 +26,14 @@
   function fail(code) { var e = new Error(code); e.code = code; return e; }
 
   async function fetchPage(domain, page) {
-    var res;
-    try {
-      res = await fetch('https://' + domain + '/products.json?limit=' + PAGE + '&page=' + page,
-        { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
-    } catch (err) { throw fail('nofeed'); }
+    var res, url = 'https://' + domain + '/products.json?limit=' + PAGE + '&page=' + page;
+    var options = { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' };
+    try { res = await fetch(url, options); }
+    catch (err) {
+      // A first request to a store can fail while the connection is set up. Ask once more.
+      await sleep(900);
+      try { res = await fetch(url, options); } catch (again) { throw fail('nofeed'); }
+    }
     if (res.status === 429) throw fail('busy');
     if (!res.ok) throw fail('nofeed');
     var data;

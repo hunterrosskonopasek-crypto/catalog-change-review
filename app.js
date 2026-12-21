@@ -327,7 +327,7 @@
       summary += ' SKU review skipped '+plural(skuReport.skipped,'variant','variants')+' with missing or unusable data.';
     }
     if (prior && (hits || previous)) summary += ' SKUs with different prices went from '+count(previous)+' to '+count(hits)+'. Verify removed and renamed rows separately.';
-    if (held) summary += ' ' + plural(held, 'price comparison is', 'price comparisons are') +
+    if (held) summary += ' ' + plural(held, 'pack comparison is', 'pack comparisons are') +
       ' on hold for a quantity check and excluded from the flagged total. See the reasons below or download all rows.';
     if (note) {
       title = 'Partial check · ' + name;
@@ -340,6 +340,7 @@
     $('results-title').textContent = title;
     $('results-summary').textContent = summary;
     $('next-export').hidden = !baseline || !!edits;
+    $('next-export').querySelector('a').textContent = 'Compare this file with a revised export';
     $('rows').textContent = '';
     $('results-actions').hidden = !n && !aside.length && !held;
     $('copy-link').hidden = !domain || name !== domain;
@@ -610,6 +611,8 @@
       'rings,Sealing rings,Pack,Each,1,,Case quantity 800,SR1\nrings,,,Case of 80,400,,,SR80');
     render('Fictional example', '', P.analyze(review, ''), '', review);
     $('results-title').textContent = 'Does this case hold 80 or 800 rings?';
+    $('next-export').hidden = false;
+    $('next-export').querySelector('a').textContent = 'Check your own export';
     $('results-summary').textContent = 'Fictional example. One ring costs $1. At $400 a case, 80 rings would cost $5 each and 800 would cost $0.50 each. Verify the count before changing either price.';
     $('ask-title').textContent = originalHeading;
     $('ask-form').textContent = 'Ask Hunter about a review';

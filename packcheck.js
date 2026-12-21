@@ -274,7 +274,7 @@
           groups.get(family).page = page;
         }
       } else {
-        for (const field of ['title', 'body_html', 'description', 'descriptionHtml']) scan(product, field, 'page');
+        for (const field of ['title', 'body_html', 'description', 'descriptionHtml', 'sold_as']) scan(product, field, 'page');
         if (pageCache) pageCache.set(product, Array.from(groups.values()).filter(g => g.page.length));
       }
       const families = Array.from(groups.values());
@@ -295,20 +295,27 @@
     return {check};
   })();
 
-  function countReview(f, rows, readCount) {
-    if (['same_price', 'costs_less', 'unit_price_up'].indexOf(f.kind) < 0) return;
-    var relevant = f.kind === 'same_price' && f.small === rows[0] &&
-      f.big === rows[rows.length - 1] ? rows : [f.small, f.big];
-    for (var j = 0; j < relevant.length; j++) {
-      var row = relevant[j], group = readCount(row);
-      if (!group) continue;
-      var counts = Array.from(new Set(group.page.map(function (e) { return e.qty; })));
-      var detail = counts.length && counts.indexOf(null) < 0 ?
-        ' Product text lists ' + counts.slice(0, 5).join(' / ') + (counts.length > 5 ? ' and more' : '') + ' per ' + group.family + '.' :
-        ' There are unclear or competing ' + group.family + ' counts.';
-      return {kind:'count_review', label:'Verify quantity', text:'The option reads “' + row.label +
-        '”.' + detail + ' Confirm the contents of this exact option before comparing prices.'};
-    }
+  function countReview(relevant, readCount) {
+    var notes = [];
+    relevant.forEach(function (row) {
+      var group = readCount(row);
+      if (!group) return;
+      var note = 'The option reads “' + row.label + '”.';
+      var fields = new Set(group.page.map(function (e) { return e.source; }));
+      fields.forEach(function (source) {
+        var entries = group.page.filter(function (e) { return e.source === source; });
+        var counts = Array.from(new Set(entries.map(function (e) { return e.qty; })));
+        var origin = source === 'sold_as' ? 'The selling unit field' : source === 'title' ? 'The product title' : 'Product text';
+        note += ' ' + origin + (counts.indexOf(null) < 0 ?
+          ' lists ' + counts.slice(0, 5).join(' / ') + (counts.length > 5 ? ' and more' : '') + ' per ' + group.family + '.' :
+          ' gives an unclear ' + group.family + ' count.');
+      });
+      if (!fields.size) note += ' The option contains competing or unclear counts.';
+      notes.push(note);
+    });
+    if (!notes.length) return;
+    return {kind:'count_review', label:'Verify quantity',
+      text:notes.join(' ') + ' Confirm the contents of each option before comparing prices.'};
   }
 
   function side(variant, label, qty, tier) {
@@ -517,18 +524,34 @@
         if (rows.length < 2) return;
         compared = true;
         var issues = compareGroup(rows, axis.worded);
-        if (!issues.length) return;
         var item = {
           product: product.title || product.handle || 'Untitled product',
           handle: product.handle || '',
           url: domain && product.handle ? 'https://' + domain + '/products/' + encodeURIComponent(product.handle) : '',
           variantGroup: rest, issues: []
         };
-        var pending = [];
+        var pending = [], covered = new Set();
         issues.forEach(function (f) {
-          var review = countReview(f, rows, readCount);
+          var relevant = f.sides || [f.small, f.big];
+          var review = ['same_price','costs_less','unit_price_up'].includes(f.kind) && countReview(relevant, readCount);
           if (!review) { item.issues.push(f); return; }
+          relevant.forEach(function (r) { covered.add(r); });
           pending.push(Object.assign({small:f.small, big:f.big}, review));
+        });
+        // If both labels lose a zero the ratio stays the same. Check for a
+        // direct contradiction even when the prices themselves look normal.
+        rows.forEach(function (row, at) {
+          if (covered.has(row)) return;
+          var group = readCount(row);
+          if (!group || !group.page.length) return;
+          var different = group.page.some(function (e) { return e.qty && e.qty !== row.qty; });
+          var same = group.page.some(function (e) { return e.qty === row.qty; });
+          var sources = new Set(group.page.map(function (e) { return e.source; }));
+          if (!different || (same && sources.size < 2)) return;
+          var pair = at ? [rows[at-1], row] : [row, rows[1]];
+          var review = countReview(pair, readCount);
+          pending.push(Object.assign({small:pair[0], big:pair[1]}, review));
+          pair.forEach(function (r) { covered.add(r); });
         });
         if (pending.length) held.push(Object.assign({}, item, {issues:pending}));
         if (!item.issues.length) return;
@@ -628,6 +651,11 @@
       return matches.length ? matches[0] : -1;
     }
     var bodyColumn = col('body (html)');
+    var soldFields = [];
+    head.forEach(function (key, i) {
+      if (/^sold (?:as|per)$|^sold as \(product\.metafields\.custom\.sold_as\)$|^metafield: custom\.sold_as(?: \[single_line_text_field\])?$/.test(key)) soldFields.push(i);
+    });
+    if (soldFields.length > 1) throw new Error('Keep only one Sold as column.');
     var c = {
       handle: col('handle'), title: col('title'),
       n1: col('option1 name'), v1: col('option1 value'), n2: col('option2 name'), v2: col('option2 value'),
@@ -666,6 +694,11 @@
         return value && ((head[i] === 'status' && value !== 'active') || (head[i] === 'published' && value !== 'true'));
       })) inactiveProducts.add(p);
       if (c.title >= 0 && r[c.title] && !p.title) p.title = r[c.title].trim();
+      if (soldFields.length && r[soldFields[0]].trim()) {
+        var sold = r[soldFields[0]].trim();
+        if (p.sold_as && sold !== p.sold_as) throw new Error(line + 'changes the product selling unit. Use a single product-level Sold as value.');
+        p.sold_as = sold;
+      }
       if (bodyColumn >= 0 && r[bodyColumn] && !p.body_html) p.body_html = r[bodyColumn];
       [c.n1, c.n2, c.n3].forEach(function (at, k) {
         if (at < 0 || !r[at].trim()) return;

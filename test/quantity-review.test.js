@@ -88,3 +88,37 @@ test('a re-read catches a changed price basis and changed option labels',()=>{
   live.variants[1].option1='Case of 800';
   assert.equal(W.sameAsLive(p,live),false);
 });
+test('a separately recorded selling unit catches a count missing from the description',()=>{
+  for (const key of ['Sold as','Sold per','Sold as (product.metafields.custom.sold_as)','Metafield: custom.sold_as [single_line_text_field]']) {
+    const p=P.fromCsv('Handle,Option1 value,Variant Price,'+key+'\nr,Pack of 75,10,Case of 900 | Pack of 75\nr,Case of 90,110,');
+    const r=P.analyze(p);
+    assert.equal(r.stats.issues,0);
+    assert.equal(r.holds[0].count,1);
+    assert.match(r.holds[0].items[0].issues[0].text,/selling unit field lists 900 per case/);
+  }
+});
+test('missing zero on both labels can leave normal prices and a single review row',()=>{
+  const p=P.fromCsv('Handle,Option1 value,Variant Price,Sold as\nr,Pack of 50,10,Case of 5000 | Pack of 500\nr,Case of 500,92,');
+  const r=P.analyze(p);
+  assert.equal(r.stats.flagged,0);
+  assert.equal(r.holds[0].count,1);
+  const f=r.holds[0].items[0].issues[0];
+  assert.match(f.text,/5000 per case/);
+  assert.match(f.text,/500 per pack/);
+  assert.equal(f.basket,undefined);
+  assert.equal(P.priceContext(r).groups.length,0);
+});
+test('contradictory source fields preserve both statements even if one agrees',()=>{
+  const p=pair('Case of 800');
+  p.sold_as='Case of 80';
+  p.variants[1].price=72;
+  const f=report(p).holds[0].items[0].issues[0];
+  assert.match(f.text,/800 per case/);
+  assert.match(f.text,/80 per case/);
+  assert.throws(()=>P.fromCsv('Handle,Option1 value,Price,Sold as\nr,Each,1,Case of 80\nr,Case of 80,70,Case of 800'),/changes the product/);
+});
+test('several pack sizes in the same description do not alone create extra rows',()=>{
+  const p=pair('Case of 80 or Case of 800');
+  p.variants[1].price=72;
+  assert.equal(report(p).holds.length,0);
+});

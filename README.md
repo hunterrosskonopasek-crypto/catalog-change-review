@@ -21,7 +21,9 @@ The store reader in `tools/whole_store_check.js` keeps the original 21-column re
 
 [See the 80 or 800 case example](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=case-count#results). When explicit counts for the same pack type conflict or give several possible quantities, the price comparison moves to **Verify pack counts**. This happens before store-wide pattern detection, basket totals and price ranking. Both reports keep the row with a hold label. Weight and SKU checks remain separate.
 
-The check reads English count statements from option labels and product text. Include Description or Body (HTML) in a CSV. A product description may cover several options. Confirm the exact contents with the supplier before changing a price or label. Missing or unsupported phrases do not verify the quantity. This rule reviews existing pack price flags only.
+The check reads English count statements from option labels and product text. Include Description or Body (HTML) in a CSV. A product description may cover several options. Confirm the exact contents with the supplier before changing a price or label. Missing or unsupported phrases do not verify the quantity. The checker also lists contradictory counts when the price ratio looks ordinary, for example if both labels lose a zero. It still requires comparable pack options.
+
+The public feed can omit a separate selling unit shown only on the product page. Copy its exact wording into an optional product-level **Sold as** column in a working copy of the CSV, leaving the source export intact. The checker also accepts Sold per and the Shopify custom.sold_as product metafield. Use one consistent value per product. No product page is requested for a file check. The file change report does not compare descriptions or selling-unit text.
 
 ## Check one SKU across multiple listings
 

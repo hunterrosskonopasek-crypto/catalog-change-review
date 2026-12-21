@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https:; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<title>Free Shopify pack-size price check · Hunter &amp; Co.</title>
+<meta name="description" content="Enter a Shopify store address and see every pack size whose price, shipping weight or SKU disagrees with the smaller pack beside it. Free, runs in your browser.">
+<meta property="og:title" content="Does your case of 12 cost the same as one?">
+<meta property="og:description" content="A free check of your Shopify store's pack sizes: price, shipping weight and SKU. Runs in your browser.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23163c31'/%3E%3Ctext x='9' y='23' font-family='Georgia,serif' font-size='20' fill='%23fffefa'%3EH%3C/text%3E%3Ccircle cx='25' cy='20' r='2' fill='%23bd4b29'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the check</a>
+<header class="top wrap">
+  <a class="brand" href="https://hunterworkflowconsulting.com/?utm_source=pack-check&amp;utm_medium=tool">
+    <span class="monogram" aria-hidden="true">H<span>·</span></span>
+    <span>Hunter &amp; Co.<small>Workflow Consulting</small></span>
+  </a>
+  <nav aria-label="Hunter &amp; Co.">
+    <a href="https://hunterworkflowconsulting.com/data-audits?utm_source=pack-check&amp;utm_medium=tool#catalog">Catalog review</a>
+    <a href="#ask">Ask Hunter</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <h1>Does your case of 12 cost the same as one?</h1>
+      <p class="lede">Enter your Shopify store address. This page reads your public product list and shows every pack size whose price, shipping weight or SKU disagrees with the smaller pack beside it.</p>
+      <form id="check" class="check" novalidate>
+        <label for="store">Store address</label>
+        <div class="check-row">
+          <input id="store" name="store" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourstore.com" aria-describedby="store-help">
+          <button type="submit" id="go">Check my store</button>
+        </div>
+        <p id="store-help" class="fine">Free, with nothing to install. The check runs in your browser and sends nothing to Hunter &amp; Co.</p>
+      </form>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </div>
+    <figure class="hero-example" aria-label="Example of a row this check lists">
+      <div class="pair pair-large">
+        <div class="tag"><span class="tag-pack">Each</span><span class="tag-units">1 unit</span><span class="tag-value"><mark>$8.50</mark></span></div>
+        <div class="verdict">Same price</div>
+        <div class="tag"><span class="tag-pack">Case of 12</span><span class="tag-units">12 units</span><span class="tag-value"><mark>$8.50</mark></span></div>
+      </div>
+      <figcaption>An example row from a made-up store. A shopper who picks the case pays for one bottle.</figcaption>
+    </figure>
+  </section>
+
+  <section id="results" class="results wrap" hidden tabindex="-1" aria-labelledby="results-title">
+    <h2 id="results-title"></h2>
+    <p id="results-summary" class="summary"></p>
+    <div id="results-actions" class="actions">
+      <button type="button" id="copy-link" class="quiet">Copy a link to this result</button>
+      <button type="button" id="download" class="quiet">Download these rows (CSV)</button>
+    </div>
+    <ol id="rows" class="rows"></ol>
+    <button type="button" id="more" class="quiet" hidden></button>
+    <div id="aside" class="aside" hidden></div>
+  </section>
+
+  <section id="upload" class="upload wrap" hidden aria-labelledby="upload-title">
+    <h2 id="upload-title">Check a product export instead</h2>
+    <p id="upload-why"></p>
+    <p>In Shopify admin, open Products, choose Export, then All products and Plain CSV file. Choose that file here. It is read on this device and is not uploaded anywhere.</p>
+    <label class="file" for="csv">Choose your product export<input id="csv" type="file" accept=".csv,text/csv"></label>
+  </section>
+
+  <section id="ask" class="ask-wrap wrap" aria-labelledby="ask-title">
+    <div class="ask">
+      <h2 id="ask-title">Want the whole catalog checked?</h2>
+      <p id="ask-text">Hunter &amp; Co. reviews catalog data for distributors, wholesalers and the agencies who build their stores. The $750 catalog audit covers up to 500 source rows in one product family. You receive an editable findings file keyed to your original rows, issue counts and five worked examples with source evidence.</p>
+      <p class="ask-actions">
+        <a id="ask-form" class="button" target="_blank" rel="noopener" href="https://form.jotform.com/263065301224041?whatIs=Catalog">Ask Hunter about a review</a>
+        <a id="ask-mail" href="mailto:hunter@hunterworkflowconsulting.com?subject=Pack%20check">Email Hunter instead</a>
+        <a href="https://hunterworkflowconsulting.com/data-audits?utm_source=pack-check&amp;utm_medium=tool#catalog" target="_blank" rel="noopener">Read what the audit covers</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="explain wrap" aria-labelledby="compare-title">
+    <h2 id="compare-title">What it compares</h2>
+    <p class="intro">When one product is sold in more than one pack size, each pack is compared with the next smaller one in the same size or colour. Sold-out packs are skipped. Anything that half or more of your multi-pack products share is set aside as store setup, so the list shows the products that break your own pattern.</p>
+    <table>
+      <thead><tr><th scope="col">Row</th><th scope="col">What the store shows</th><th scope="col">Why it is worth a look</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Same price</th><td>Each and Case of 12 both cost $8.50.</td><td>A shopper can buy twelve for the price of one.</td></tr>
+        <tr><th scope="row">Bigger pack costs less</th><td>Each is $8.50. Case of 12 is $7.00.</td><td>Often a per-unit price typed into the case row.</td></tr>
+        <tr><th scope="row">Costs more per unit</th><td>Each is $5.00. 12 Pack is $72.00, or $6.00 a unit.</td><td>Buyers who do the sums order singles instead.</td></tr>
+        <tr><th scope="row">Same or lower shipping weight</th><td>Box of 100 and Case of 1,000 both weigh 1.30 lb.</td><td>Calculated shipping charges for the small box and you pay the difference.</td></tr>
+        <tr><th scope="row">No shipping weight</th><td>Each weighs 0.66 lb. Case of 12 has no weight.</td><td>The case can ship at the lowest rate, or at no charge.</td></tr>
+        <tr><th scope="row">Shared SKU</th><td>Each and Case of 12 both use D-100.</td><td>Pickers and stock counts cannot tell the two apart.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="explain wrap" aria-labelledby="limits-title">
+    <h2 id="limits-title">What it cannot see</h2>
+    <p class="intro">It reads the public listing only: the same product list any shopper's browser loads. It cannot see quantity rules, wholesale price lists, discounts, bundle apps, draft products or packs you sell as separate products. Some stores price a case row per unit on purpose and let the cart multiply. Read each row as a question to check, not a verdict.</p>
+    <p class="intro">Up to 2,500 products are read per check. Nothing is stored: close the tab and the result is gone, unless you copy the link, which runs the check again for whoever opens it.</p>
+  </section>
+</main>
+
+<footer class="foot wrap">
+  <p><strong>Hunter &amp; Co. Workflow Consulting LLC</strong>, Franklin, Wisconsin. <a href="mailto:hunter@hunterworkflowconsulting.com">hunter@hunterworkflowconsulting.com</a></p>
+  <p>This page loads no trackers and sets no cookies. <a href="https://github.com/hunterrosskonopasek-crypto/catalog-change-review/tree/gh-pages">Read the source and its tests</a>. Not affiliated with Shopify.</p>
+</footer>
+
+<noscript><p class="wrap">This check needs JavaScript, because it runs in your browser rather than on a server.</p></noscript>
+<script src="packcheck.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

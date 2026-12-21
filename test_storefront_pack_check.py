@@ -183,6 +183,56 @@ class Review(unittest.TestCase):
                           summary["skus_on_more_than_one_product"]), (2, 3, 1, 1))
 
 
+class PromotionCheck(unittest.TestCase):
+    def price_pair(self, first, second, **kwargs):
+        a = variant("6 Pack", "6", 100, **first)
+        b = variant("12 Pack", "15", 200, **second)
+        _, findings = check.review([product(a, b, **kwargs)], check_promotions=True)
+        return findings[0]["promotion"]
+
+    def test_sample_and_baseline_have_the_same_ids_and_exit(self):
+        source = SAMPLE.with_name("promotion.json")
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "rows.json"
+            args = ("--file", str(source), "--json", str(target))
+            self.assertEqual(run(*args)[0], 1)
+            before = json.loads(target.read_text())
+            status, text, err = run(*args, "--check-promotions")
+            self.assertEqual((status, err), (1, ""))
+            after = json.loads(target.read_text())
+        self.assertIn("clears at reference prices", text)
+        self.assertIn("warning remains", text)
+        checks = {f["larger_variant_id"]: f.pop("promotion") for f in after["findings"]}
+        self.assertEqual(before, after)
+        self.assertEqual(checks[12]["status"], "sensitive")
+        self.assertEqual(checks[22]["status"], "persists")
+        self.assertEqual(checks[22]["reference_warnings"], ["unit_price_up"])
+        self.assertEqual(checks[12]["smaller_reference"], "9.00")
+        self.assertEqual(checks[12]["larger_reference"], "15.00")
+
+    def test_absent_blank_and_invalid_have_separate_outcomes(self):
+        higher = {"compare_at_price": "9.00"}
+        self.assertEqual(self.price_pair(higher, {})["status"], "unclear")
+        for invalid in ("15.00", "14.99", "N/A", "Infinity", "NaN", "1_6", "2e2", True, [], {}):
+            with self.subTest(value=invalid):
+                self.assertEqual(self.price_pair(higher, {"compare_at_price": invalid})["status"], "unclear")
+        self.assertEqual(self.price_pair({"compare_at_price": None}, {"compare_at_price": " "})["status"], "none")
+
+    def test_direction_change_remains_a_warning_and_other_checks_stay_separate(self):
+        a = variant("6 Pack", "6", 100, "S1", compare_at_price="16")
+        b = variant("12 Pack", "15", 100, "S1", compare_at_price=None)
+        _, findings = check.review([product(a, b)], check_promotions=True)
+        self.assertEqual([f["kind"] for f in findings], ["same_weight", "unit_price_up", "same_sku"])
+        self.assertEqual([f["kind"] for f in findings if "promotion" in f], ["unit_price_up"])
+        self.assertEqual(findings[1]["promotion"]["reference_warnings"], ["lower_total"])
+
+    def test_case_of_sets_stays_unresolved(self):
+        a = variant("Set of 4", "8", 100, compare_at_price="20")
+        b = variant("Case of 12", "120", 1200, compare_at_price=None)
+        _, findings = check.review([product(a, b)], check_promotions=True)
+        self.assertEqual(findings[0]["promotion"]["status"], "unclear")
+
+
 class CommandLine(unittest.TestCase):
     def test_sample_feed_reports_every_kind_once(self):
         status, out, err = run("--file", str(SAMPLE))

@@ -37,6 +37,23 @@ The two findings include both variant IDs. Use them to locate the rows in your o
 
 **Can a customer build the same case for less?** A four-pack at $7 plus a six-pack at $10 beats a $19 ten-pack by $2. [Check up to five sizes and download the comparison](https://hunterworkflowconsulting.com/pack-price-check?utm_source=github&utm_medium=example&utm_campaign=storefront_pack_check#mix) on your device.
 
+## Check a promotion
+
+In the [fictional team brief](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=promotion#brief), two six-packs cost $12 and a 12-pack costs $15. Compare the same 12 pieces using the higher Shopify compare-at prices.
+
+| Listing | Two small packs at reference prices | One large pack | Decision |
+| --- | --- | --- | --- |
+| Shipping tags | $18 | $15 | Check the promotion dates before changing the case price. |
+| Key rings | $14 | $15 | The case still costs $1 more. Verify the regular price and quantity rules. |
+
+```sh
+python3 storefront_pack_check.py --file examples/storefront-pack-check/promotion.json --check-promotions --json review.json
+```
+
+The command exits 1 and keeps both original findings. The optional `promotion` field describes the reported pair only. If a price warning changes direction it still counts as `persists`. A cleared pair is `sensitive`. A blank or null compare-at field keeps the listed price. Two blanks give `none`. A missing field, an invalid reference or a possible case of sets gives `unclear`. Confirm actual contents, visibility and cart terms. Compare-at prices cannot establish a past sale.
+
+The browser and command use different screening rules. The command flags a unit price increase over 2% and summarizes widespread patterns separately. Use the browser for a printable summary of a Shopify CSV. The team brief carries counts and suggested checks without product names, prices or SKUs. The JSON file contains product details and should stay with the review team.
+
 ## Check your own store
 
 No Python? [Run the check in your browser](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/). The page reads the same public feed from your own device.

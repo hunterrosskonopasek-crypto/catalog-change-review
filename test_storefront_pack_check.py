@@ -65,9 +65,13 @@ class PackLabels(unittest.TestCase):
                                 "Single unit": (1, ""), "Case pack of 6": (6, "")}.items():
             self.assertEqual(check.pack_label(label), expected, label)
 
-    def test_a_numbered_size_is_not_a_count(self):
-        self.assertIsNone(check.pack_quantity("CARBIDE BUR FG #6 PK 100"))
-        self.assertEqual(check.pack_label("#10 - 25 pack"), (25, "10"))
+    def test_a_numbered_size_or_a_code_is_not_a_count(self):
+        for label, expected in {"CARBIDE BUR FG #6 PK 100": (100, "carbide bur fg 6"), "#10 - 25 pack": (25, "10"),
+                                "POST DRILL # 6 PK 2": (2, "post drill 6"), "GOLD POST L2 PK 12": (12, "gold post l2"),
+                                "Sabur Carbide Burs FG #35 10/Pk": (10, "sabur carbide burs fg 35")}.items():
+            self.assertEqual(check.pack_label(label), expected, label)
+        for label in ("GOLD POST L2", "Style A6 pack", "PK 2 blue"):
+            self.assertIsNone(check.pack_quantity(label), label)
 
 
 class Review(unittest.TestCase):

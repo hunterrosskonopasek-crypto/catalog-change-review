@@ -23,13 +23,14 @@ MEASURE = r"(?:\s*(?:ft|feet|foot|in|inch|inches|yd|yards?|m|mm|cm|oz|fl|lb|lbs|
 HOLDER = (r"(?:cases?|cs|box|boxes|bx|packs?|pk|pkgs?|bags?|cartons?|ctn|bundles?|sets?|sleeves?|pallets?|"
           r"lots?|kits?|trays?|crates?|rolls?|tubs?|pails?)")
 NUMBER = r"(\d{1,3}(?:,\d{3})+|\d{1,6})"
-ALONE = r"(?<![\d,.x\u00d7#])(?<![x\u00d7]\s)"  # not the tail of a number, a dimension such as 10 x 150, or a size such as #6
+ALONE = r"(?<![\w,.\u00d7#])(?<![x\u00d7#]\s)"  # not the tail of a number, a dimension (10 x 150), a size (#6) or a code (L2)
 RULES = [re.compile(p, re.I) for p in (
     rf"\b{HOLDER}\s+of\s+{NUMBER}\b(?!{MEASURE})(?!\s*(?:{HOLDER}|dozen)\b)",  # case of 12, not pallet of 70 cases
     rf"\b{HOLDER}\s*[(\[]\s*{NUMBER}\s*[)\]]",                               # case (12)
     rf"{ALONE}{NUMBER}\s*(?:/|per)\s*{HOLDER}\b",                            # 12/case, 12 per box
     rf"{ALONE}{NUMBER}\s*-?\s*(?:packs?|pk|pcs?|pieces?|count|ct|units?)\b",  # 12-pack, 4,500 count
     rf"{ALONE}{NUMBER}\s*[x\u00d7]\s*\d+(?:\.\d+)?\s*(?:ml|l|oz|fl\.?\s*oz|g|kg|lbs?)\b(?!\s*[x\u00d7])",  # 6 x 500 ml
+    rf"\b(?:pk|pkg|bx|cs)\s+{NUMBER}\s*$",                                  # ... PK 100, only at the end of a label
 )]
 WORDS = [(re.compile(r"\b(?:double|twin)[\s-]pack\b", re.I), 2), (re.compile(r"\btriple[\s-]pack\b", re.I), 3),
          (re.compile(r"\bhalf[\s-]dozen\b", re.I), 6), (re.compile(r"(?<!baker's )(?<!bakers )\bdozen\b", re.I), 12),

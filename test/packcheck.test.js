@@ -52,6 +52,36 @@ test('keeps what else the label says, so sizes are never mixed', () => {
   assert.equal(P.analyze([xl]).stats.multiPack, 0);
 });
 
+test('labels that count different things are not compared', () => {
+  const napkins = product('Napkins', [v('Pack of 800', '19.99', 900), v('Box of 24', '89.00', 9000)]);
+  assert.equal(P.analyze([napkins]).stats.multiPack, 0);
+  const cups = product('Cups', [v('100 pcs', '9.00', 400), v('Case of 12', '95.00', 4800)]);
+  assert.equal(P.analyze([cups]).stats.multiPack, 0);
+  // a case that holds twelve sets, priced like twelve sets
+  const vases = product('Vases', [v('Set of 4', '20.00', 2000), v('Case of 12', '216.00', 24000)]);
+  assert.equal(P.analyze([vases]).items.length, 0);
+  // same words the right way round are still compared
+  const plates = product('Plates', [v('Pack of 8', '1.69', 200), v('Case of 96', '21.31', 2400)]);
+  assert.deepEqual(kinds(P.analyze([plates])), ['Plates:unit_price_up']);
+  assert.equal(P.packInfo('Case of 24').tier, 3);
+  assert.equal(P.packInfo('12 pack').tier, 1);
+  assert.equal(P.packInfo('100 ct').tier, 0);
+  assert.equal(P.packInfo('Dozen').tier, null);
+});
+
+test('placeholder prices and sizes that only look like counts', () => {
+  const soap = product('Dispenser', [v('Each', '36.75', 500), v('Case of 3', '0.00', 1500)]);
+  assert.equal(P.analyze([soap]).items.length, 0);
+  const penny = product('Sample', [v('Each', '4.00', 100), v('Case of 12', '0.01', 1200)]);
+  assert.equal(P.analyze([penny]).items.length, 0);
+  assert.equal(P.parsePack('L2 pack'), null);
+  assert.equal(P.parsePack('#6 pcs'), null);
+  assert.equal(P.parsePack('PK 100'), 100);
+  // a third of a percent is rounding, not a finding
+  const amber = product('Bottle', [v('120 pcs', '63.24', 3000), v('360 pcs', '190.80', 9000)]);
+  assert.equal(P.analyze([amber]).items.length, 0);
+});
+
 test('placeholder and near-equal weights', () => {
   const tiny = product('Spritz', [v('12 Pack', '40', 5), v('16 Pack', '52', 5)]);
   assert.equal(P.analyze([tiny]).items.length, 0);

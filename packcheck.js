@@ -19,6 +19,17 @@
   var NESTED = /^\s?(?:boxes|packs|pks|cases|sleeves|cartons|bundles|sets)(?![a-z])/;
   var FILLER = /(?:^|[^a-z0-9])(?:each|ea|single|singles|double|twin|triple|individual|individually|sold|items?|units?|packs?|pks?|cases?|box(?:es)?|bags?|count|ct|cnt|pcs|pc|pieces?|of|per|the|a|sets?|bundles?|size|qty|quantity|bulk|value|save|off|\d{1,2}%)(?![a-z0-9])/g;
 
+  /* How big a container word is: 0 loose units, 1 pack, 2 box, 3 case. "Pack of 800" beside
+     "Box of 24" counts different things, so pairs whose words run the wrong way are not compared. */
+  function tierOf(word) {
+    var w = String(word).replace(/[^a-z]/g, '').replace(/(?:es|s)$/, '');
+    if (/^(?:case|cs|crate|lot)$/.test(w)) return 3;
+    if (/^(?:box|bx|carton|ctn|tray)$/.test(w)) return 2;
+    if (/^(?:pack|pk|pkg|package|bag|set|bundle|sleeve|tub|jar|multipack)$/.test(w)) return 1;
+    if (/^(?:count|ct|cnt|pc|piece|unit)$/.test(w)) return 0;
+    return null;
+  }
+
   /* Read what a variant label says about pack size. Returns {qty, rest} or null.
      qty is the number of sellable units; rest is whatever else the label says (a size, a
      colour), so that "12oz - 6 pack" is only ever compared with other 12oz packs.
@@ -27,26 +38,29 @@
     if (typeof raw !== 'string') return null;
     var s = raw.toLowerCase().replace(/[\u2010-\u2015]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
     if (!s || s.length > 120 || /baker/.test(s)) return null;
-    var found = [], spans = [], nested = false, m;
-    function add(n, from, to) {
-      if (n > 0 && n <= 100000) { if (found.indexOf(n) < 0) found.push(n); spans.push([from, to]); }
+    var found = [], spans = [], nested = false, tier = null, m;
+    function add(n, from, to, word) {
+      if (!(n > 0 && n <= 100000)) return;
+      if (found.indexOf(n) < 0) found.push(n);
+      spans.push([from, to]);
+      if (tier === null && word !== undefined) tier = tierOf(word);
     }
 
     // "case of 12", "box of 1,000"
     var ofRe = new RegExp('\\b' + CONTAINER + ' of (\\d{1,3}(?:,\\d{3})+|\\d{1,5})(?![\\d.])', 'g');
     while ((m = ofRe.exec(s))) {
       if (NESTED.test(s.slice(ofRe.lastIndex))) nested = true;
-      else if (!measureFollows(s, ofRe.lastIndex)) add(num(m[1]), m.index, ofRe.lastIndex);
+      else if (!measureFollows(s, ofRe.lastIndex)) add(num(m[1]), m.index, ofRe.lastIndex, m[0].split(' of ')[0]);
     }
     // "12 pack", "12-pack", "12pk", "100 ct", "50 pcs"
-    var cntRe = /(^|[^\d.,\/x×])(\d{1,3}(?:,\d{3})+|\d{1,5})\s?-?\s?(?:packs?|pks?|count|ct|cnt|pcs|pc|pieces?|units?)(?![a-z])/g;
-    while ((m = cntRe.exec(s))) add(num(m[2]), m.index + m[1].length, cntRe.lastIndex);
+    var cntRe = /(^|[^a-z0-9.,\/×#])(\d{1,3}(?:,\d{3})+|\d{1,5})\s?-?\s?(packs?|pks?|count|ct|cnt|pcs|pc|pieces?|units?)(?![a-z])/g;
+    while ((m = cntRe.exec(s))) add(num(m[2]), m.index + m[1].length, cntRe.lastIndex, m[3]);
     // "12/case", "12 per case", "100 per box"
-    var perRe = /(^|[^\d.,\/x×])(\d{1,3}(?:,\d{3})+|\d{1,5})\s?(?:\/|per)\s?(?:case|cs|box|bx|pack|pk|bag|carton|ctn|sleeve)(?![a-z])/g;
-    while ((m = perRe.exec(s))) add(num(m[2]), m.index + m[1].length, perRe.lastIndex);
+    var perRe = /(^|[^a-z0-9.,\/×#])(\d{1,3}(?:,\d{3})+|\d{1,5})\s?(?:\/|per)\s?(case|cs|box|bx|pack|pk|bag|carton|ctn|sleeve)(?![a-z])/g;
+    while ((m = perRe.exec(s))) add(num(m[2]), m.index + m[1].length, perRe.lastIndex, m[3]);
     // "case (12)", "case 12", "box 100" when no measure follows the number
-    var afterRe = /\b(?:case|box|pack|pk|bag|carton|ctn)s?\s?\(?(\d{1,5})\)?(?![\d.,a-z])/g;
-    while ((m = afterRe.exec(s))) { if (!measureFollows(s, afterRe.lastIndex, true)) add(num(m[1]), m.index, afterRe.lastIndex); }
+    var afterRe = /\b(case|box|pack|pk|bag|carton|ctn)s?\s?\(?(\d{1,5})\)?(?![\d.,a-z])/g;
+    while ((m = afterRe.exec(s))) { if (!measureFollows(s, afterRe.lastIndex, true)) add(num(m[2]), m.index, afterRe.lastIndex, m[1]); }
     // "dozen", "half dozen", "2 dozen"
     var dozRe = /(?:(\d{1,3}) )?(half[- ])?dozen\b/g;
     while ((m = dozRe.exec(s))) add(m[2] ? 6 : (m[1] ? num(m[1]) * 12 : 12), m.index, dozRe.lastIndex);
@@ -54,13 +68,13 @@
     var qty;
     if (nested || found.length > 1) return null;
     if (found.length === 1) qty = found[0];
-    else if (/^(?:1 )?(?:each|ea\.?|single|singles|individual|sold individually|single unit|one unit)(?![a-z])/.test(s)) qty = 1;
+    else if (/^(?:1 )?(?:each|ea\.?|single|singles|individual|sold individually|single unit|one unit)(?![a-z])/.test(s)) { qty = 1; tier = 0; }
     else return null;
 
     var chars = s.split('');
     spans.forEach(function (span) { for (var i = span[0]; i < span[1]; i++) chars[i] = ' '; });
     var rest = chars.join('').replace(FILLER, ' ').replace(FILLER, ' ').replace(/[^a-z0-9.%$'"]+/g, ' ').trim();
-    return { qty: qty, rest: rest };
+    return { qty: qty, rest: rest, tier: tier };
   }
 
   function parsePack(raw) { var info = packInfo(raw); return info ? info.qty : null; }
@@ -106,16 +120,16 @@
       });
       if (distinct.length < 2) continue;
       var numericName = PACK_NAME.test(names[i] || '');
-      var parsed = 0, worded = false, rest = {};
+      var parsed = 0, worded = false, rest = {}, tier = {};
       distinct.forEach(function (value) {
         var info = packInfo(value), n = info ? info.qty : null;
         if (n !== null) worded = true;
         else if (numericName && /^\d{1,5}$/.test(value.trim())) n = parseInt(value, 10);
-        if (n !== null && n > 0) { qty[value] = n; rest[value] = info ? info.rest : ''; parsed++; }
+        if (n !== null && n > 0) { qty[value] = n; rest[value] = info ? info.rest : ''; tier[value] = info ? info.tier : null; parsed++; }
       });
       var sizes = Object.keys(qty).map(function (k) { return qty[k]; });
       var different = sizes.filter(function (n, at) { return sizes.indexOf(n) === at; }).length;
-      if (different >= 2 && parsed * 2 >= distinct.length) hits.push({ index: i, qty: qty, rest: rest, worded: worded });
+      if (different >= 2 && parsed * 2 >= distinct.length) hits.push({ index: i, qty: qty, rest: rest, tier: tier, worded: worded });
     }
     return hits.length === 1 ? hits[0] : null;
   }
@@ -131,9 +145,11 @@
     same_sku: 'Shared SKU'
   };
 
-  function side(variant, label, qty) {
+  function side(variant, label, qty, tier) {
+    var price = cents(variant.price);
+    if (price <= 1) price = NaN; // $0.00 and $0.01 are placeholders, not prices
     return {
-      label: label, qty: qty, price: cents(variant.price),
+      label: label, qty: qty, tier: tier === undefined ? null : tier, price: price,
       grams: typeof variant.grams === 'number' ? variant.grams : Number(variant.grams) || 0,
       sku: variant.sku ? String(variant.sku).trim() : '',
       ships: variant.requires_shipping !== false
@@ -164,12 +180,14 @@
         var s = rows[at - 1], b = rows[at];
         if (!(s.price > 0) || isNaN(b.price) || b.price < 0) continue;
         if (!worded) { // bare quantities: prices may be per unit, so only a rising unit price is telling
-          if (b.price > s.price && b.price / b.qty > (s.price / s.qty) * 1.005) add('unit_price_up', b.label + ' works out to ' + unitMoney(b.price, b.qty) + ' per unit. ' + s.label + ' works out to ' + unitMoney(s.price, s.qty) + ' per unit, so the bigger quantity costs more per unit.', s, b);
+          if (b.price > s.price && b.price / b.qty > (s.price / s.qty) * 1.01) add('unit_price_up', b.label + ' works out to ' + unitMoney(b.price, b.qty) + ' per unit. ' + s.label + ' works out to ' + unitMoney(s.price, s.qty) + ' per unit, so the bigger quantity costs more per unit.', s, b);
           continue;
         }
+        // "Set of 4" beside "Case of 12" at about twelve times the price: the case holds twelve sets.
+        if (s.qty > 1 && s.tier !== null && b.tier !== null && b.tier > s.tier && b.price / b.qty >= (s.price / s.qty) * s.qty * 0.6) continue;
         if (b.price === s.price) add('same_price', b.label + ' (' + units(b) + ') is priced the same as ' + s.label + ' (' + units(s) + '): both are ' + money(b.price) + '.', s, b);
         else if (b.price < s.price) add('costs_less', b.label + ' (' + units(b) + ') is priced below ' + s.label + ' (' + units(s) + '): ' + money(b.price) + ' against ' + money(s.price) + '.', s, b);
-        else if (b.price / b.qty > (s.price / s.qty) * 1.005) add('unit_price_up', b.label + ' works out to ' + unitMoney(b.price, b.qty) + ' per unit. ' + s.label + ' works out to ' + unitMoney(s.price, s.qty) + ' per unit, so the bigger pack costs more per unit.', s, b);
+        else if (b.price / b.qty > (s.price / s.qty) * 1.01) add('unit_price_up', b.label + ' works out to ' + unitMoney(b.price, b.qty) + ' per unit. ' + s.label + ' works out to ' + unitMoney(s.price, s.qty) + ' per unit, so the bigger pack costs more per unit.', s, b);
       }
     }
 
@@ -230,14 +248,24 @@
         var rest = values.filter(function (value, at) { return at !== axis.index && value && value !== 'Default Title'; }).join(' / ');
         var key = rest + '\u0000' + axis.rest[label];
         if (!groups[key]) groups[key] = { shown: rest, rows: [] };
-        groups[key].rows.push(side(v, label, qty));
+        groups[key].rows.push(side(v, label, qty, axis.tier[label]));
       });
       var compared = false;
       Object.keys(groups).forEach(function (key) {
         var rest = groups[key].shown;
         var rows = groups[key].rows.slice().sort(function (a, b) { return a.qty - b.qty; });
         var clash = rows.some(function (r, at) { return at > 0 && rows[at - 1].qty === r.qty; });
-        if (clash || rows.length < 2) return;
+        if (clash) return;
+        // "Box of 24" beside "Pack of 800": the bigger container has the smaller number, so the
+        // two labels count different things. Leave both out.
+        var odd = rows.map(function () { return false; });
+        rows.forEach(function (small, i) {
+          rows.forEach(function (big, j) {
+            if (j > i && small.tier !== null && big.tier !== null && small.tier > big.tier) odd[i] = odd[j] = true;
+          });
+        });
+        rows = rows.filter(function (r, at) { return !odd[at]; });
+        if (rows.length < 2) return;
         compared = true;
         var issues = compareGroup(rows, axis.worded);
         if (!issues.length) return;

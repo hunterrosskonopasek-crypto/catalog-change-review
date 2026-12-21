@@ -1,0 +1,22 @@
+/* Additions to styles.css for the import check page. */
+.import #check{margin-top:1.4rem}
+.import .file{margin-top:0}
+.key-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-top:1rem}
+.key-row label{font-weight:700;font-size:.95rem;min-width:0}
+.key-row select{display:block;width:100%;min-height:44px;margin-top:.4rem;padding:.6rem;font:inherit;font-weight:400;color:var(--ink);background:var(--white);border:1.5px solid #587366;border-radius:4px}
+.ledger{background:var(--white);border:1px solid #b5c0b2;border-radius:4px;box-shadow:0 10px 24px -18px rgba(22,60,49,.55);font-variant-numeric:tabular-nums;overflow:hidden}
+.ledger-head{display:flex;justify-content:space-between;gap:1rem;background:var(--green);color:var(--white);padding:.8rem 1.1rem;font-family:var(--display);font-size:1.1rem}
+.ledger-row{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:.6rem;padding:.85rem 1.1rem;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.ledger-row b{font-weight:400;color:var(--muted)}
+.ledger-row span:last-child{text-align:right}
+.import .counts{grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))}
+.columns{margin:1.4rem 0;max-width:44rem}
+.bar{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr) auto;gap:.8rem;align-items:center;padding:.35rem 0;font-variant-numeric:tabular-nums}
+.bar span:first-child{overflow-wrap:anywhere}
+.bar i{display:block;height:.8rem;min-width:3px;background:var(--accent);border-radius:2px}
+.import #edits{margin:.6rem 0 0}
+.import #edits li{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);overflow-wrap:anywhere}
+.included{margin:1rem 0 0;padding-left:1.2rem;max-width:44rem}
+.included li{margin-top:.6rem}
+.fine-light{font-size:.95rem;color:#d9e2d6}
+@media(max-width:34rem){.import .actions button{width:100%}.import #edits li{grid-template-columns:1fr}.ledger-row{padding-inline:.8rem;font-size:.95rem}}

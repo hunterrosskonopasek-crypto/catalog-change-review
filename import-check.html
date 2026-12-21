@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/import-check.html">
+<title>Free data import check · Hunter &amp; Co.</title>
+<meta name="description" content="Compare your old system's export with the new system's export. See missing records, blank fields, lost leading zeros and changed values. Runs in your browser.">
+<meta property="og:title" content="Did everything make it into the new system?">
+<meta property="og:description" content="Compare the old export with the new one, record by record. Free, and your files stay in your browser.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23163c31'/%3E%3Ctext x='9' y='23' font-family='Georgia,serif' font-size='20' fill='%23fffefa'%3EH%3C/text%3E%3Ccircle cx='25' cy='20' r='2' fill='%23bd4b29'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="import.css">
+</head>
+<body class="import">
+<a class="skip" href="#main">Skip to the check</a>
+<header class="top wrap">
+  <a class="brand" href="https://hunterworkflowconsulting.com/">
+    <span class="monogram" aria-hidden="true">H<span>·</span></span>
+    <span>Hunter &amp; Co.<small>Workflow Consulting</small></span>
+  </a>
+  <nav aria-label="Hunter &amp; Co.">
+    <a href="#review">The full review</a>
+    <a href="#limits">What it misses</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <h1>Did everything make it into the new system?</h1>
+      <p class="lede">Export the same list from the old system and the new one. This page compares them record by record and counts what went missing, went blank or changed.</p>
+      <form id="check" novalidate>
+        <div class="file-grid">
+          <label class="file" for="old">1. Old system's export<input id="old" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
+          <label class="file" for="new">2. New system's export<input id="new" type="file" accept=".csv,.tsv,.txt,text/csv"></label>
+        </div>
+        <div id="key-row" class="key-row" hidden>
+          <label for="old-key">Record ID in the old file<select id="old-key"></select></label>
+          <label for="new-key">Record ID in the new file<select id="new-key"></select></label>
+        </div>
+        <div class="actions">
+          <button type="submit" id="go" disabled>Compare the files</button>
+          <button type="button" id="sample" class="quiet">Try a sample</button>
+          <button type="button" id="clear" class="quiet" hidden>Clear files and results</button>
+        </div>
+      </form>
+      <p class="fine">Free. CSV files only. Both files stay in this browser and nothing is sent to Hunter &amp; Co.</p>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </div>
+    <figure class="hero-example" aria-label="Example of one record in both systems">
+      <div class="ledger">
+        <div class="ledger-head"><span>Pump 7, before</span><span>After the import</span></div>
+        <div class="ledger-row"><b>Asset ID</b><span>001007</span><span><mark>1007</mark></span></div>
+        <div class="ledger-row"><b>Room</b><span>0106</span><span><mark>106</mark></span></div>
+        <div class="ledger-row"><b>Warranty ends</b><span>06/30/2028</span><span><mark>blank</mark></span></div>
+        <div class="ledger-row"><b>Cost</b><span>1,850.00</span><span>1850</span></div>
+      </div>
+      <figcaption>Fictional example. Three fields need a look. The cost only changed its formatting, so it isn't counted.</figcaption>
+    </figure>
+  </section>
+
+  <section id="results" class="results wrap" hidden tabindex="-1" aria-labelledby="results-title">
+    <h2 id="results-title"></h2>
+    <p id="results-summary" class="summary"></p>
+    <dl id="counts" class="counts"></dl>
+    <div id="columns" class="columns"></div>
+    <div id="rows-wrap" hidden>
+      <h3 id="rows-title"></h3>
+      <ul id="edits"></ul>
+    </div>
+    <p id="scope" class="fine"></p>
+  </section>
+
+  <section id="review" class="ask-wrap wrap" aria-labelledby="ask-title">
+    <div class="ask">
+      <h2 id="ask-title">Want every difference written up?</h2>
+      <p id="ask-text">Hunter &amp; Co. compares the same list from both systems and gives you an Excel file you can work from with your software vendor. You get one fixed price before you decide.</p>
+      <ul class="included">
+        <li><b>Every difference, one per row.</b> Record ID, field, old value, new value and how serious it is, with columns for status, owner and notes.</li>
+        <li><b>A person reads the results.</b> We match renamed columns, set the rules for dates and amounts, and group errors that share a cause.</li>
+        <li><b>One recheck.</b> Send the corrected export within 30 days. Each item comes back as resolved, still there or new, with your notes kept.</li>
+      </ul>
+      <p>First results come within five business days of usable files, and the recheck within three. You sign a one-page order, then pay an invoice before work starts. Your vendor makes the corrections.</p>
+      <p class="ask-actions">
+        <a id="ask-form" class="button" target="_blank" rel="noopener" href="https://form.jotform.com/263065301224041?whatIs=Catalog">Ask about a review</a>
+        <a id="ask-mail" href="mailto:hunter@hunterworkflowconsulting.com?subject=Import%20check">Email Hunter instead</a>
+      </p>
+      <p class="fine-light">Please don't send files with your first message. We agree on how to share them first.</p>
+    </div>
+  </section>
+
+  <section class="explain wrap" aria-labelledby="finds-title">
+    <h2 id="finds-title">What it finds</h2>
+    <table>
+      <thead><tr><th scope="col">Result</th><th scope="col">Old system</th><th scope="col">New system</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Missing record</th><td>Asset 001011 is on the list.</td><td>No asset 001011.</td></tr>
+        <tr><th scope="row">Changed ID</th><td>001007</td><td>1007, after a spreadsheet dropped the zeros.</td></tr>
+        <tr><th scope="row">Went blank</th><td>Warranty ends 06/30/2028.</td><td>Nothing in the field.</td></tr>
+        <tr><th scope="row">Cut short</th><td>Rooftop exhaust fan, north side</td><td>Rooftop exhaust fan</td></tr>
+        <tr><th scope="row">Changed value</th><td>Cost 420.00</td><td>Cost 4200</td></tr>
+        <tr><th scope="row">Repeated ID</th><td>One record for 001004.</td><td>Two records for 001004.</td></tr>
+      </tbody>
+    </table>
+    <p class="intro">Differences in capital letters, spacing, thousands separators and common US date styles are ignored. An empty cell matches N/A or a dash.</p>
+  </section>
+
+  <section id="limits" class="explain wrap" aria-labelledby="limits-title">
+    <h2 id="limits-title">What it misses</h2>
+    <p class="intro">It can't tell which system is right, only where they disagree. It reads one list at a time, so it won't check links between lists, attachments, permissions, balances or reports.</p>
+    <p class="intro">Columns are paired by name. Any column whose name changed is listed as not compared. The paid review matches those by hand.</p>
+    <p class="intro">Dates such as 3/4/2021 are read month first. A two-digit year is read as the most likely century.</p>
+  </section>
+</main>
+
+<footer class="foot wrap">
+  <p><strong>Hunter &amp; Co. Workflow Consulting LLC</strong>, Franklin, Wisconsin. <a href="mailto:hunter@hunterworkflowconsulting.com">hunter@hunterworkflowconsulting.com</a></p>
+  <p>This page loads no trackers and sets no cookies.</p>
+</footer>
+<noscript><p class="wrap">This check needs JavaScript, because it runs in your browser rather than on a server.</p></noscript>
+<script src="importcheck.js"></script>
+<script src="import-app.js"></script>
+</body>
+</html>

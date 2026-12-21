@@ -1,0 +1,141 @@
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, IC = window.ImportCheck;
+  var files = { old: null, 'new': null }, SHOWN = 10, MAX = 60e6;
+  var FORM = 'https://form.jotform.com/263065301224041?whatIs=Catalog&q4_textarea2=', MAIL = 'mailto:hunter@hunterworkflowconsulting.com?subject=Import%20check&body=';
+  var LABEL = {
+    MISSING_IN_TARGET: ['Missing record', 'Missing records'], EXTRA_IN_TARGET: ['Extra record', 'Extra records'],
+    DUPLICATE_KEY_SOURCE: ['Repeated ID, old file', 'Repeated IDs, old file'], DUPLICATE_KEY_TARGET: ['Repeated ID, new file', 'Repeated IDs, new file'],
+    BLANK_KEY_SOURCE: ['No ID, old file', 'No ID, old file'], BLANK_KEY_TARGET: ['No ID, new file', 'No ID, new file'],
+    KEY_FORMAT: ['Changed ID', 'Changed IDs'], VALUE_DROPPED: ['Went blank', 'Went blank'], TRUNCATED: ['Cut short', 'Cut short'],
+    VALUE_MISMATCH: ['Changed value', 'Changed values'], VALUE_ADDED: ['Filled in', 'Filled in']
+  };
+  var ORDER = Object.keys(LABEL);
+  var SAMPLE_OLD = 'Asset ID,Description,Room,Installed,Cost,Warranty ends\n' +
+    '001001,Boiler 1,0100,01/15/2019,"12,400.00",01/15/2029\n001002,Boiler 2,0100,01/15/2019,"12,400.00",01/15/2029\n' +
+    '001003,Air handler east,0102,03/02/2020,"8,950.00",\n001004,Air handler west,0103,03/02/2020,"8,950.00",\n' +
+    '001005,Water softener,0104,05/20/2018,"2,300.00",05/20/2023\n001006,Sump pump,0105,11/09/2021,420.00,11/09/2024\n' +
+    '001007,Pump 7,0106,06/30/2023,"1,850.00",06/30/2028\n001008,"Rooftop exhaust fan, north side",0200,04/11/2017,975.00,\n' +
+    '001009,Freight elevator,0001,08/01/2010,"64,000.00",\n001010,Fire panel,0002,09/14/2022,"5,100.00",09/14/2027\n' +
+    '001011,Backup generator,0003,02/28/2016,"31,750.00",02/28/2026\n001012,Chiller,0300,07/07/2021,"48,200.00",07/07/2031\n';
+  var SAMPLE_NEW = 'asset_id,description,room,installed,cost,warranty_ends\n' +
+    '001001,BOILER 1,0100,2019-01-15,12400,2029-01-15\n001002,Boiler 2,0100,2019-01-15,12400,2029-01-15\n' +
+    '001003,Air handler east,0102,2020-03-02,8950,\n001004,Air handler west,0103,2020-03-02,8950,\n001004,Air handler west,0103,2020-03-02,8950,\n' +
+    '001005,Water softener,0104,2018-05-20,2300,2023-05-20\n001006,Sump pump,0105,2021-11-09,4200,2024-11-09\n' +
+    '1007,Pump 7,106,2023-06-30,1850,\n001008,Rooftop exhaust fan,0200,2017-04-11,975,\n' +
+    '001009,Freight elevator,0001,2010-08-01,64000,\n001010,Fire panel,0002,2022-09-14,5100,2027-09-14\n001012,Chiller,0300,2021-07-07,48200,2031-07-07\n';
+
+  function el(tag, cls, words) { var n = document.createElement(tag); if (cls) n.className = cls; if (words != null) n.textContent = words; return n; }
+  function num(n) { return n.toLocaleString('en-US'); }
+  function plural(n, one, many) { return num(n) + ' ' + (n === 1 ? one : many || one + 's'); }
+  function say(words, problem) { $('status').textContent = words; $('status').classList.toggle('problem', !!problem); }
+
+  function decode(buf) {
+    var b = new Uint8Array(buf);
+    if (b[0] === 0x50 && b[1] === 0x4B) throw new Error('That is an Excel workbook. Save the sheet as CSV first.');
+    if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b);
+    if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(b);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { return new TextDecoder('windows-1252').decode(b); }
+  }
+  function fill(select, headers, chosen) {
+    select.textContent = '';
+    headers.forEach(function (h, i) { var o = el('option', '', h); o.value = i; o.selected = i === chosen; select.appendChild(o); });
+  }
+  function hideResults() { $('results').hidden = true; setAsk(null); }
+  function ready() {
+    var both = files.old && files['new'];
+    $('go').disabled = !both; $('key-row').hidden = !both; $('clear').hidden = !(files.old || files['new']);
+    if (!both) return;
+    var key = IC.suggestKey(files.old, files['new']);
+    fill($('old-key'), files.old.headers, key ? key.oldKey : 0);
+    fill($('new-key'), files['new'].headers, key ? key.newKey : 0);
+    say(key ? 'Records will be matched on ' + files.old.headers[key.oldKey] + '. Change it if that isn\u2019t the record ID.' : 'Choose the column that holds the record ID in each file.');
+  }
+  function load(side, input) {
+    var f = input.files && input.files[0];
+    files[side] = null; hideResults(); ready();
+    if (!f) return Promise.resolve();
+    if (f.size > MAX) { say('That file is over 60 MB, which is too large to compare in a browser.', true); return Promise.resolve(); }
+    say('Reading ' + f.name + '\u2026');
+    return f.arrayBuffer().then(function (buf) {
+      if (!input.files[0] || input.files[0] !== f) return;
+      files[side] = IC.parse(decode(buf));
+      say(plural(files[side].records.length, 'record') + ' in ' + f.name + '.');
+      ready();
+    }).catch(function (e) { say(e.message || 'This file could not be read. Export it again as CSV.', true); });
+  }
+
+  function setAsk(r) {
+    var words = r ? 'I ran the free import check.\nOld file: ' + plural(r.oldRecords, 'record') + '. New file: ' + plural(r.newRecords, 'record') + '.\nDifferences: ' + num(r.findings.length) + '.\nI would like a price for the full review.'
+      : 'I would like a price for an import review.';
+    $('ask-form').href = FORM + encodeURIComponent(words);
+    $('ask-mail').href = MAIL + encodeURIComponent(words);
+    $('ask-title').textContent = r && r.findings.length ? 'Want every difference written up?' : 'Want a person to check the import?';
+  }
+  function describe(e) {
+    var li = el('li'), left = el('span'), right = el('span');
+    left.appendChild(el('strong', '', e.key)); left.appendChild(document.createTextNode(e.field === IC.RECORD ? '' : ' \u00b7 ' + e.field));
+    var label = LABEL[e.issue][0];
+    if (e.field === IC.RECORD && e.issue !== 'KEY_FORMAT') right.textContent = label + (e.row ? ', row ' + num(e.row) : '');
+    else {
+      right.appendChild(document.createTextNode(label + ': ' + (e.from || 'blank') + ' \u2192 '));
+      right.appendChild(el('mark', '', e.to || 'blank'));
+    }
+    li.appendChild(left); li.appendChild(right);
+    return li;
+  }
+  function show(r, sample) {
+    var n = r.findings.length;
+    $('results-title').textContent = n ? plural(n, 'difference') + ' to look at' : 'No differences found';
+    $('results-summary').textContent = (sample ? 'Fictional sample. ' : '') + num(r.matched) + ' of ' + plural(r.oldRecords, 'old record') + (r.oldRecords === 1 ? ' was' : ' were') + ' found in the new file, across ' + plural(r.compared.length, 'shared column') + '.' +
+      (r.matched ? '' : ' No record IDs matched, so check that the right ID columns are chosen.');
+    $('counts').textContent = '';
+    ORDER.filter(function (k) { return r.counts[k]; }).forEach(function (k) {
+      var d = el('div'); d.appendChild(el('dt', '', LABEL[k][r.counts[k] === 1 ? 0 : 1])); d.appendChild(el('dd', '', num(r.counts[k]))); $('counts').appendChild(d);
+    });
+    var by = {}; r.findings.forEach(function (e) { if (e.field !== IC.RECORD) by['$' + e.field] = (by['$' + e.field] || 0) + 1; });
+    var top = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }), box = $('columns'); box.textContent = '';
+    if (top.length > 1) {
+      box.appendChild(el('h3', '', 'Which columns changed most'));
+      top.slice(0, 6).forEach(function (k) {
+        var row = el('div', 'bar'), track = el('span'), bar = el('i');
+        bar.style.width = 100 * by[k] / by[top[0]] + '%'; track.appendChild(bar);
+        row.appendChild(el('span', '', k.slice(1))); row.appendChild(track); row.appendChild(el('span', '', num(by[k]))); box.appendChild(row);
+      });
+    }
+    // The first of each kind, then the rest in turn, so one common error can't fill the list.
+    var kinds = ORDER.map(function (k) { return r.findings.filter(function (e) { return e.issue === k; }).slice(0, SHOWN); }), list = [];
+    for (var i = 0; i < SHOWN && list.length < SHOWN; i++) kinds.forEach(function (g) { if (g[i] && list.length < SHOWN) list.push(g[i]); });
+    $('edits').textContent = ''; list.forEach(function (e) { $('edits').appendChild(describe(e)); });
+    $('rows-title').textContent = n > SHOWN ? 'The first ' + SHOWN + ' of ' + num(n) : 'Each difference';
+    $('rows-wrap').hidden = !n;
+    var gaps = [];
+    if (r.oldOnly.length) gaps.push('Only in the old file: ' + r.oldOnly.join(', ') + '.');
+    if (r.newOnly.length) gaps.push('Only in the new file: ' + r.newOnly.join(', ') + '.');
+    $('scope').textContent = gaps.length ? 'These columns were not compared. ' + gaps.join(' ') : 'Every column was compared.';
+    setAsk(sample ? null : r);
+    $('results').hidden = false; $('results').focus({ preventScroll: true });
+    if ($('results').scrollIntoView) $('results').scrollIntoView({ block: 'start' });
+  }
+  function run(sample) {
+    say('Comparing\u2026'); $('go').disabled = true;
+    setTimeout(function () {
+      try {
+        var r = IC.compare(files.old, files['new'], +$('old-key').value, +$('new-key').value);
+        show(r, sample); say('Compared ' + num(r.oldRecords) + ' old and ' + num(r.newRecords) + ' new records.');
+      } catch (e) { say('The files could not be compared. Check that both are complete CSV exports.', true); }
+      $('go').disabled = !(files.old && files['new']);
+    }, 30);
+  }
+
+  ['old', 'new'].forEach(function (side) { $(side).addEventListener('change', function () { load(side, $(side)); }); });
+  ['old-key', 'new-key'].forEach(function (id) { $(id).addEventListener('change', hideResults); });
+  $('check').addEventListener('submit', function (e) { e.preventDefault(); if (files.old && files['new']) run(false); });
+  $('sample').addEventListener('click', function () {
+    $('check').reset(); files.old = IC.parse(SAMPLE_OLD); files['new'] = IC.parse(SAMPLE_NEW); ready(); run(true);
+  });
+  $('clear').addEventListener('click', function () {
+    $('check').reset(); files.old = files['new'] = null; hideResults(); ready(); say('Files and results cleared.');
+  });
+  setAsk(null);
+})();

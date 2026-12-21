@@ -1,0 +1,2 @@
+order_id,line_id,sku,ordered_each,received_each,billed_each,po_unit_usd,invoice_usd,credit_usd
+P-204,01,00017,100,75,100,2.1600,224.00,0.00

@@ -199,12 +199,88 @@
       setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
     });
   }
+  var screen = null, matches = [], shown = 0, examplePrices = false;
+  var choices = {all:'All',persists:'Still flagged',sensitive:'Clears at reference',unclear:'Needs evidence',none:'Both fields blank'};
+  function clearPrices(){
+    screen = null; matches = []; shown = 0; examplePrices = false;
+    if (!$('price-context')) return;
+    $('price-context').hidden = true;
+    ['context-story','context-cards','context-filters','context-count'].forEach(function(id){ $(id).textContent = ''; });
+    $('context-more').hidden = true;
+  }
+  function showPrices(){
+    var stop = Math.min(shown + 6, matches.length);
+    function amount(c){return Number.isFinite(c) ? (c / 100).toFixed(2) : '—';}
+    function priceRow(a,b,c){
+      var row = el('div','context-line');
+      [a,b,c].forEach(function(value){ row.appendChild(el('span','',value)); });
+      return row;
+    }
+    for (;shown < stop;shown++) {
+      var g = matches[shown], card = el('article','context-card');
+      var head = el('div','context-heading');
+      head.append(el('h4','', (g.product || g.handle) + (g.variantGroup ? ' · '+g.variantGroup : '')),
+        el('strong','context-'+g.status,choices[g.status]));
+      card.append(head,priceRow('Pack','Listed','Reference'));
+      g.sides.slice(0,8).forEach(function(s){
+        var row = priceRow(s.label,amount(s.price),amount(s.reference));
+        if(s.sourceRow) row.firstChild.appendChild(el('small','','Record '+count(s.sourceRow)));
+        card.appendChild(row);
+      });
+      card.appendChild(el('p','',g.reason + (g.sides.length>8 ? ' All sizes are in the download.' : '')));
+      $('context-cards').appendChild(card);
+    }
+    $('context-count').textContent = 'Showing '+count(shown)+' of '+plural(matches.length,'warning','warnings')+' in this view. Prices use the source currency.';
+    $('context-more').hidden = shown >= matches.length;
+  }
+  function selectPrices(key){
+    matches = screen.groups.filter(function(g){return key==='all' || g.status===key;});
+    shown=0; $('context-cards').textContent='';
+    Array.from($('context-filters').children).forEach(function(button){button.setAttribute('aria-pressed',String(button.value===key));});
+    showPrices();
+  }
+  function renderPrices(result,example){
+    clearPrices();
+    if (!$('price-context') || !P.priceContext || !P.priceContextCsv || !P.productCounts) return;
+    var c = P.priceContext(result);
+    if (!c.groups.some(function(g){return g.sides.some(function(s){return s.compareState==='higher'||s.compareState==='invalid';});})) return;
+    screen=c; examplePrices=example;
+    var n=c.groups.length, blank=n-c.persists-c.sensitive-c.unclear, totals=P.productCounts(c);
+    $('context-story').textContent = plural(n,'price warning','price warnings')+' across '+plural(c.products,'product','products')+
+      '. At reference prices, all price warnings clear for '+plural(totals.allClear,'product','products')+
+      '. '+plural(totals.stillFlagged,'product still has','products still have')+' a warning.'+
+      (totals.unresolved ? ' Check the reference data for '+plural(totals.unresolved,'other product','other products')+'.' : '');
+    var numbers = {all:n,persists:c.persists,sensitive:c.sensitive,unclear:c.unclear,none:blank};
+    Object.keys(choices).forEach(function(key){
+      if (!numbers[key]) return;
+      var btn=el('button','quiet',choices[key]+' ('+count(numbers[key])+')');
+      btn.type='button';btn.value=key;
+      btn.addEventListener('click',function(){selectPrices(key);});
+      $('context-filters').appendChild(btn);
+    });
+    $('context-next').href=example?'#upload':'#ask';
+    $('context-next').textContent=example?'Check your own export':'Ask about these prices';
+    selectPrices('all');
+    $('price-context').hidden=false;
+  }
+  if ($('price-context')){
+    $('context-more').addEventListener('click',showPrices);
+    $('context-save').addEventListener('click',function(){
+      if(!screen)return;
+      var a=el('a');
+      a.href=URL.createObjectURL(new Blob([P.priceContextCsv(screen)],{type:'text/csv;charset=utf-8'}));
+      a.download=examplePrices?'example-price-checks.csv':'pack-price-checks.csv';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+    });
+  }
   function render(name, domain, result, note, products, prior) {
     var s = result.stats, n = s.flagged, aside = result.setAside || [];
     clearSkus();
     if ($('sku-review') && P.crossSku && products) skuReport = P.crossSku(products);
     var hits = skuReport ? skuReport.groups.length : 0;
     var previous = prior && skuReport ? P.crossSku(prior).groups.length : 0;
+    renderPrices(result,name === 'Fictional example');
     state.name = name; state.domain = domain; state.result = result; state.shown = 0;
     var read = 'Read ' + plural(s.products, 'product', 'products') + ' and ' + plural(s.variants, 'variant', 'variants') + '. ';
     var packs = plural(s.multiPack, 'product is', 'products are') + ' sold in more than one pack size';
@@ -260,6 +336,7 @@
     $('results').hidden = false;
 
     var ask = 'I used the free Shopify pack check.\n' +
+      (screen ? 'Please check the promotion terms. At reference prices, '+plural(screen.sensitive,'warning clears','warnings clear')+' and '+plural(screen.persists,'warning remains','warnings remain')+'.\n' : '') +
       (hits ? 'Please review '+plural(hits,'SKU','SKUs')+' with different prices across products.\n' : '') +
       (n ? 'Please scope a review of ' + plural(n, 'flagged product', 'flagged products') +
         ' (' + breakdown(s.byKind) + ').' : hits ? 'Please confirm which listings belong together.' : 'Please scope a review of one product family.') +
@@ -291,6 +368,7 @@
   var originalHeading = $('ask-title').textContent;
   var fileRead = 0;
   function resetInquiry() {
+    clearPrices();
     clearSkus();
     if ($('order-options')) $('order-options').hidden = true;
     $('copy-link').hidden=true;
@@ -500,6 +578,19 @@
   var asked = new URLSearchParams(location.search).get('store');
   if (asked && !new URLSearchParams(location.search).has('upload')) { $('store').value = asked; run(asked); }
   var params = new URLSearchParams(location.search);
+  if (!params.has('store') && !params.has('upload') && params.get('example') === 'promotion') {
+    var offerRows = P.fromCsv('URL handle,Title,Option1 name,Option1 value,Price,Compare-at price,SKU\n'+
+      'demo-tags,Shipping tags,Pack,6 Pack,6.00,9.00,T6\ndemo-tags,,,12 Pack,15.00,,T12\n'+
+      'demo-rings,Key rings,Pack,6 Pack,6.00,7.00,R6\ndemo-rings,,,12 Pack,15.00,,R12');
+    render('Fictional example','',P.analyze(offerRows,''),'',offerRows);
+    $('results-title').textContent = 'Two price warnings. Which one survives the sale?';
+    $('results-summary').textContent = 'Fictional example. Two 6-packs cost $12 today. A 12-pack costs $15. At the reference prices, two small packs cost $18 for tags and $14 for rings.';
+    $('ask-title').textContent=originalHeading;
+    $('ask-form').textContent='Ask Hunter about a review';
+    $('ask-form').href=originalForm; $('ask-mail').href=originalMail;
+    summaryNote.textContent='This inquiry opens without any example data.';
+    $('clear-files').hidden=false;
+  }
   if (!params.has('store') && !params.has('upload') && params.get('example') === 'sku') {
     var skuRows = P.fromCsv('URL handle,Title,Option1 name,Option1 value,Price,SKU\n'+
       'shelf-clips,Shelf clips,Size,8 mm,12.00,CL-08\n'+

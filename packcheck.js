@@ -145,10 +145,84 @@
     same_sku: 'Shared SKU'
   };
 
+  function exactPrice(value) {
+    if (typeof value !== 'string' && typeof value !== 'number') return null;
+    var match = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(String(value).trim());
+    if (!match) return null;
+    var amount = Number(match[1]) * 100 + Number(((match[2] || '') + '00').slice(0, 2));
+    return amount > 1 ? amount : null;
+  }
+
+  function priceScreen(issue) {
+    var a = issue.small, b = issue.big;
+    function result(status, reason) { return {status:status, reason:reason}; }
+    if (issue.sides && issue.sides.length > 2) return result('unclear', 'More than two sizes share this price. Review all sizes together.');
+    if (a.compareState === 'missing' || b.compareState === 'missing')
+      return result('unclear', 'Compare-at data is missing for at least one option.');
+    if (!a.reference || !b.reference)
+      return result('unclear', 'Check the listed prices and any compare-at amounts. A compare-at amount must exceed the listed price.');
+    if (!a.compareAt && !b.compareAt) return result('none', 'Both compare-at amounts are blank.');
+    // Products of cents, quantities and percentages can exceed Number.MAX_SAFE_INTEGER.
+    var small = BigInt(a.reference), big = BigInt(b.reference);
+    var left = big * BigInt(a.qty), right = small * BigInt(b.qty);
+    if (a.qty > 1 && a.tier !== null && b.tier !== null && b.tier > a.tier &&
+        left * BigInt(5) >= right * BigInt(a.qty) * BigInt(3))
+      return result('unclear', 'The packs may count different units.');
+    if (!issue.bareQuantity && big <= small)
+      return result('persists', 'The larger pack still costs the same or less at reference prices.');
+    if (left * BigInt(100) > right * BigInt(101))
+      return result('persists', 'The larger quantity costs over 1% more per unit at reference prices.');
+    return result('sensitive', 'The price warning clears at reference prices.');
+  }
+
+  // Compare-at fields are reference amounts only. Preserve every listed-price finding.
+  function priceContext(report) {
+    var out = {groups:[], products:0, sensitive:0, persists:0, unclear:0};
+    var seen = new Set();
+    report.items.forEach(function (item) {
+      item.issues.forEach(function (issue) {
+        if (!['same_price','costs_less','unit_price_up'].includes(issue.kind)) return;
+        var check = priceScreen(issue);
+        seen.add(item.handle || item.product);
+        if (check.status !== 'none') out[check.status]++;
+        out.groups.push({product:item.product, handle:item.handle, url:item.url, variantGroup:item.variantGroup,
+          kind:issue.kind, sides:issue.sides || [issue.small,issue.big], small:issue.small, big:issue.big, status:check.status, reason:check.reason});
+      });
+    });
+    out.products = seen.size;
+    return out;
+  }
+
+  // One product may have many colours or sizes. All price warnings on that
+  // product need to clear before we can group it with promotion-only leads.
+  function productCounts(context) {
+    var byProduct = new Map();
+    context.groups.forEach(function(g){
+      var key=g.handle||g.product;
+      if(!byProduct.has(key))byProduct.set(key,new Set());
+      byProduct.get(key).add(g.status);
+    });
+    var counts={total:byProduct.size, allClear:0, stillFlagged:0, unresolved:0};
+    byProduct.forEach(function(states){
+      if(states.size===1 && states.has('sensitive')) counts.allClear++;
+      else if(states.has('persists')) counts.stillFlagged++;
+      else counts.unresolved++;
+    });
+    return counts;
+  }
+
   function side(variant, label, qty, tier) {
+    var base = exactPrice(variant.price);
+    var raw = variant.compare_at_price, comparison = exactPrice(raw);
+    var state = raw === undefined ? 'missing' :
+      raw === null || (typeof raw === 'string' && !raw.trim()) ? 'blank' :
+      base && comparison > base ? 'higher' : 'invalid';
     var price = cents(variant.price);
     if (price <= 1) price = NaN; // $0.00 and $0.01 are placeholders, not prices
     return {
+      compareAt: comparison, compareState: state,
+      reference: state === 'blank' ? base : state === 'higher' ? comparison : null,
+      sourceRow: Number.isSafeInteger(variant.sourceRow) && variant.sourceRow >= 2 ? variant.sourceRow : 0,
       label: label, qty: qty, tier: tier === undefined ? null : tier, price: price,
       grams: typeof variant.grams === 'number' ? variant.grams : Number(variant.grams) || 0,
       sku: variant.sku ? String(variant.sku).trim() : '',
@@ -212,7 +286,12 @@
   /* rows: one product's packs in one size or colour, smallest first. worded: see packAxis. */
   function compareGroup(rows, worded) {
     var out = [];
-    function add(kind, text, small, big) { out.push({ kind: kind, label: KIND_LABEL[kind], text: text, small: small, big: big }); }
+    function add(kind, text, small, big) {
+      var issue = { kind: kind, label: KIND_LABEL[kind], text: text, small: small, big: big };
+      if (!worded) issue.bareQuantity = true;
+      if (kind === 'same_price' && onePrice && rows.length > 2) issue.sides = rows;
+      out.push(issue);
+    }
     var first = rows[0], last = rows[rows.length - 1], at;
 
     var priced = rows.every(function (r) { return r.price > 0; });
@@ -412,7 +491,7 @@
     var head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
     function col(name) {
       var aliases = {
-        'handle': 'url handle', 'variant grams': 'weight value (grams)',
+        'variant compare at price': 'compare-at price', 'handle': 'url handle', 'variant grams': 'weight value (grams)',
         'variant sku': 'sku', 'variant price': 'price', 'variant requires shipping': 'requires shipping'
       };
       var matches = [];
@@ -434,6 +513,7 @@
     }
     // Optional status fields constrain examples only. Keep existing CSV
     // findings and export columns unchanged.
+    var compareColumn = col('variant compare at price');
     var statusFields = [];
     head.forEach(function (key, i) {
       if (/^(?:status|published|(?:variant )?available)$/.test(key)) statusFields.push(i);
@@ -479,6 +559,7 @@
         price: price, sku: c.sku >= 0 ? r[c.sku] : '', grams: c.grams >= 0 ? Number(r[c.grams]) || 0 : 0,
         requires_shipping: c.ships >= 0 ? String(r[c.ships]).trim().toLowerCase() !== 'false' : true
       });
+      if (compareColumn >= 0) p.variants[p.variants.length - 1].compare_at_price = r[compareColumn].trim();
       if (statusFields.every(function (i) {
         var status = r[i].trim().toLowerCase();
         return !status || status === (head[i] === 'status' ? 'active' : 'true');
@@ -587,17 +668,31 @@
     return { groups: groups, skipped: skipped };
   }
 
+  function reportCell(value) {
+    // Also guard against hidden controls and full-width formula prefixes.
+    if (typeof value === 'string' && /^[\s\x00-\x1f\u200b-\u200f]*[=+@＝＋＠－-]/.test(value)) value = "'" + value;
+    return csvCell(value);
+  }
+
+  function priceContextCsv(context) {
+    var lines = ['\uFEFFIssue,Handle,Product,Variant group,Pack label,Quantity,Listed price,Compare-at price,Compare-at state,Reference price,SKU,Source CSV record,Status,Reason,Listed warning'];
+    function amount(c) { return Number.isSafeInteger(c) ? (c / 100).toFixed(2) : ''; }
+    context.groups.forEach(function (group, i) {
+      group.sides.forEach(function (row) {
+        lines.push([i + 1, group.handle, group.product, group.variantGroup, row.label, row.qty,
+          amount(row.price), amount(row.compareAt), row.compareState, amount(row.reference), row.sku,
+          row.sourceRow || '', group.status, group.reason, KIND_LABEL[group.kind]].map(reportCell).join(','));
+      });
+    });
+    return lines.join('\r\n') + '\r\n';
+  }
+
   function crossSkuCsv(report) {
     var lines = ['\uFEFFSKU,Distinct base prices,Handle,Product title,Options,Base price,Source CSV record,Reported available'];
-    function cell(value) {
-      // Also guard against hidden controls and full-width formula prefixes.
-      if (typeof value === 'string' && /^[\s\x00-\x1f\u200b-\u200f]*[=+@＝＋＠－-]/.test(value)) value = "'" + value;
-      return csvCell(value);
-    }
     report.groups.forEach(function (group) {
       group.rows.forEach(function (row) {
         lines.push([group.sku, group.prices, row.handle, row.title, row.options, (row.price / 100).toFixed(2),
-          row.sourceRow || '', row.available == null ? '' : row.available].map(cell).join(','));
+          row.sourceRow || '', row.available == null ? '' : row.available].map(reportCell).join(','));
       });
     });
     return lines.join('\r\n') + '\r\n';
@@ -645,6 +740,7 @@
 
   return {
     parsePack: parsePack, packInfo: packInfo, packAxis: packAxis, analyze: analyze, normalizeDomain: normalizeDomain,
+    priceContext: priceContext, priceContextCsv: priceContextCsv, productCounts: productCounts,
     crossSku: crossSku, crossSkuCsv: crossSkuCsv,
     compareExports: compareExports, changeCsv: changeCsv, parseCsv: parseCsv, fromCsv: fromCsv, toCsv: toCsv, money: money, pounds: pounds, KIND_LABEL: KIND_LABEL
   };

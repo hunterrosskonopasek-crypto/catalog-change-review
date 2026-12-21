@@ -42,8 +42,9 @@ function dollars(c) { return Number.isFinite(c) ? (c / 100).toFixed(2) : ''; }
 
 /* Flatten analyze() output to spreadsheet rows. `checked` maps handle -> 'confirmed' | 'changed'
    | 'unread' for products re-read from their product page; weight and SKU rows are not re-read. */
-function toRows(result, domain, checked) {
+function toRows(result, domain, checked, context = P.priceContext(result)) {
   const rows = [];
+  const status = new Map(context.groups.map(g => [g.small, g.status]));
   function put(items, listed) {
     items.forEach(it => it.issues.forEach(f => {
       const isPrice = PRICE_KINDS.includes(f.kind);
@@ -59,7 +60,8 @@ function toRows(result, domain, checked) {
         gap_direction: !Number.isFinite(gap) || gap === 0 ? '' : gap > 0 ? 'bigger pack listed below the smaller pack rate' : 'bigger pack listed above the smaller pack rate',
         what_the_store_shows: f.text, listed,
         live_recheck: isPrice ? (checked[it.handle] || 'unread') : 'not re-read (weight or SKU row)',
-        _kind: f.kind, _gap: Number.isFinite(gap) ? Math.abs(gap) : 0, _handle: it.handle
+        _kind: f.kind, _gap: Number.isFinite(gap) ? Math.abs(gap) : 0, _handle: it.handle,
+        _priceContext: isPrice ? status.get(f.small) : undefined
       });
     }));
   }
@@ -79,12 +81,20 @@ function toCsv(rows) {
 /* True when every variant of the feed's product still has the same price and availability on
    the live product page. Variants are matched by id. */
 function sameAsLive(feedProduct, liveProduct) {
-  if (!feedProduct || !liveProduct || !Array.isArray(liveProduct.variants)) return false;
-  const live = {};
-  liveProduct.variants.forEach(v => { live[v.id] = v; });
+  if (!feedProduct || !liveProduct || !Array.isArray(liveProduct.variants) ||
+      !Array.isArray(feedProduct.variants) || !feedProduct.variants.length ||
+      feedProduct.variants.length !== liveProduct.variants.length) return false;
+  const live = new Map(liveProduct.variants.map(v => [String(v.id),v]));
+  if (live.size !== feedProduct.variants.length) return false;
+  const blank = n => n == null || n === '';
   return feedProduct.variants.every(v => {
-    const l = live[v.id];
-    return l && Number(l.price) === cents(v.price) && Boolean(l.available) === (v.available !== false);
+    const id = String(v.id), l = live.get(id);
+    if (!l || !/^[1-9]\d*$/.test(id)) return false;
+    live.delete(id);
+    const ref = v.compare_at_price, current = l.compare_at_price;
+    return (blank(ref) ? blank(current) : !blank(current) &&
+      /^\d{1,10}(\.\d{1,2})?$/.test(String(ref)) && Number(current) === cents(ref)) &&
+      Number(l.price) === cents(v.price) && Boolean(l.available) === (v.available !== false);
   });
 }
 
@@ -198,15 +208,24 @@ function summaryText(o) {
   lines.push(coverageLine({ count: o.stats.products, complete: o.complete, collections: o.collections }));
   lines.push('Products sold in more than one pack size that could be compared: ' + o.stats.multiPack.toLocaleString('en-US'));
   lines.push('Rows to check: ' + o.rows.filter(r => r.listed === 'to check').length);
+  if (o.context) {
+    const c = P.productCounts(o.context);
+    lines.push('Distinct products with listed-price warnings: ' + c.total);
+    lines.push('All warnings clear at reference prices: ' + c.allClear);
+    lines.push('At least one warning remains at reference prices: ' + c.stillFlagged);
+    lines.push('No conclusive reference comparison: ' + c.unresolved);
+    lines.push('Counts use the feed snapshot. Verify sale terms, selected options and purchase quantities before drawing a conclusion.');
+  }
   Object.keys(byCheck).forEach(k => lines.push('  ' + k + ': ' + byCheck[k]));
   if (o.recheck) lines.push('Price rows confirmed against the live product page: ' + confirmed.length + ' of ' + priceRows.length +
     (priceRows.length > confirmed.length ? ' (the rest changed after the read, or could not be re-read, and are marked in the file)' : ''));
   const setAside = o.rows.filter(r => r.listed !== 'to check').length;
   if (setAside) lines.push('Rows set aside as likely store setup (the same thing on half or more of your multi-pack products): ' + setAside);
   lines.push('');
-  const top = confirmed.slice().sort((a, b) => b._gap - a._gap).slice(0, 10);
+  const top = confirmed.filter(r => r._priceContext === 'persists' || r._priceContext === 'none')
+    .sort((a, b) => b._gap - a._gap).slice(0, 10);
   if (top.length) {
-    lines.push('Largest price gaps (per bigger pack sold):');
+    lines.push('Largest prorated gaps for review, excluding warnings that clear or lack usable data. Blank compare-at fields have no reference check.');
     top.forEach((r, i) => lines.push((i + 1) + '. ' + r.product + (r.variant_group ? ' (' + r.variant_group + ')' : '') + ': ' + r.what_the_store_shows +
       ' Gap $' + Number(r.gap_per_bigger_pack).toLocaleString('en-US', { minimumFractionDigits: 2 }) + ', ' + r.gap_direction + '.'));
     lines.push('');
@@ -254,11 +273,13 @@ async function run(argv) {
     }
   }
 
-  const rows = toRows(result, host, checked).sort((a, b) => (a.listed === 'to check' ? 0 : 1) - (b.listed === 'to check' ? 0 : 1) || b._gap - a._gap);
+  const context = P.priceContext(result);
+  const rows = toRows(result, host, checked, context).sort((a, b) => (a.listed === 'to check' ? 0 : 1) - (b.listed === 'to check' ? 0 : 1) || b._gap - a._gap);
   fs.mkdirSync(outDir, { recursive: true });
   const stem = path.join(outDir, host.replace(/[^a-z0-9.-]/gi, '_') + '-pack-check');
   fs.writeFileSync(stem + '.csv', '\ufeff' + toCsv(rows));
-  const summary = summaryText({ host, meta, readAt, stats: result.stats, complete, collections, rows, recheck });
+  fs.writeFileSync(stem + '-price-context.csv', P.priceContextCsv(context));
+  const summary = summaryText({ host, meta, readAt, stats: result.stats, complete, collections, rows, recheck, context });
   fs.writeFileSync(stem + '-summary.txt', summary);
   process.stdout.write(summary);
   log('Wrote ' + stem + '.csv and ' + stem + '-summary.txt');

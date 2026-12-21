@@ -9,6 +9,14 @@ lists products whose pack sizes disagree on price, shipping weight or SKU.
 
 Open `index.html?store=yourstore.com` to run a check straight from a link.
 
+## Check which price warnings change during a promotion
+
+[Try the fictional shipping tags and key rings](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=promotion#results). Two six-packs cost $12 at the listed prices, while each twelve-pack costs $15. Substituting the higher compare-at amount changes the comparison for the tags. The warning for the rings remains.
+
+Choose a Shopify export with `Compare-at price` or `Variant Compare At Price`. The price review appears when a flagged group includes a higher or invalid comparison amount. Filter the cards or download every price check with its source records. Each product counts once. A product only clears when every price warning on it clears. Missing data, ambiguous groupings and blank fields stay separate from a confirmed price change. A reference price cannot establish what a shopper previously paid.
+
+The store reader in `tools/whole_store_check.js` keeps the original 21-column report and adds a separate `-price-context.csv` next to it. The summary gives distinct product counts. The rows describe the feed at the time of the read. Check current variant selection, quantities and terms separately. Run the regression suite with `node --test test/*.test.js`.
+
 ## Check one SKU across multiple listings
 
 [See one SKU at two prices](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=sku#results). The fictional clip example shows how an item can have two prices even when neither product has a pack-size warning. Use **Check your own export** to review your Shopify file on your device. The SKU report lists exact matches across distinct product handles with different sets of base prices. Download the rows to keep the source record numbers. Import SKU as text to keep leading zeros. Use this report only for review.

@@ -34,7 +34,7 @@
   <section class="hero wrap">
     <div class="hero-copy">
       <h1>Does your case of 12 cost the same as one?</h1>
-      <p class="lede">Check pack prices and shipping weights. Spot the same SKU at different prices across product pages, or compare two Shopify exports before you publish.</p>
+      <p class="lede">See which pack prices still need a look after a sale. Check shipping weights, find one SKU at different prices or compare two Shopify exports before you publish.</p>
       <form id="check" class="check" novalidate>
         <label for="store">Store address</label>
         <div class="check-row">
@@ -47,6 +47,7 @@
         <a id="open-csv" href="#upload">Check or compare CSV files</a>
         <button id="try-example" type="button" class="quiet">Try a price correction</button>
         <a id="try-sku" href="?example=sku#results">See one SKU at two prices</a>
+        <a id="try-sale" href="?example=promotion#results">See how a sale changes the answer</a>
       </div>
       <p id="status" class="status" role="status" aria-live="polite"></p>
     </div>
@@ -77,6 +78,20 @@
     </div>
     <h2 id="results-title"></h2>
     <p id="results-summary" class="summary"></p>
+    <section id="price-context" hidden aria-labelledby="context-title">
+      <h3 id="context-title">Which warnings depend on a sale price?</h3>
+      <p id="context-story"></p>
+      <div id="context-filters" role="group" aria-label="Show price warnings"></div>
+      <p id="context-count" class="fine" role="status"></p>
+      <div id="context-cards"></div>
+      <div class="actions">
+        <button type="button" id="context-more" class="quiet" hidden>Show more</button>
+        <button type="button" id="context-save">Download all price checks (CSV)</button>
+        <a id="context-next" href="#ask">Ask about a review</a>
+      </div>
+      <p class="fine">The reference uses a higher compare-at price where present and the listed price where the field is blank. A reference price cannot prove a past sale. Verify quantity limits, discounts and the selling unit before editing.</p>
+      <a class="fine" href="https://hunterworkflowconsulting.com/pack-price-check#promotion" target="_blank" rel="noopener noreferrer">Compare two price lists by hand ↗</a>
+    </section>
     <section id="sku-review" hidden aria-labelledby="sku-heading">
       <h3 id="sku-heading">Same SKU, different prices</h3>
       <p id="sku-scope"></p>
@@ -102,7 +117,7 @@
   <section id="upload" class="upload wrap" aria-labelledby="upload-title">
     <h2 id="upload-title">Check a Shopify export</h2>
     <p id="upload-why"></p>
-    <p>Choose a Shopify product CSV with handles, option values, prices and SKUs. Add a revised export to check your edits. Both files stay in this browser.</p>
+    <p>Choose a Shopify product CSV with handles, option values, prices and SKUs. Include the compare-at price column to check promotions. Add a revised export to check your edits. Both files stay in this browser.</p>
     <div class="file-grid">
       <label class="file" for="csv">1. Original export<input id="csv" type="file" accept=".csv,text/csv"></label>
       <label class="file" for="revised">2. Revised export (optional)<input id="revised" type="file" accept=".csv,text/csv" disabled></label>

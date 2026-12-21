@@ -1,0 +1,6 @@
+reference,fictional_document,item,confirmed,missing
+A1,Approved price file,Carton labels,CL-12 is a case of 12 at USD 85.00,None for this price
+A2,Warehouse pick list,Paper mailers,PM-01 means one mailer and PM-10 means ten,None for these codes
+A3,Weight card,Sealing tape,One roll lists 220 grams,Current packed case weight and shipping profile
+A4,Pricing request,Edge guards,Each is USD 2.50 and sales requested an expedited pack,Approval for expedited service or a revised pack price
+A5,Packaging notice,Padded sleeves,Current PS-12 contains twelve and a ten-count package is proposed,Effective date and approved identifier for ten

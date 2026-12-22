@@ -1,0 +1,7 @@
+asset_id,parent_asset_id,name,location
+E,ROOT,East block,E
+W,ROOT,West block,W
+004,W,Heat loop,204
+005,004,Circulation pump,204
+006,005,Drive,204
+007,E,Air handler,160

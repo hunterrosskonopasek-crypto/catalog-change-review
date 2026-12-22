@@ -52,3 +52,7 @@ Run `python3 pack_pair.py your-pair.csv` as a separate check before an import. B
 | 2 | The input is unreadable or invalid. Check the two rows before proceeding. |
 
 This script runs separately from the published Action. For a Shopify products feed, [check the storefront example](../storefront-pack-check/README.md). For multiple items, [Catalog Check Pro](https://hwc-catalog-check-pro.marinegnome.chatgpt.site/pack-check) compares neighboring sizes across up to 5,000 rows and exports flagged rows on your device.
+
+## What if there are three sizes?
+
+A customer can skip the middle size. [Compare all three ways to buy 48 clips](three-sizes.md), then switch from one-time prices to a refill plan. The preferred pack changes even though both price lists look similar.

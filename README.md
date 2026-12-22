@@ -58,6 +58,8 @@ The example reports four review items. Before record 1 changes from six units pe
 
 **Right quantity, wrong bin?** [Run the warehouse check](examples/warehouse-bins/README.md) against a test import and its correction. The sample catches an 11-unit move that leaves the total unchanged. [Try the browser version](https://hunterworkflowconsulting.com/warehouse-bin-check) with no installation.
 
+**Did a pump change buildings even though its row stayed the same?** [Follow a heat loop, pump and drive through a facilities import](examples/asset-paths/README.md). The local checker finds four affected assets from two changed rows. [Prepare a request for an independent review](https://hunterworkflowconsulting.com/facilities-import-review#request).
+
 **Will the right items ship?** [Compare a cart with its ERP order in your browser](https://hunterworkflowconsulting.com/cart-order-comparison?utm_source=github&utm_medium=readme&utm_campaign=cart_order). Two swapped packs leave the total at 44 pieces and $149 while one line is short 22 pieces. Try the correction or check up to 25 lines of your own without uploading your files.
 
 [Create a local cart review brief](examples/cart-order/README.md#review-the-order-without-sharing-line-details) to see which differences cancel out in the totals and what to check next. If a line remains open, the brief includes an optional request for a mapping review without any file data or counts.

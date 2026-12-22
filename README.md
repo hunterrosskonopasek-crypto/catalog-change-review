@@ -3,6 +3,10 @@
 A free, static page that reads a Shopify store's public product list in the visitor's browser and
 lists products whose pack sizes disagree on price, shipping weight or SKU.
 
+A ladder with more steps and a two-piece cable are different configurations.
+The checker uses **Step Count** and **Cable Style** to keep those choices apart.
+If the product also has a **Pack** option, it compares pack sizes within each configuration.
+
 - `index.html`, `styles.css`, `app.js`: the page. No build step, no trackers, no cookies.
 - `packcheck.js`: the comparison rules, with no network access. Works in a browser or in Node.
 - `test/packcheck.test.js`: run with `node --test test/packcheck.test.js`.

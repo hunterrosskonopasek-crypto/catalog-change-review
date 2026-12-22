@@ -112,6 +112,9 @@
     var names = (product.options || []).map(function (o) { return (o && o.name) || ''; });
     var hits = [];
     for (var i = 0; i < 3; i++) {
+      // These dimensions describe a single item's construction. Keep them in
+      // the group key when another option specifies the quantity being sold.
+      if (/^(?:step count|cable style)$/i.test(String(names[i] || '').trim().replace(/\s+/g, ' '))) continue;
       var qty = Object.create(null);
       var distinct = [];
       variants.forEach(function (v) {

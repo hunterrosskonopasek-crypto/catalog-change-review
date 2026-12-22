@@ -16,6 +16,7 @@ const P = require(fs.existsSync(path.join(__dirname, '..', 'packcheck.js')) ? '.
 
 const AGENT = 'catalog-change-review whole_store_check (public product feed reader)';
 const PRICE_KINDS = ['same_price', 'costs_less', 'unit_price_up'];
+const MAX_WAIT = 120000; // the longest wait a store can ask for before the read stops
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 
 function cents(value) {
@@ -103,16 +104,31 @@ function sameAsLive(feedProduct, liveProduct) {
   });
 }
 
+/* Milliseconds a store asked us to wait (Retry-After: seconds or a date), or 0 if it named none. */
+function askedWait(res) {
+  const value = (res.headers.get('retry-after') || '').trim();
+  const ms = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - Date.now();
+  return ms > 0 ? ms : 0;
+}
+
 async function getJson(url, tries) {
-  for (let attempt = 0; attempt < (tries || 3); attempt++) {
+  const last = (tries || 3) - 1;
+  let answer = 'no connection';
+  for (let attempt = 0; attempt <= last; attempt++) {
     let res;
     try { res = await fetch(url, { headers: { 'User-Agent': AGENT, Accept: 'application/json' }, redirect: 'follow' }); }
-    catch (err) { await sleep(1500 * (attempt + 1)); continue; }
-    if (res.status === 429 || res.status >= 500) { await sleep(4000 * (attempt + 1)); continue; }
+    catch (err) { answer = 'no connection'; if (attempt < last) await sleep(1500 * (attempt + 1)); continue; }
+    if (res.status === 429 || res.status >= 500) {
+      answer = 'HTTP ' + res.status;
+      const asked = askedWait(res);
+      if (asked > MAX_WAIT) throw new Error('The store asked for a wait of ' + Math.round(asked / 1000) + ' seconds (' + answer + '): ' + url);
+      if (attempt < last) await sleep(Math.max(asked, 4000 * (attempt + 1)));
+      continue;
+    }
     if (!res.ok) { const e = new Error('HTTP ' + res.status + ' for ' + url); e.status = res.status; throw e; }
     try { return await res.json(); } catch (err) { throw new Error('Not JSON: ' + url); }
   }
-  throw new Error('No answer after retries: ' + url);
+  throw new Error('No answer after retries (last answer: ' + answer + '): ' + url);
 }
 
 async function findHost(domain) {
@@ -293,5 +309,5 @@ async function run(argv) {
   log('Wrote ' + stem + '.csv and ' + stem + '-summary.txt');
 }
 
-module.exports = { gapCents, csvCell, toRows, toCsv, sameAsLive, cents, summaryText, addUnseen, coverageLine, PRICE_KINDS };
+module.exports = { getJson, gapCents, csvCell, toRows, toCsv, sameAsLive, cents, summaryText, addUnseen, coverageLine, PRICE_KINDS };
 if (require.main === module) run(process.argv).catch(err => { console.error('Stopped: ' + err.message); process.exit(1); });

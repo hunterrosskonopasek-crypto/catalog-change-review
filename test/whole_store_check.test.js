@@ -69,3 +69,50 @@ test('the summary says plainly how much of the store was read', () => {
   const partial = W.coverageLine({ count: 26000, complete: false, collections: { added: 1000, read: 40, total: 112, finished: false } });
   assert.ok(partial.endsWith('Not every collection could be read, so some products are missing.'));
 });
+
+/* Runs `work` against scripted answers, with waits recorded instead of served. */
+async function withAnswers(answers, work) {
+  const real = { fetch: globalThis.fetch, setTimeout: globalThis.setTimeout };
+  const waits = [], urls = [];
+  globalThis.fetch = async url => {
+    urls.push(url);
+    const a = answers[Math.min(urls.length, answers.length) - 1];
+    return new Response(a.body === undefined ? '' : JSON.stringify(a.body), { status: a.status, headers: a.headers || {} });
+  };
+  globalThis.setTimeout = (done, ms) => { waits.push(ms); return real.setTimeout(done, 0); };
+  try { return { value: await work().catch(err => err), waits, urls }; }
+  finally { globalThis.fetch = real.fetch; globalThis.setTimeout = real.setTimeout; }
+}
+const busy = (after, status = 429) => ({ status, headers: after === undefined ? {} : { 'retry-after': String(after) } });
+
+test('a store that asks for a wait gets that wait before the next request', async () => {
+  const r = await withAnswers([busy(60), { status: 200, body: { ok: 1 } }], () => W.getJson('https://shop.example/meta.json'));
+  assert.deepEqual(r.value, { ok: 1 });
+  assert.deepEqual(r.waits, [60000]);
+});
+
+test('without a stated wait, the pauses grow as before', async () => {
+  const r = await withAnswers([busy(), busy(), { status: 200, body: { ok: 1 } }], () => W.getJson('https://shop.example/meta.json'));
+  assert.deepEqual(r.waits, [4000, 8000]);
+});
+
+test('a stated wait can be a date, and is never shorter than the usual pause', async () => {
+  const at = new Date(Date.now() + 30000).toUTCString();
+  const r = await withAnswers([busy(at), busy(0), { status: 200, body: {} }], () => W.getJson('https://shop.example/meta.json'));
+  assert.ok(r.waits[0] > 25000 && r.waits[0] <= 30000, 'waited ' + r.waits[0]);
+  assert.equal(r.waits[1], 8000);
+});
+
+test('a wait longer than two minutes ends the read at once and says why', async () => {
+  const r = await withAnswers([busy(3600)], () => W.getJson('https://shop.example/meta.json'));
+  assert.equal(r.urls.length, 1);
+  assert.deepEqual(r.waits, []);
+  assert.match(r.value.message, /asked for a wait of 3600 seconds/);
+});
+
+test('no pause follows the last try, and the message gives the last answer', async () => {
+  const r = await withAnswers([busy(60)], () => W.getJson('https://shop.example/meta.json', 2));
+  assert.equal(r.urls.length, 2);
+  assert.deepEqual(r.waits, [60000]);
+  assert.match(r.value.message, /No answer after retries \(last answer: HTTP 429\)/);
+});

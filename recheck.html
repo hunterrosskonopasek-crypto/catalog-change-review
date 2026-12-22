@@ -6,14 +6,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Did the import fix hold? Free CSV recheck · Hunter &amp; Co.</title>
-<meta name="description" content="Check a corrected data migration against two previous exports. Find open issues and new errors, save the results and prepare a request for independent review.">
+<meta name="description" content="Check a corrected data migration against two previous exports. Trace open issues and new errors to their source records in Excel and prepare a request for independent review.">
 <link rel="canonical" href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/recheck.html">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="recheck.css?v=pair1">
-<script defer src="importcheck.js?v=totals1"></script>
+<script defer src="importcheck.js?v=rawid1"></script>
 <script defer src="recheck.js?v=pair1"></script>
-<script defer src="recheck-ui.js?v=pair1"></script>
+<script defer src="recheck-excel.js?v=excel1"></script>
+<script defer src="recheck-ui.js?v=excel1"></script>
 </head>
 <body class="rc">
 <a class="skip" href="#files">Skip to file selection</a>
@@ -25,7 +26,7 @@
 <section class="wrap intro">
 <div><div class="eyebrow">Data migration &nbsp; / &nbsp; Correction review</div>
 <h1>Did the import fix hold?</h1>
-<p>One row can be fixed while another breaks. Compare three exports to see exactly what changed before you sign off.</p>
+<p>One row can be fixed while another breaks. Compare three exports and download an Excel issue list for your team.</p>
 <button id="demo" type="button">Try the parts example</button> <a href="#files">Use my files</a></div>
 <aside class="receipt" aria-label="Fictional example">
 <div class="eyebrow">Example &nbsp; / &nbsp; Stock on hand</div>
@@ -74,13 +75,14 @@
 <p id="range" aria-live="polite"></p>
 <div class="actions"><button type="button" id="prev" class="quiet">Previous</button><button type="button" id="next" class="quiet">Next</button></div>
 </div>
-<div class="actions"><button type="button" id="save">Save full report</button><a href="#review">Request independent review</a></div>
-<p class="fine">Your saved HTML report contains record IDs and values. Keep it private. You can print it to PDF. The quote request uses counts only.</p>
+<div class="actions"><button type="button" id="excel">Download Excel issue list</button><button type="button" class="quiet" id="save">Save full report</button><a href="#review">Request independent review</a></div>
+<p role="status" id="excelStatus"></p>
+<p class="fine">Both downloads include all findings, even when filtered. Assign priorities, reviewers and decisions in Excel. The HTML report also prints to PDF. Keep these files private. Quote requests include counts only.</p>
 </section>
 <section class="wrap block" id="review" aria-labelledby="offer"><div>
 <div class="eyebrow">For project teams and implementation partners</div>
-<h2 id="offer">Need a second pair of eyes?</h2>
-<p>Ask Hunter &amp; Co. for a fixed price to verify your field matches, compare exports, prepare an Excel issue list and check one corrected file. Your team makes the changes. We confirm scope, timing and terms in writing before work begins.</p>
+<h2 id="offer">Which changes should your team fix?</h2>
+<p>Ask Hunter &amp; Co. for a fixed price to verify column matches, trace exceptions to the original records and check one corrected file. We document the findings in Excel for your reviewer. Your team makes the changes. We confirm scope, timing and terms in writing before work begins.</p>
 <p id="privacy">Start with the type of records and your deadline. Leave out customer details and attachments.</p>
 <div class="actions"><a id="form" class="button" target="_blank" rel="noreferrer noopener" href="https://form.jotform.com/263065301224041?whatIs=Import%20check">Request a quote</a>
 <a id="mail" href="mailto:hunter@hunterworkflowconsulting.com?subject=Import%20check">Ask by email</a></div>

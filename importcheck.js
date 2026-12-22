@@ -213,7 +213,13 @@
     S.map.forEach(function (r, k) {
       if (T.map.has(k)) {
         taken.add(k);
-        if (!S.repeated.has(k) && !T.repeated.has(k)) pairs.push([k, r, T.map.get(k)]);
+        if (!S.repeated.has(k) && !T.repeated.has(k)) {
+          var other=T.map.get(k);
+          if (r.cells[oldKey] !== other.cells[newKey]) {
+            add(k, RECORD, 'KEY_FORMAT', JSON.stringify(r.cells[oldKey]), JSON.stringify(other.cells[newKey]), r.row);
+          }
+          pairs.push([k, r, other]);
+        }
         return;
       }
       var group = looseKey(k), tk = T.candidates.get(group);

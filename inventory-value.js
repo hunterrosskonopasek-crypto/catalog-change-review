@@ -15,7 +15,7 @@
   const cost = /^(unitcost|costperunit|unitcostusd|costperunitusd)$/;
   const quantity = /^(qty|quantity|onhand|quantityonhand|qtyonhand|onhandqty|onhandquantity|unitsonhand|stockqty|stockquantity|inventoryqty|inventoryquantity|units|stock)$/;
   const currency = /^(currency|currencycode|costcurrency|unitcostcurrency|currencyiso|isocurrencycode)$/;
-  const basis = /^(uom|unit|unitofmeasure|stockuom|inventoryuom|costuom|purchaseuom|pack|packsize|packqty|packcount|unitspercase|unitsperpack|casepack|piecespercase)$/;
+  const basis = /^(uom|unit|unitofmeasure|unitofmeasurement|(?:qty|quantity|base)uom|(?:order|price|selling)(?:unit|uom)|stockuom|inventoryuom|costuom|purchaseuom|pack|packsize|packqty|packcount|unitspercase|unitsperpack|casepack|piecespercase)$/;
   function positions(table, rule) {
     return table.headers.map((s,i) => rule.test(name(s)) ? i : -1).filter(i => i >= 0);
   }
@@ -55,7 +55,7 @@
         code=first;
       }
       for (const [i,[j]] of units) {
-        if (!x[i].trim() || x[i].trim()!==y[j].trim()) return {hold:'basis'};
+        if (!x[i].trim() || /^(?:null|none|#?n\/a|--?)$/i.test(x[i].trim()) || x[i].trim()!==y[j].trim()) return {hold:'basis'};
       }
       const q0=totals.units(x[pair[0]]), q1=totals.units(y[pair[1]]);
       const c0=totals.units(x[ca]), c1=totals.units(y[cb]);

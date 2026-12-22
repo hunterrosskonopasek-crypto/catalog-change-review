@@ -82,7 +82,7 @@
         <label id="basis"><input type="checkbox" id="confirmed"> I checked that both exports cover the same stock and date, use one currency and price each part in the same unit as its quantity.</label>
         <div id="amounts" aria-live="polite"></div>
       </div>
-      <p class="fine">Only add quantities with the same unit or amounts in the same currency. Confirm the export dates and filters match.</p>
+      <p class="fine">Confirm the export dates and filters match. Quantity totals do not convert units or check pack sizes.</p>
     </section>
     <dl id="counts" class="counts"></dl>
     <div id="columns" class="columns"></div>
@@ -138,13 +138,15 @@
         <tr><th scope="row">Repeated ID</th><td>One record for 001004.</td><td>Two records for 001004.</td></tr>
       </tbody>
     </table>
-    <p class="intro">Differences in capital letters, spacing, thousands separators and common US date styles are ignored. An empty cell matches N/A or a dash.</p>
+    <p class="intro">The two-file check flags ID changes in capitalization and outer spaces. For other values it ignores differences in capitalization, spacing, thousands separators and common US date styles. The three-file recheck compares exact text. An empty cell matches N/A or a dash.</p>
   </section>
 
   <section id="limits" class="explain wrap" aria-labelledby="limits-title">
     <h2 id="limits-title">What it misses</h2>
     <p class="intro">It can't tell which system is right, only where they disagree. It reads one list at a time and cannot verify transactions, links between lists, attachments, permissions or reports.</p>
-    <p class="intro">For common quantity and amount columns, the totals check requires the same exact IDs in both files and plain decimal values with up to six decimal places. A blank or formatted amount stops that total. Check that all rows use the same unit or currency.</p>
+    <p class="intro">For common quantity and amount columns, the totals check requires the same exact IDs in both files and plain decimal values with up to six decimal places. A blank or formatted amount stops that total.</p>
+    <p class="intro">For quantities, including Balance, the checker looks for Unit, UOM, Unit of measure, Unit of measurement, or UOM preceded by Base, Stock, Inventory, Qty, Quantity, Purchase, Order, Selling, Price or Cost. It also checks Order unit, Selling unit and Price unit. It ignores capitalization, spaces, underscores and hyphens in headings. If it finds any of these columns, each file needs exactly one with the same heading. Every row must use the same nonblank unit label, including capitalization. Outer spaces are ignored.</p>
+    <p class="intro">Without a recognized unit column, the checker adds the numbers without checking units. Verify pack sizes and unit definitions yourself. Amount, Line amount, Extended amount and Extended cost totals skip the unit check. Confirm that those amounts use one currency.</p>
     <p class="intro">Check that your ID identifies one record. The checker skips repeated IDs. If zeros or a trailing decimal change, it compares values only when one record on each side fits. Confirm uncertain IDs in the original system.</p>
     <p class="intro">Columns are paired by name. Any column whose name changed is listed as not compared. The paid review matches those by hand.</p>
     <p class="intro">Dates such as 3/4/2021 are read month first. A two-digit year is read as the most likely century.</p>
@@ -156,9 +158,9 @@
   <p>This page loads no trackers and sets no cookies.</p>
 </footer>
 <noscript><p class="wrap">This check needs JavaScript, because it runs in your browser rather than on a server.</p></noscript>
-<script src="importcheck.js?v=totals1"></script>
-<script src="import-totals.js?v=totals1"></script>
-<script src="inventory-value.js?v=value1"></script>
-<script src="import-app.js?v=value1"></script>
+<script src="importcheck.js?v=rawid1"></script>
+<script src="import-totals.js?v=units1"></script>
+<script src="inventory-value.js?v=units1"></script>
+<script src="import-app.js?v=units1"></script>
 </body>
 </html>

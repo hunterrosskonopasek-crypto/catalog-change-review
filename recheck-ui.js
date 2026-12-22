@@ -31,6 +31,7 @@
   }
   function invalidate(clearFiles, keepMapping=false) {
     revision++; report=null; demo=false; page=0;
+    $('excelStatus').textContent='';
     if (clearFiles) files.forEach(f=>{ f.value=''; });
     if (!keepMapping) {
       loaded=null;
@@ -71,7 +72,7 @@
   }
   function render(r) {
     report=r; $('mode').textContent=demo?'Fictional parts example':'Your exports';
-    if(r.mapping) $('mode').textContent=(demo?'Fictional stockrooms':'Your exports')+' · ID fields in order · '+JSON.stringify(r.keys);
+    if(r.mapping) $('mode').textContent=(demo?(r.keys.length===2?'Fictional stockrooms':'Fictional parts example'):'Your exports')+' · ID fields in order · '+JSON.stringify(r.keys);
     $('headline').textContent=r.corrected?fmt(r.corrected)+(r.corrected===1?' issue needs review':' issues need review'):'No differences remain in the checked fields';
     for(const [key,count] of [['cleared',r.cleared],['open',r.open],['new',r.added]]){
       const card=element('div',labels[key],'stat '+key); card.prepend(element('strong',fmt(count))); $('metrics').append(card);
@@ -80,7 +81,7 @@
       fmt(r.rows)+' approved records. The first comparison found '+fmt(r.first)+(r.first===1?' issue. ':' issues. ')+
       (r.corrected?'Check new differences before closing the original issues.':'Confirm the original is complete and the business rules are correct before sign-off.');
     if(r.mapping) {
-      if(demo) $('summary').textContent='Both stockrooms now have the right count. Check part 00142 in South. Its order unit changed from CASE to EA.';
+      if(demo && r.keys.length===2) $('summary').textContent='Both stockrooms now have the right count. Check part 00142 in South. Its order unit changed from CASE to EA.';
       $('summary').append(element('small','Record numbers below follow the original, first import and correction, in that order. Start at 1 after the header and skip blank lines. A dash means the record was absent.','rowGuide'));
     }
     $('list').hidden=!r.issues.length; renderRows(); ask(r);
@@ -153,7 +154,14 @@
         data.push(parse(str));
       }
       if(configure){openMap(data);return;}
-      render(window.HWCRecheck.review(...data));
+      // Keep the first identifier in column one for automatic matching.
+      // Apply the same cross-file identity rules and record tracing as manual matching.
+      const heads=window.HWCRecheck.layouts(data);
+      const auto=heads.slice(1).map(headers=>heads[0].map(name=>headers.indexOf(name)));
+      if(auto.some(cols=>cols[0]!==0 || cols.includes(-1))) {
+        throw Error('Use the same headers and first ID column in each export, or choose Match columns.');
+      }
+      render(window.HWCRecheck.mapped(data,{keys:[0],first:auto[0],corrected:auto[1]}));
     } catch(e) {
       if(ticket!==revision)return;
       invalidate(false,!!loaded);
@@ -175,7 +183,7 @@
       '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">',
       '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Import recheck</title>',
       '<style>body{color:#163c31;font:16px/1.5 Arial;margin:4%}h1{font:36px Georgia}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{text-align:left;vertical-align:top;border:1px solid #b2c5bc;padding:6px;overflow-wrap:anywhere;white-space:pre-wrap}th{background:#e9eddf}tr{break-inside:avoid}@media print{body{font-size:10pt}}</style>',
-      '<body><h1>Import recheck</h1><p>Hunter &amp; Co. · '+(demo?'Fictional parts example':'Private record-level report')+' · '+new Date().toISOString()+'</p>',
+      '<body><h1>Import recheck</h1><p>Hunter &amp; Co. · '+(demo?'Fictional example':'Private record-level report')+' · '+new Date().toISOString()+'</p>',
       '<p>Approved rows '+r.rows+' · First findings '+r.first+' · Cleared '+r.cleared+' · Open '+r.open+' · New '+r.added+'</p>',
       '<p>Exact text comparison. Empty strings appear as [empty]. Record events are labeled (record). A missing record keeps its prior differences open. Verify any intentional changes and the completeness of the original separately.</p>',
       '<table><thead><tr><th>Status</th><th>ID</th><th>Field</th><th>Expected</th><th>First import</th><th>Correction</th></tr></thead><tbody>'];
@@ -201,6 +209,22 @@
   $('show').onchange=()=>{page=0;renderRows();};
   $('prev').onclick=()=>{page--;renderRows();}; $('next').onclick=()=>{page++;renderRows();};
   $('save').onclick=download;
+  $('excel').onclick=()=>{
+    if(!report)return;
+    const feedback=$('excelStatus');
+    try {
+      const file=window.HWCExcel.workbook(report,demo);
+      const url=URL.createObjectURL(file);
+      const link=element('a','Download Excel');
+      link.download=(demo?'example':'private')+'-recheck.xlsx';
+      link.href=url; link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      feedback.textContent='Workbook prepared. Use the blue columns on Findings for your review.';
+    } catch(e) {
+      feedback.textContent=e.message && e.message.startsWith('Use the HTML report')?
+        e.message:'Excel export unavailable. Save the HTML report or reload this page and compare again.';
+    }
+  };
   window.addEventListener('pageshow',e=>{if(e.persisted)invalidate(true);});
   invalidate(true);
   if(new URLSearchParams(location.search).get('example')==='locations')run(true,false,true);

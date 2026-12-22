@@ -51,9 +51,7 @@
     totals = IT.compare(files.old, files['new'], +$('old-key').value, +$('new-key').value, pair[0], pair[1], current);
     if (totals.hold) {
       box.appendChild(el('h4', '', 'Total withheld'));
-      box.appendChild(el('p', '', totals.hold === 'keys' ?
-        'First match every ID exactly once in each file. Look for missing, repeated or reformatted IDs.' :
-        'One or more amounts are blank or outside the supported decimal format. Check them before comparing totals.'));
+      box.appendChild(el('p', '', IT.guidance(totals)));
       return;
     }
     var n = totals.up + totals.down;
@@ -65,6 +63,7 @@
       var item = el('div'); item.appendChild(el('dt','',entry[0])); item.appendChild(el('dd','',entry[1])); dl.appendChild(item);
     });
     box.appendChild(dl);
+    box.appendChild(el('p', 'fine', IT.guidance(totals)));
     if (n) box.appendChild(el('p', '', plural(totals.up, 'record') + ' increased and ' + plural(totals.down, 'record') + ' decreased. ' +
       (n > totals.examples.length ? 'Here are six changes to review.' : 'Check each change against the original list.')));
     totals.examples.forEach(function (cells) {

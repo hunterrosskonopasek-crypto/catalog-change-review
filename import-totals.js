@@ -17,8 +17,8 @@
     const f = (abs % scale).toString().padStart(6, '0').replace(/0+$/, '');
     return (value < 0n ? '−' : '') + (abs / scale).toLocaleString('en-US') + (f ? '.' + f : '');
   }
+  const label = s => s.toLowerCase().replace(/[\s_-]/g, '');
   function fields(a, b, ka, kb) {
-    const label = s => s.toLowerCase().trim().replace(/[\s_-]/g, '');
     const allowed = /^(?:qty|quantity|onhand|available|reserved|allocated|(?:qty|quantity)(?:onhand|available|instock|ordered|received|shipped|allocated|reserved)|(?:stock|available|onhand|inventory|reserved|allocated)(?:qty|quantity)|units|unitsonhand|stock|balance|amount|lineamount|extendedcost|extendedamount)$/;
     function byName(headers, key) {
       const map = new Map();
@@ -35,9 +35,44 @@
     }
     return choices;
   }
+  // A single sum requires one unit across both entire files, even when each ID keeps its own unit.
+  const unitHeader = /^(?:unit|uom|unitofmeasure|unitofmeasurement|(?:base|stock|inventory|qty|quantity|purchase|cost|order|price|selling)uom|(?:order|selling|price)unit)$/;
+  const amountHeader = /^(?:amount|lineamount|extendedcost|extendedamount)$/;
+  function checkUnits(a,b,ka,kb,measure) {
+    if (amountHeader.test(label(measure))) return {basis:'amount'};
+    const positions = file => file.headers.map((h,i) => unitHeader.test(label(h)) ? i : -1).filter(i => i >= 0);
+    const left = positions(a), right = positions(b);
+    if (!left.length && !right.length) return {};
+    const i = left[0], j = right[0];
+    if (left.length !== 1 || right.length !== 1 || i === ka || j === kb ||
+        label(a.headers[i]) !== label(b.headers[j])) return {hold:'unitColumns'};
+    const expected = a.records[0].cells[i].trim();
+    for (const [file,col] of [[a,i],[b,j]]) {
+      for (const row of file.records) {
+        const code = row.cells[col].trim();
+        if (!code || /^(?:null|none|#?n\/a|--?)$/i.test(code)) return {hold:'unitBlank'};
+        if (code !== expected) return {hold:'unitMismatch'};
+      }
+    }
+    return {basis:'unit'};
+  }
+  function guidance(t) {
+    if (t.hold) return {
+      keys:'First match every ID exactly once in each file. Look for missing, repeated or reformatted IDs.',
+      values:'One or more amounts are blank or outside the supported decimal format. Check them before comparing totals.',
+      unitColumns:'The unit columns are missing on one side, ambiguous or unmatched. Use one unit column with the same heading in both files, separate from the ID.',
+      unitBlank:'At least one unit is blank or a placeholder. Fill in the correct unit for every row in both files.',
+      unitMismatch:'Units differ within or between files. Compare one unit at a time and check any unit changes against the source. No conversion is applied.'
+    }[t.hold];
+    if (t.basis === 'amount') return 'Confirm that all amounts use one currency. This total does not check currencies.';
+    if (t.basis === 'unit') return 'All rows use the same unit label. Confirm that pack sizes and definitions agree.';
+    return 'No unit column was recognized. These are numeric totals only. Confirm that all rows use the same unit.';
+  }
   function compare(a,b,ka,kb,ia,ib,result) {
     if (!a.records.length || result.matched !== a.records.length || result.matched !== b.records.length ||
         result.counts.KEY_FORMAT || !result.compared.includes(a.headers[ia])) return {hold:'keys'};
+    const basis = checkUnits(a,b,ka,kb,a.headers[ia]);
+    if (basis.hold) return basis;
     const right = new Map();
     for (const r of b.records) {
       const raw = r.cells[kb];
@@ -58,7 +93,7 @@
       if (d < 0n) { minus -= d; down++; }
       if (d !== 0n && examples.length < 6) examples.push([raw, display(x), display(y), (d>0n?'+':'') + display(d)]);
     }
-    return {before:display(before),after:display(after),plus:display(plus),minus:display(minus),up,down,
+    return {...basis,before:display(before),after:display(after),plus:display(plus),minus:display(minus),up,down,
       net:display(after - before),equal:before===after,examples};
   }
   function coverage(r) {
@@ -78,11 +113,12 @@
     if (totals && !totals.hold) lines.push('', 'Selected field · '+(totals.equal?'equal totals':'different totals')+
       ', '+count(totals.up)+' increased and '+count(totals.down)+' decreased.');
     if (totals && totals.hold) lines.push('', 'The selected total could not be verified.');
+    if (totals) lines.push(guidance(totals));
     lines.push('',coverage(r)?'Partial coverage. Confirm ID choices, blanks, duplicates and unmatched columns before relying on the comparison.':'Check the field map and ID choice before relying on the comparison.',
       'Review differences against the source. Have the implementer correct the export and compare it again.',
       'Formatting differences may be ignored. A matching total or empty finding list does not establish a successful import.',
       'Only counts and review guidance are included. No file contents are attached.');
     return lines.join('\r\n')+'\r\n';
   }
-  return {units,display,fields,compare,coverage,brief};
+  return {units,display,fields,compare,coverage,brief,guidance};
 });

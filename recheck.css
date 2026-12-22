@@ -1,0 +1,44 @@
+.rc .intro{max-width:66rem;margin-top:0;display:grid;grid-template-columns:1.35fr 1fr;gap:5%;align-items:center;padding:3.2rem 0}
+.rc h1{font-size:clamp(2.7rem,5.2vw,4.7rem);max-width:13ch;line-height:1.02;letter-spacing:-.04em;margin:1rem 0}
+.rc .eyebrow{font:bold .75rem/1.5 var(--body);color:var(--accent-dark);letter-spacing:.1em;text-transform:uppercase}
+.rc p{max-width:66ch;margin:1rem 0}
+.rc .intro p{font-size:1.16rem;max-width:44ch;margin:1.3rem 0}
+.rc .intro a{display:inline-block;margin:.8rem}
+.rc .receipt{background:var(--green);color:var(--white);padding:clamp(1.25rem,3.4vw,2.5rem);border-radius:.55rem;box-shadow:0 7px 0 #dddecf}
+.rc .receipt .eyebrow{color:#f7cb9e}
+.rc table{border-collapse:collapse;width:100%;font:1rem/1.5 var(--body);font-variant-numeric:tabular-nums}
+.rc td,.rc th{padding:.85rem .65rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.rc .receipt table{margin:1rem 0}
+.rc .receipt td,.rc .receipt th{padding:.7rem .22rem;text-align:right;border-color:#487361}
+.rc .receipt th:first-child{text-align:left}
+.rc .receipt thead{font-size:.88rem;color:#d2e3d9}
+.rc .receipt p{font-size:1rem;margin:1.3rem 0 0;color:#e8efdc}
+.rc .ok{color:#aeecb0;font-weight:bold}.rc .warn{color:#ffbe92;font-weight:bold}
+.rc .block{border-top:1px solid var(--line);padding:2.2rem 0;scroll-margin-top:1rem}
+.rc h2{margin:.45rem 0;font-size:clamp(1.9rem,4vw,2.7rem);letter-spacing:-.025em}
+.rc .inputs,.rc #metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1.25rem 0}
+.rc .inputs label,.rc .stat{display:block;padding:1rem;background:var(--white);border:1px solid var(--line);border-radius:.45rem;font-size:1rem;font-weight:bold;min-width:0}
+.rc input{display:block;width:100%;min-width:0;margin:.55rem 0 0;padding:.25rem 0;border:0;background:transparent;font-size:.88rem;color:var(--ink)}
+.rc input::file-selector-button,.rc select{font:inherit;padding:.47rem;border-radius:.25rem;border:1px solid #abb7ac;background:var(--soft);color:var(--ink);cursor:pointer}
+.rc :is(button,.button){display:inline-block;background:var(--green);color:white;padding:.85rem 1.12rem;border:1px solid transparent;border-radius:.32rem;font:bold 1rem/1.4 var(--body);text-decoration:none;cursor:pointer}
+.rc .quiet{background:transparent;color:var(--green);border-color:#95a598}
+.rc :is(button,.button):hover{background:var(--accent-dark);color:white}
+.rc button:disabled{opacity:.52;cursor:default}
+.rc summary{cursor:pointer;font-weight:bold}
+.rc .actions{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1rem}
+.rc .stat strong{display:block;font:2.4rem/1.2 var(--display);font-variant-numeric:tabular-nums}
+.rc .stat.open,.rc .stat.new{color:var(--accent-dark)}
+.rc #notice{font-weight:bold;color:var(--accent-dark)}
+.rc .scroll{overflow:auto;margin:.8rem 0;background:var(--white)}
+.rc .scroll table{min-width:44rem;table-layout:fixed}
+.rc .scroll td{white-space:pre-wrap;overflow-wrap:anywhere}
+.rc .scroll th{color:#fff;background:var(--green)}
+.rc .scroll td:first-child{color:var(--accent-dark);font-weight:bold}
+.rc .scroll td.cleared{color:var(--green);background:var(--soft)}
+.rc #review>div{padding:clamp(1.25rem,4vw,3rem);background:var(--soft);border-radius:.42rem}
+.rc footer{padding:1.5rem 0 3rem}
+@media(max-width:810px){.rc .intro{grid-template-columns:1fr;gap:1.3rem;padding:1.75rem 0}.rc .inputs{grid-template-columns:1fr;gap:.55rem}.rc .receipt{max-width:30rem}.rc .top{align-items:flex-start;flex-wrap:wrap;gap:.6rem}.rc .top nav{display:flex;gap:1rem;font-size:.9rem}}
+@media(max-width:520px){.rc .wrap{width:calc(100% - 2rem)}.rc #metrics{gap:.3rem}.rc .stat{padding:.55rem .3rem;font-size:.82rem;text-align:center}.rc .stat strong{font-size:1.65rem}.rc .receipt table{font-size:.9rem}.rc .receipt thead{font-size:.78rem}.rc .receipt{padding:1.05rem}.rc .intro a{margin:.8rem .3rem}.rc .actions{gap:.65rem}.rc button{padding:.75rem .85rem}.rc .inputs label{padding:.65rem 1rem}}
+.rc table{display:table;margin:0}.rc thead{position:static;display:table-header-group}.rc tbody{display:table-row-group}.rc tr{display:table-row;border:0}.rc th,.rc td{display:table-cell;width:auto}
+.rc .receipt th{color:inherit;font:inherit}.rc .receipt thead th{font-weight:bold}.rc .receipt td.ok{color:#aeecb0}.rc .receipt td.warn{color:#ffbe92}.rc .scroll th{font-weight:bold}
+.rc .receipt td{white-space:nowrap}.rc .monogram{display:inline-flex;align-items:center;justify-content:center}.rc .monogram span{align-self:center}

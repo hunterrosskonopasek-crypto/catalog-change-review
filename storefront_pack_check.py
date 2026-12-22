@@ -279,6 +279,8 @@ def review(products, base="", *, check_promotions=False):
 class StoreOnly(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         # Never visit a second host or skip its store rules via a redirect.
+        if fp is not None:
+            fp.close()
         raise BadInput("the store redirected this request. Use the canonical store address or --file")
 
 
@@ -298,6 +300,7 @@ def allowed(base):
     try:
         text = get(base + "/robots.txt").decode("utf-8", "replace")
     except urllib.error.HTTPError as error:
+        error.close()
         if error.code in (404, 410):
             return True
         if error.code in (401, 403):
@@ -341,6 +344,7 @@ def fetch(store, pages, delay):
             data = json.loads(get(f"{base}/products.json?limit=250&page={page}"))
             batch = data["products"]
         except urllib.error.HTTPError as error:
+            error.close()
             raise BadInput(f"the store answered {error.code} for its product feed") from None
         except (urllib.error.URLError, TimeoutError):
             raise BadInput("the store could not be reached") from None

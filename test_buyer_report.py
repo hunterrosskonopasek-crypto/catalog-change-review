@@ -1,4 +1,5 @@
 """Offline regression tests for printed prices, export coverage and input safety."""
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -96,6 +97,28 @@ class BuyerReportTests(unittest.TestCase):
         for value in ("x", [None], [7], {}):
             with patch.object(check, "load", return_value=[{"variants": value}]):
                 self.assertEqual(run("--file", "example.json")[0], 2)
+
+    def test_rejected_responses_are_closed(self):
+        for code, permitted in [(404, True), (410, True), (401, False), (403, False), (429, None)]:
+            body = io.BytesIO()
+            error = HTTPError("https://example.com/robots.txt", code, "error", {}, body)
+            with self.subTest(code=code), patch.object(check, "get", side_effect=error):
+                if permitted is None:
+                    with self.assertRaises(check.BadInput):
+                        check.allowed("https://example.com")
+                else:
+                    self.assertIs(check.allowed("https://example.com"), permitted)
+                self.assertTrue(body.closed)
+        body = io.BytesIO()
+        error = HTTPError("https://example.com/products.json", 503, "unavailable", {}, body)
+        with patch.object(check, "get", side_effect=[b"", error]):
+            with self.assertRaises(check.BadInput):
+                check.fetch("example.com", 1, 1)
+            self.assertTrue(body.closed)
+        body = io.BytesIO()
+        with self.assertRaises(check.BadInput):
+            check.StoreOnly().redirect_request(None, body, 302, "found", {}, "https://new.example")
+        self.assertTrue(body.closed)
 
     def test_rules_failures_and_grouped_disallows_stop_before_the_feed(self):
         for error in (HTTPError("https://example.com/robots.txt", 429, "slow down", {}, None), TimeoutError()):

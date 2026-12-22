@@ -20,6 +20,8 @@ Run the Action between export and import, with the approved file as the baseline
 
 **Same feed, different unit costs?** In this [two-row export](examples/pack-pair/README.md), the ten-pack lists a lower shipping weight than the six-pack and costs $18 more for 30 pieces. [Try both sizes in your browser](https://hwc-catalog-check-pro.marinegnome.chatgpt.site/pack-check) or run the check locally.
 
+**What if a customer skips the middle size?** In this [three-size comparison](examples/pack-pair/three-sizes.md), a case beats two boxes by $4.80. Six sleeves still beat the case by $2.40. [Check the six rows](https://hunterworkflowconsulting.com/pack-price-check#price-proof) with the [sample spreadsheet rows](examples/pack-pair/three-sizes.tsv).
+
 ## Try the example
 
 [Download the source ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/heads/main.zip), unzip it and open the folder that contains `review.py`. Run the example from that folder.

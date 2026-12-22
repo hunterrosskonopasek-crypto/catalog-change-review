@@ -11,7 +11,8 @@
     return n.toLocaleString('en-US');
   }
   function build({products, variants, flagged, held, hits, shared, weights, prices, cleared,
-                  persists, unresolved, skipped, patterns, example, partial, feed, revised}) {
+                  persists, unresolved, skipped, patterns, example, partial, feed, revised,
+                  compareAtEdits, compareAtGap}) {
     const source = example ? 'Fictional example' : partial ? 'Partial store feed' :
       feed ? 'Public store feed' : revised ? 'Revised export' : 'Original export';
     const scope = source + ' · ' + count(products) + (products === 1 ? ' product' : ' products') +
@@ -23,6 +24,7 @@
     add(held, 'Pack counts on hold', 'Purchasing', 'Ask the supplier how many individual pieces ship under the order code. Resolve the label before comparing prices.');
     add(hits, 'SKUs at different prices across listings', 'Catalog', 'Confirm that both listings sell the same unit on the same terms. Check which listings are active.');
     add(shared, 'Shared SKU warnings', 'Warehouse', 'Verify how the order system tells a case from a single piece.');
+    add(compareAtEdits, 'Compare-at price edits', 'Pricing', 'Match each change to the approved promotion sheet and check the live price label for that option.');
     add(persists, 'Products still flagged at reference prices', 'Pricing', 'Compare the approved price sheet with a selectable cart quantity. Check minimums and tiers.');
     add(unresolved, 'Products without a conclusive price comparison', 'Pricing', 'Look up the regular price and quantity terms for each option.');
     add(cleared, 'Products whose price warnings clear at reference prices', 'Merchandising', 'Check promotion dates and compare-at amounts before making a permanent change.');
@@ -31,7 +33,9 @@
     add(patterns, 'Common patterns set aside', 'Operations', 'Confirm whether the repeated pricing, SKU or shipping rule is intentional.');
     const limits = [
       partial ? 'Only part of the store was read. Check a complete export before deciding.' : '',
-      revised ? 'Counts cover the revised file only. Review removed and renamed rows separately.' : '',
+      revised ? 'Price edits compare matched rows. Other checks cover the revised file. Review removed and renamed rows separately.' : '',
+      compareAtGap ? 'Only one file has compare-at prices. Export that column in both files to check changes.' : '',
+      'Confirm scope by source row. Each pack or price row counts separately, even for a repeated SKU.',
       feed ? 'Verify that a shopper can select and buy each option at the stated price.' : '',
       skipped ? 'Variants skipped in the cross-listing SKU check: ' + count(skipped) + '.' : '',
       'Products flagged for pack issues: ' + count(flagged) + '. Counts can overlap. Verify findings against source records before editing.'
@@ -82,7 +86,7 @@ ${rows ? '<table><thead><tr><th>Review item</th><th>Count</th><th>Who can verify
 <p>Hunter &amp; Co. checks one product family against your approved records. The $750 audit covers up to 500 source rows and includes an editable findings file and five worked examples. Each pack or price row counts separately.</p>
 <p><a href="${escape(brief.href)}">${brief.cta}</a> · <a href="${sample}">See five sample findings (PDF)</a></p>
 <small>Opening the inquiry sends ${brief.source === 'Fictional example' ? 'a blank scope request without example data' : 'the counts and issue types'} to Jotform. You decide whether to submit. Confirm scope and availability before payment.</small>
-<p>Preparing a supplier price list for ERP import? <a href="${escape(pack)}">View the $299 offline CSV validator</a> for one business. Requires Python 3.9 or later. Included with Catalog Check Pro.</p></footer></body></html>`;
+<p>Preparing a supplier price list for ERP import? <a href="${escape(pack)}">View the $299 offline CSV validator</a> for one business. Requires Python 3.9 or later. The validator is included with <a href="${site}supplier-bid-comparison">Catalog Check Pro ($149/month)</a>. Use the supplier template for recurring comparisons.</p></footer></body></html>`;
   }
   const api = {build, file};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -738,16 +738,25 @@
     list = list.filter(function (p) { delete p.variantKeys; return p.variants.length; });
     if (!list.length) throw new Error('No priced variants in this export.');
     Object.defineProperty(list, 'columns', {value:Object.keys(c).filter(function (k) { return c[k] >= 0 && k !== 'title'; })});
+    Object.defineProperty(list, 'hasCompareAt', {value:compareColumn >= 0});
     return list;
   }
 
-  // Compare only the base price, SKU and shipping fields. A SKU can itself be
-  // corrected, so identity uses the product handle and each named option.
+  // Match by handle and named options. A SKU or a reference price can change.
+  // Don't turn an omitted optional column into a list of deleted prices.
   function compareExports(before, after) {
     if (!before.columns || !after.columns || JSON.stringify(before.columns) !== JSON.stringify(after.columns)) {
       throw new Error('Export the same columns for both files. Include the same option, SKU and shipping fields.');
     }
     var fields = ['Price'];
+    var coverage = before.hasCompareAt ? (after.hasCompareAt ? 'both' : 'original') :
+      (after.hasCompareAt ? 'revised' : 'neither');
+    if (coverage === 'both') fields.push('Compare-at price');
+    function compareAt(v) {
+      var raw = v.compare_at_price || '';
+      // Keep blanks, explicit zero and malformed source values distinct.
+      return /^\d{1,10}(?:\.\d{1,2})?$/.test(raw) ? (cents(raw) / 100).toFixed(2) : raw;
+    }
     if (before.columns.includes('sku')) fields.push('SKU');
     if (before.columns.includes('grams')) fields.push('Grams');
     if (before.columns.includes('ships')) fields.push('Requires shipping');
@@ -762,6 +771,7 @@
           if (found.has(id)) throw new Error('A variant appears twice in an export. Check handles and options.');
           found.set(id, {
             handle:p.handle, opts:opts, row:v.sourceRow,
+            'Compare-at price':compareAt(v),
             Price: (cents(v.price) / 100).toFixed(2), SKU:v.sku || '',
             Grams:v.weightText === '' ? '' : String(Number(v.weightText)),
             'Requires shipping':v.shipText
@@ -791,7 +801,8 @@
     right.forEach(function (next,id) {
       if (!left.has(id)) { counts.later++; change('Revised only',null,next,''); }
     });
-    return {fields:fields,counts:counts,changes:changes};
+    return {fields:fields,counts:counts,changes:changes,compareAtCoverage:coverage,
+      compareAtEdits:changes.filter(function(row){return row.field==='Compare-at price';}).length};
   }
 
   // Compare the set of base prices for each handle, without pairing variants.
@@ -875,7 +886,7 @@
     report.changes.forEach(function (edit) {
       var cells=[edit.state,edit.handle].concat(edit.opts[0],edit.opts[1],edit.opts[2],
         [edit.oldRow,edit.newRow,edit.field,edit.from,edit.to]);
-      lines.push(cells.map(csvCell).join(','));
+      lines.push(cells.map(reportCell).join(','));
     });
     return lines.join('\r\n')+'\r\n';
   }

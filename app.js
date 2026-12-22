@@ -114,7 +114,7 @@
       issue.appendChild(pair);
       if (f.basket) issue.appendChild(orderExample(f));
       if (P.PRICE_KINDS.includes(f.kind) && P.priceScreen(f).status === 'sensitive')
-        issue.appendChild(el('p', 'row-text', 'This warning clears at the regular (compare-at) prices, so it may only reflect a sale. Check before you change a price.'));
+        issue.appendChild(el('p', 'row-text', 'This warning clears at the reference prices. Check the selected options and promotion dates before changing a price.'));
       li.appendChild(issue);
     });
     return li;
@@ -384,6 +384,8 @@
     // Use aggregate counts only. A product can appear under several kinds.
     brief = window.CatalogBrief.build({
       products:s.products, variants:s.variants, flagged:s.flagged, held:held, hits:hits,
+      compareAtEdits:revised && edits && edits.compareAtEdits,
+      compareAtGap:revised && edits && ['original','revised'].includes(edits.compareAtCoverage),
       skipped:skuReport ? skuReport.skipped : 0, shared:by.same_sku,
       weights:(by.lighter || 0) + (by.same_weight || 0) + (by.weight_missing || 0),
       prices:ref ? 0 : (by.same_price || 0) + (by.costs_less || 0) + (by.unit_price_up || 0),
@@ -491,6 +493,7 @@
       !!note, !!domain, !!prior);
 
     var ask = 'I used the free Shopify pack check.\n' +
+      (prior && edits && edits.compareAtEdits ? 'Please verify compare-at price edits on '+plural(edits.compareAtEdits,'variant','variants')+'.\n' : '') +
       (screen ? 'Please check the promotion terms. At reference prices, '+plural(screen.sensitive,'warning clears','warnings clear')+' and '+plural(screen.persists,'warning remains','warnings remain')+'.\n' : '') +
       (held ? 'Please help verify '+plural(held, 'pack count', 'pack counts')+'.\n' : '') +
       (hits ? 'Please review '+plural(hits,'SKU','SKUs')+' with different prices across products.\n' : '') +
@@ -638,18 +641,21 @@
     setStatus('');
     try { history.replaceState(null,'',location.pathname+'?upload=1'); } catch(e) {}
   }
-  function changeList(first, revised, sample) {
+  function changeList(first, revised, sample, story) {
     var report=P.compareExports(first,revised);
     var result=P.analyze(revised,'');
     var old=P.analyze(first,'');
     var counts=report.counts;
     edits=report;
     $('compare-label').textContent=sample?'Fictional example · Two exports':'Original and revised exports';
-    $('compare-story').textContent=sample
+    $('compare-story').textContent=story || (sample
       ? 'The 12-pack price went from $8.50 to $85.00. Another edit gave the case the same SKU as the single. Check the SKU before importing.'
-      : plural(old.stats.flagged,'flagged product','flagged products')+' in the original, '+count(result.stats.flagged)+' in the revision. Check the edits below even when the counts match.';
+      : plural(old.stats.flagged,'flagged product','flagged products')+' in the original, '+count(result.stats.flagged)+' in the revision. Check the edits below even when the counts match.');
+    var gap=['original','revised'].includes(report.compareAtCoverage);
+    if(gap) $('compare-story').textContent+=' Only the '+report.compareAtCoverage+' file has a compare-at column. Include it in both files to check for edits.';
+    if(!sample && report.compareAtEdits) $('compare-story').textContent+=' Compare-at prices changed on '+plural(report.compareAtEdits,'variant','variants')+'. Check the promotion sheet before publishing.';
     var box=$('compare-counts');
-    [['Edited',counts.edited],['Original only',counts.earlier],['Revised only',counts.later],['Unchanged',counts.same]].forEach(function(pair){
+    [['Edited',counts.edited],['Original only',counts.earlier],['Revised only',counts.later],[gap?'Other fields match':'Unchanged',counts.same]].forEach(function(pair){
       var card=el('div');
       card.append(el('dt','',pair[0]),el('dd','',count(pair[1])));
       box.appendChild(card);
@@ -658,7 +664,11 @@
       var entry=el('li'), options=row.opts.map(function(pair){return pair[1];}).filter(Boolean).join(' / ');
       var detail=row.state;
       if(row.field) {
-        var format=function(v){return v===''?'(blank)':(row.field==='Price'?'$':'')+v;};
+        var format=function(v){
+          if(v==='') return '(blank)';
+          if(row.field==='Compare-at price' && !/^\d{1,10}\.\d{2}$/.test(v)) return 'Check value ('+v+')';
+          return (sample && (row.field==='Price'||row.field==='Compare-at price')?'$':'')+v;
+        };
         detail=row.field+' · '+format(row.from)+' → '+format(row.to);
       }
       entry.append(el('strong','',row.handle+' · '+options),el('span','',detail));
@@ -743,6 +753,12 @@
   var asked = new URLSearchParams(location.search).get('store');
   if (asked && !new URLSearchParams(location.search).has('upload')) { $('store').value = asked; run(asked, true); }
   var params = new URLSearchParams(location.search);
+  if (!params.has('store') && !params.has('upload') && params.get('example') === 'price-edit') {
+    var priceEdit = 'URL handle,Title,Option1 name,Option1 value,Price,Compare-at price,SKU\n'+
+      'shipping-tags,Shipping tags,Pack,6 Pack,6.00,9.00,T6\nshipping-tags,,,12 Pack,15.00,,T12';
+    changeList(P.fromCsv(priceEdit),P.fromCsv(priceEdit.replace('9.00,T6','7.00,T6')),true,
+      'The shelf prices stayed the same. Two six-packs still cost $12 and a twelve-pack costs $15. The reference total for two six-packs fell from $18 to $14. Now the larger pack costs more under both comparisons. Check the promotion sheet before changing the listing.');
+  }
   if (!params.has('store') && !params.has('upload') && params.get('example') === 'promotion') {
     var offerRows = P.fromCsv('URL handle,Title,Option1 name,Option1 value,Price,Compare-at price,SKU\n'+
       'demo-tags,Shipping tags,Pack,6 Pack,6.00,9.00,T6\ndemo-tags,,,12 Pack,15.00,,T12\n'+

@@ -92,7 +92,7 @@
       <p class="fine" id="brief-privacy"></p>
     </details>
     <section id="price-context" hidden aria-labelledby="context-title">
-      <h3 id="context-title">Which warnings depend on a sale price?</h3>
+      <h3 id="context-title">Which warnings remain at reference prices?</h3>
       <p id="context-story"></p>
       <div id="context-filters" role="group" aria-label="Show price warnings"></div>
       <p id="context-count" class="fine" role="status"></p>
@@ -142,13 +142,14 @@
     <h2 id="upload-title">Check a Shopify export</h2>
     <p class="fine">Moving inventory to a new system? <a id="migration" href="import-check.html?example=parts#results">See two stock changes that cancel each other out</a> and compare your own CSV exports.</p>
     <p id="upload-why"></p>
-    <p>Choose a Shopify product CSV with handles, option values, prices and SKUs. Include the compare-at price column to check promotions. Add a revised export to check your edits. If the page lists a selling unit separately, copy its wording into an optional Sold as column on the first row for that product. Both files stay in this browser.</p>
+    <p>Choose a Shopify product CSV with handles, option values, prices and SKUs. Add a revised export to check your edits. Include the compare-at price in both files to catch promotion changes. <a href="?example=price-edit#results" target="_blank" rel="noopener noreferrer">See how a $2 edit changes the comparison</a>. Both files stay in this browser.</p>
+    <p class="fine">If the page lists a selling unit separately, copy its wording into an optional Sold as column on the first row for that product.</p>
     <div class="file-grid">
       <label class="file" for="csv">1. Original export<input id="csv" type="file" accept=".csv,text/csv"></label>
       <label class="file" for="revised">2. Revised export (optional)<input id="revised" type="file" accept=".csv,text/csv" disabled></label>
     </div>
     <p id="csv-state" class="fine" role="status"></p>
-    <p class="fine">Use the same columns, currency and product selection. Matching uses the handle and all option names and values. A renamed option appears separately in each file. Only the base price, SKU, grams and shipping requirement are compared where available. Treat the downloaded rows as a review list. Keep your Shopify import separate.</p>
+    <p class="fine">Use the same columns, currency and product selection. Matching uses the handle and all option names and values. A renamed option appears separately in each file. The check compares base price, compare-at price, SKU, grams and shipping requirement where available. Keep the downloaded review separate from your Shopify import.</p>
     <button type="button" id="clear-files" class="quiet" hidden>Clear files and results</button>
   </section>
 
@@ -161,7 +162,8 @@
         <a id="ask-mail" href="mailto:hunter@hunterworkflowconsulting.com?subject=Pack%20check">Email Hunter instead</a>
         <a href="https://hunterworkflowconsulting.com/data-audits?utm_source=pack-check&amp;utm_medium=tool#catalog" target="_blank" rel="noopener">Read what the audit covers</a>
       </p>
-      <p class="other-option">Preparing a supplier price list for ERP import? <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import" target="_blank" rel="noopener noreferrer">Try the $299 offline validator’s sample</a>. Edition 1 requires Python 3.9 or later. Already included with Catalog Check Pro.</p>
+      <p class="other-option">Preparing one supplier price list for ERP import? <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import" target="_blank" rel="noopener noreferrer">Try the $299 offline validator’s sample</a>. Edition 1 requires Python 3.9 or later.</p>
+      <p class="fine">Comparing bids or checking invoices every month? <a href="https://hunterworkflowconsulting.com/supplier-bid-comparison" target="_blank" rel="noopener noreferrer">See Catalog Check Pro at $149/month</a>. It includes the offline pack. Use the supplier template for these checks and sign in with ChatGPT to subscribe.</p>
     </div>
   </section>
 
@@ -187,7 +189,7 @@
     <p class="intro">The SKU review looks for an exact code on different product handles with different sets of base prices. It includes unavailable listings and marks them when the source provides availability. It skips missing codes, missing handles, malformed prices and prices of 0.00 or 0.01. A match alone cannot confirm identical contents or what a buyer pays.</p>
     <p class="intro">Include Description or Body (HTML) to compare explicit English pack counts against the product text. If an option says “Case of 80” and the description says “Case quantity 800”, its price comparison goes on hold. A missing description or an unrecognized phrase leaves the count unverified.</p>
     <p class="intro">Pack-size comparisons stay within one product. Check quantity rules, discounts, wholesale terms and shipping charges in the cart.</p>
-    <p class="intro">Public checks cover up to 2,500 products. An export can include unavailable or unpublished options. Review those separately. File comparisons use the base price and exclude market prices, compare-at prices and checkout rules. A copied store link runs a fresh public check. It includes no file data.</p>
+    <p class="intro">Public checks cover up to 2,500 products. An export can include unavailable or unpublished options. Review those separately. The check keeps base and compare-at prices separate and excludes market prices and checkout rules. A copied store link runs a fresh public check. It includes no file data.</p>
   </section>
 </main>
 
@@ -200,8 +202,8 @@
 </footer>
 
 <noscript><p class="wrap">This check needs JavaScript, because it runs in your browser rather than on a server.</p></noscript>
-<script src="packcheck.js?v=configuration1"></script>
-<script src="brief.js?v=brief1"></script>
-<script src="app.js?v=lookup1"></script>
+<script src="packcheck.js?v=priceedit1"></script>
+<script src="brief.js?v=priceedit1"></script>
+<script src="app.js?v=priceedit1"></script>
 </body>
 </html>

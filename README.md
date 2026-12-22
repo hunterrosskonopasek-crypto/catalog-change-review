@@ -51,6 +51,10 @@ Open [Compare Shopify CSV files](https://hunterrosskonopasek-crypto.github.io/ca
 
 Both current and earlier [Shopify product export headers](https://help.shopify.com/en/manual/products/import-export/using-csv) are accepted. Include the handle, all option names and values, and base price. Include SKU, grams and shipping requirement to compare them. The same handle and option names and values must appear once per file. A renamed option produces two unmatched records. The review CSV lists field edits and unmatched rows with record numbers, counting the header as record 1. Review it as text to preserve leading zeros. Never import this report as a product file.
 
+## Check a utility bill import by fund
+
+[Try a utility allocation check](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/allocation-check.html) to see why equal invoice totals can hide a cost transfer. Enter an approved allocation, the first import and the recheck as three CSV files. Compare usage and dollars separately and save the differences by bill, line and fund. Three fictional cases work without files. Data stays in the browser. The quote form takes scope details only.
+
 ## Moving a list between systems
 
 [Compare two exports](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/import-check.html) when the same record ID should survive an import. Choose the ID columns and review the number of pairs and shared fields. Files stay in this browser. Repeated IDs and competing matches such as `01` and `001` against `1` need review in the source system. No field values are compared for those ambiguous records. Keep the original files and confirm any proposed match before changing data.

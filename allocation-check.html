@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Compare a utility bill allocation file with the first import and a corrected export. See which fund, unit or period changed. CSV processing stays in your browser.">
+<link rel="canonical" href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/allocation-check.html">
+<link rel="icon" href="data:,">
+<title>Utility allocation check | Hunter &amp; Co. Workflow Consulting</title>
+<style>
+:root{--ink:#112f36;--teal:#066354;--green:#e0f4eb;--muted:#475e63;--line:#cddbd7;--paper:#f5f8f6;--warm:#ffefda;--rust:#813905}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(1110px,92%);margin-inline:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+header .wrap, .row, .between, .brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .wrap,.between{justify-content:space-between}
+header .wrap{padding-block:19px}
+.brand{font-weight:750;line-height:1.24;letter-spacing:-.025em;flex-wrap:nowrap}
+.brand svg{flex:none}
+.local{font-size:.89rem;display:flex;align-items:center;gap:7px;font-weight:650;color:var(--teal)}
+main{padding-bottom:36px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.3rem,5vw,3.85rem);letter-spacing:-.05em;line-height:1.04;font-weight:735;max-width:17ch}
+h2{font-size:1.45rem;letter-spacing:-.035em;line-height:1.25}
+h3{font-size:1.05rem}
+p{color:var(--muted)}
+small,.small{font-size:.89rem;color:var(--muted)}
+a{color:var(--teal);font-weight:670;text-underline-offset:3px}
+button,.button{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--teal);background:white;color:var(--teal);font:inherit;font-size:.925rem;line-height:1.4;font-weight:675;text-decoration:none;cursor:pointer}
+button:hover,.button:hover{background:#edf9f5}
+.primary{background:var(--teal);color:white}
+.primary:hover{background:#034739}
+button:disabled{opacity:.62;cursor:wait}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #1652bb;outline-offset:4px}
+.skip{position:absolute;transform:translateY(-160%);background:#fff;padding:8px;z-index:1}
+.skip:focus{transform:none}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:clamp(24px,6vw,80px);padding:40px 0 32px}
+.hero p{max-width:55ch;margin:17px 0 22px;font-size:1.065rem}
+.hero .note{font-size:.83rem;margin:8px 0 0}
+aside{background:var(--ink);border-radius:18px;color:white;padding:24px;display:grid;gap:10px}
+aside h2{font-size:1.14rem;letter-spacing:-.02em}
+aside .small{color:#c5ded9;font-size:.86rem}
+aside button{display:grid;grid-template-columns:1fr auto;text-align:left;justify-content:initial;gap:12px;background:#214149;border-color:#456067;color:white;padding:11px 14px}
+aside button:hover{background:#30545b}
+aside button:focus-visible{outline-color:white}
+aside button::after{content:"→";font-size:1.25rem;color:#95e6d1}
+aside button strong span{display:block;color:#d0e1e3;font-weight:420;font-size:.83rem;margin-top:2px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(17px,3.1vw,32px);margin-bottom:20px}
+.panel>p,.panel>div>p{margin-top:7px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-block:20px}
+label{font-weight:700;display:block}
+label, .stat{min-width:0}
+input[type=file]{display:block;margin-top:8px;width:100%;min-height:48px;padding:6px;font:inherit;font-size:.86rem;font-weight:400;color:var(--muted);background:var(--paper);border:1px solid #a0b6b1;border-radius:8px;text-overflow:ellipsis}
+input::file-selector-button{background:white;padding:9px 10px;color:var(--ink);border:1px solid var(--line);border-radius:5px;cursor:pointer;font-weight:600;margin-right:9px}
+details{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+summary{cursor:pointer;color:var(--teal);font-weight:650;min-height:32px}
+details p,details button{margin-top:12px}
+code{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere;font-size:.92em}
+#results{scroll-margin-top:14px}
+.eyebrow{text-transform:uppercase;letter-spacing:.1em;font-size:.75rem;font-weight:730;color:var(--teal);margin-bottom:6px}
+.stat{background:var(--paper);padding:15px;border-radius:12px}
+.stat b{display:block;font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:.9rem}
+.ok{background:var(--green);color:#075641}
+.warn,#error{background:var(--warm);color:var(--rust)}
+#error{padding:14px;border-radius:8px;margin-block:12px}
+#issues{padding:0;list-style:none;margin:12px 0 18px}
+#issues li{border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}
+#issues li:last-child{border-bottom:1px solid var(--line)}
+.tag{font-size:.81rem;font-weight:710;padding:5px 9px;border-radius:5px}
+dl.grid{margin:10px 0 0;gap:5px}
+dt{font-size:.82rem;color:var(--muted)}
+dd{margin:0;font-weight:620;white-space:pre-wrap;font-variant-numeric:tabular-nums}
+#files{margin-top:16px}
+#files button{font-size:.85rem}
+#downloads{margin-top:15px}
+.subhead{margin-top:22px}
+footer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line);padding:22px 0 32px}
+[hidden]{display:none!important}
+@media(max-width:760px){
+ .hero{grid-template-columns:1fr;padding:25px 0 20px;gap:22px}
+ header .wrap{padding-block:15px}
+ .brand{font-size:.97rem}
+ aside{padding:18px}
+ .hero p{font-size:1rem;margin:14px 0}
+ .grid{grid-template-columns:1fr;gap:10px}
+ .grid.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .stat{padding:10px 8px;line-height:1.2}
+ .stat b{font-size:1.52rem}
+ .stat span{font-size:.8rem;overflow-wrap:anywhere}
+ dl.grid>div{display:grid;grid-template-columns:30% 1fr;gap:5px}
+ #files button,#downloads button{flex-grow:1}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#select">Skip to file comparison</a>
+<header><div class="wrap">
+<div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#066354"/><path d="M9 9v16m16-16v16M9 17h16" fill="none" stroke="#fff" stroke-width="3"/><circle cx="17" cy="17" r="3" fill="#85e0ba"/></svg>Hunter &amp; Co. Workflow Consulting</div>
+<div class="local"><svg width="17" height="19" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="8" width="14" height="10" rx="2"/><path d="M5 8V6a4 4 0 0 1 8 0v2M9 12v3"/></svg>Runs in this browser</div>
+</div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<div><h1 id="title">Check utility bill allocations</h1>
+<p>A bill can balance while usage and costs land in the wrong fund. Compare an approved file, the first import and a corrected export to see what changed.</p>
+<a class="button primary" href="https://form.jotform.com/263065301224041?whatIs=Import%20check&amp;q4_textarea2=Please%20quote%20an%20independent%20utility%20import%20review%20by%20bill%2C%20line%20and%20funding%20source.%20Scope%20only.%20No%20data%20or%20attachments.%0AApproximate%20bill%20count%20and%20month%20range%3A%0AImport%20and%20recheck%20dates%3A%0AWho%20will%20review%20the%20differences%3A%0AQuote%20needed%20by%3A" target="_blank" rel="noopener noreferrer">Request an independent import review <span aria-hidden="true">↗</span></a>
+<p class="note">For authorized, non-sensitive imports. Share the scope only. No files or results go with your request.</p>
+</div>
+<aside aria-labelledby="exampleTitle">
+<h2 id="exampleTitle">Try a fictional example</h2>
+<div class="small">Each bill total stays the same. Pick a case to see the details.</div>
+<button type="button" data-case="0"><span class="caseText"><strong>Costs and usage shifted<span>One fund gains what another loses.</span></strong></span></button>
+<button type="button" data-case="1"><span class="caseText"><strong>Two months reversed<span>One date still needs a correction.</span></strong></span></button>
+<button type="button" data-case="2"><span class="caseText"><strong>A new error after a fix<span>The amounts recover, but a fund changes.</span></strong></span></button>
+</aside>
+</section>
+<noscript><p class="warn">Enable JavaScript to compare files in this browser.</p></noscript>
+<section id="results" class="panel" aria-labelledby="resultTitle" hidden>
+<div class="eyebrow" id="source"></div>
+<h2 tabindex="-1" id="resultTitle"></h2>
+<p id="explanation"></p>
+<div class="grid stats">
+<div class="stat"><b id="firstCount"></b><span>First import issues</span></div>
+<div class="stat"><b id="resolvedCount"></b><span>Issues fixed</span></div>
+<div class="stat" id="lastStat"><b id="lastCount"></b><span>Recheck issues</span></div>
+</div>
+<p class="small" id="counts"></p>
+<div id="downloads" class="row"></div>
+<h3 class="subhead">Changes by bill and fund</h3>
+<p class="small" id="limit"></p>
+<ul id="issues"></ul>
+<div id="files" class="row"></div>
+<div class="row" style="margin:18px 0 12px"><a href="https://form.jotform.com/263065301224041?whatIs=Import%20check&amp;q4_textarea2=Please%20quote%20an%20independent%20utility%20import%20review%20by%20bill%2C%20line%20and%20funding%20source.%20Scope%20only.%20No%20data%20or%20attachments.%0AApproximate%20bill%20count%20and%20month%20range%3A%0AImport%20and%20recheck%20dates%3A%0AWho%20will%20review%20the%20differences%3A%0AQuote%20needed%20by%3A" target="_blank" rel="noopener noreferrer">Ask for a fixed-price review of an import and one correction ↗</a><span class="small">Only the scope goes in the form. Terms and timing are agreed before work begins.</span></div>
+<p class="small">The check uses the reference you supply. Verify its completeness, permissions and funding rules separately. Keep master totals separate from fund totals.</p>
+</section>
+<section class="panel" aria-labelledby="select">
+<div class="between"><h2 tabindex="-1" id="select">Compare your CSV files</h2><button type="button" id="reset">Clear files and results</button></div>
+<p>Select only authorized, non-sensitive exports. Files stay on this device. The check uses exact usage and USD amounts without rounding or estimating fund shares.</p>
+<div class="grid">
+<label>1. Approved reference<input id="ref" type="file" accept=".csv,text/csv"></label>
+<label>2. First import<input id="first" type="file" accept=".csv,text/csv"></label>
+<label>3. Corrected export<input id="last" type="file" accept=".csv,text/csv"></label>
+</div>
+<div class="row"><button type="button" class="primary" id="run">Compare files</button><span class="small">UTF-8 CSV · 1 MiB and 10,000 rows per file</span></div>
+<p id="error" role="alert" tabindex="-1" hidden></p>
+<details>
+<summary>File layout and comparison rules</summary>
+<p>Use these headers in order. Import IDs into spreadsheets as text to preserve leading zeros.</p>
+<p><code>bill_id,line_id,period,utility,unit,fund,usage,cost_usd</code></p>
+<button type="button" id="template">Download blank CSV template</button>
+<p>Use a unique bill ID across all accounts and dates. Each bill needs a control row with line ID <code>TOTAL</code> and fund <code>MASTER</code>. Add one or more allocation rows with those amounts already split. Each bill, line and fund combination must be unique. Use distinct line IDs when needed.</p>
+<p>Each bill must use one reporting month (YYYY-MM), utility type and unit. Codes are case sensitive, up to 96 characters. Start with a letter or digit. Use only English letters, digits, internal spaces, periods, underscores, hyphens, colons and slashes. Enter signed decimal amounts with up to 20 integer and 12 fractional digits. Omit currency symbols, separators and exponents. Leave no fields blank.</p>
+<p>The reference must balance by bill. The check compares each export with the reference and compares allocated sums against each bill. It flags extra and missing keys, mismatches in period, utility, unit, usage or cost, and broken bill controls. Changing a fund creates a missing key and an extra key. No currency or unit conversion is performed.</p>
+<p>Results count issues, so one row can have several. A fixed issue can coexist with another problem on the same row. The totals CSV groups each snapshot by month, utility, unit and fund. Missing groups have zero rows and blank amounts. Downloaded files remain on your device after clearing the page.</p>
+</details>
+</section>
+</main>
+<footer><div class="wrap between"><a href="recheck.html">Check other kinds of import data</a><span>Hunter &amp; Co. Workflow Consulting · Utility allocation check</span></div></footer>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const header = "bill_id,line_id,period,utility,unit,fund,usage,cost_usd";
+const roles = ["reference","import","recheck"], dims = ["period","utility","unit"];
+const measures = ["usage","cost_usd"], fields = dims.concat(measures);
+const fileInputs = ["ref","first","last"].map($);
+const names = ["Approved reference","First import","Corrected export"];
+const sep = "\u001f", factor = 1000000000000n;
+let generation = 0;
+function amount(value) {
+  const [whole,frac=""] = value.replace(/^-/,"").split(".");
+  return (value.startsWith("-") ? -1n : 1n) * (BigInt(whole)*factor + BigInt(frac.padEnd(12,"0")));
+}
+function format(value, field) {
+  if (typeof value !== "bigint") return value;
+  const n = value < 0n ? -value : value;
+  const tail = String(n % factor).padStart(12,"0").replace(/0+$/,"").padEnd(field.endsWith("cost_usd") ? 2 : 0,"0");
+  return (value < 0n ? "-" : "") + String(n / factor) + (tail ? "." + tail : "");
+}
+function key(...segments) {return segments.join(sep)}
+function cells(line) {
+  // The accepted field alphabet excludes commas, quotes and embedded newlines.
+  return line.split(",").map(cell => cell.length > 1 && cell[0] === '"' && cell.endsWith('"') ? cell.slice(1,-1) : cell);
+}
+function parse(text,index) {
+  const lines = text.replace(/^\uFEFF/,"").split(/\r\n|\r|\n/), rows = new Map();
+  const fail = (n,msg) => {throw Error(names[index] + ", line " + n + ". " + msg)};
+  if (cells(lines.shift()).join(",") !== header) fail(1,"Use the headers in the blank template, in order.");
+  const columns = header.split(",");
+  lines.forEach((line,i) => {
+    if (!line.length) return;
+    const parts = cells(line), n = i+2, row = {};
+    if (parts.length !== 8) fail(n,"Expected eight comma-separated fields.");
+    if (rows.size >= 10000) fail(n,"The maximum is 10,000 rows per file.");
+    columns.forEach((col,j) => {
+      let v = parts[j];
+      if (measures.includes(col)) {
+        if (!/^-?[0-9]{1,20}(?:\.[0-9]{1,12})?$/.test(v)) fail(n,"Enter a plain decimal number in " + col + ".");
+        v = amount(v);
+      } else if (col === "period") {
+        if (!/^[1-9][0-9]{3}-(?:0[1-9]|1[0-2])$/.test(v)) fail(n,"Use a valid YYYY-MM period.");
+      } else if (!/^[a-zA-Z0-9][a-zA-Z0-9_.:/ -]{0,95}$/.test(v) || v.trim() !== v) {
+        fail(n,"Check the required code format for " + col + ".");
+      }
+      row[col] = v;
+    });
+    if ((row.line_id === "TOTAL") !== (row.fund === "MASTER")) fail(n,"Use TOTAL and MASTER together.");
+    const id = key(row.bill_id,row.line_id,row.fund);
+    if (rows.has(id)) fail(n,"Duplicate bill, line and fund combination.");
+    rows.set(id,row);
+  });
+  if (!rows.size) fail(1,"Include at least one bill.");
+  return rows;
+}
+function controls(rows) {
+  const bills = new Map(), issues = new Map();
+  for (const row of rows.values()) {
+    if (!bills.has(row.bill_id)) bills.set(row.bill_id,[]);
+    if (row.fund !== "MASTER") bills.get(row.bill_id).push(row);
+  }
+  for (const [bill,parts] of bills) {
+    const id = key(bill,"TOTAL","MASTER"), master = rows.get(id);
+    const control = msg => issues.set(key(id,"bill_control"), msg);
+    if (!master) control("Missing master");
+    else if (!parts.length) control("No allocations");
+    else if (parts.some(r => dims.some(f => r[f] !== master[f]))) control("Period, utility or unit differs");
+    else for (const field of measures) {
+      const sum = parts.reduce((total,r) => total+r[field],0n);
+      if (sum !== master[field]) issues.set(key(id,"allocated_"+field),"Master " + format(master[field],field) + " / allocated " + format(sum,field));
+    }
+  }
+  return issues;
+}
+function diff(reference, rows) {
+  const issues = controls(rows);
+  for (const id of new Set([...reference.keys(),...rows.keys()])) {
+    const from = reference.get(id), to = rows.get(id);
+    if (!from || !to) issues.set(key(id,"row"),true);
+    else for (const f of fields) if (from[f] !== to[f]) issues.set(key(id,f),true);
+  }
+  return issues;
+}
+function compare(snapshots) {
+  const [reference, first, last] = snapshots;
+  const invalid = controls(reference);
+  if (invalid.size) {
+    const [id,why] = invalid.entries().next().value;
+    throw Error("Reference bill " + id.split(sep)[0] + " fails its control check. " + why + ". Check the approved file.");
+  }
+  const a = diff(reference,first), b = diff(reference,last);
+  const issues = Array.from(new Set([...a.keys(), ...b.keys()])).sort().map(id => {
+    const [bill,line,fund,f] = id.split(sep), k = key(bill,line,fund);
+    let status = !a.has(id) ? "NEW" : b.has(id) ? "PERSISTING" : "RESOLVED";
+    if (status === "RESOLVED" && reference.has(k) && !last.has(k)) status = "ROW_MISSING";
+    if (status === "RESOLVED" && f.startsWith("allocated_") && b.has(key(k,"bill_control"))) status = "UNVERIFIABLE";
+    const values = snapshots.map((s,i) => {
+      const r = s.get(k);
+      if (f === "row") return r ? "Present" : "Absent";
+      if (fields.includes(f)) return r ? format(r[f],f) : "Absent";
+      if (!i) return "Balanced";
+      return (i === 1 ? a : b).get(id) || "No such issue";
+    });
+    return [bill,line,fund,f,...values,status];
+  });
+  return {issues,first:a.size,last:b.size};
+}
+function totals(snapshots) {
+  const groups = snapshots.map(rows => {
+    const g = new Map();
+    for (const r of rows.values()) {
+      const id = key(r.period,r.utility,r.unit,r.fund);
+      if (!g.has(id)) g.set(id,[0,0n,0n]);
+      const x = g.get(id);
+      x[0]++; x[1]+=r.usage; x[2]+=r.cost_usd;
+    }
+    return g;
+  });
+  const result = [["period","utility","unit","fund","snapshot","rows","usage","cost_usd"]];
+  for (const id of Array.from(new Set(groups.flatMap(g => [...g.keys()]))).sort()) {
+    groups.forEach((g,i) => {
+      const v = g.get(id);
+      result.push([...id.split(sep),roles[i],v ? v[0] : 0,v ? format(v[1],"usage") : "",v ? format(v[2],"cost_usd") : ""]);
+    });
+  }
+  return result;
+}
+function encodeCSV(rows) {
+  return rows.map(row => row.map(cell => {
+    let v = String(cell);
+    if (/^[\s]*[=+@-]/.test(v) && !/^-?[0-9]+(?:\.[0-9]+)?$/.test(v)) v = "'" + v;
+    return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v;
+  }).join(",")).join("\r\n")+"\r\n";
+}
+function save(filename, text) {
+  const url = URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url; link.download = filename;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),30000);
+}
+function el(parent, tag, content, cls) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  node.textContent = content;
+  parent.append(node);
+  return node;
+}
+function downloadButton(parent, title, filename, makeText) {
+  const btn = el(parent,"button",title);
+  btn.type = "button"; btn.addEventListener("click",()=>save(filename,makeText()));
+}
+function example(index) {
+  function bill(id,month,east,west,usage,cost,usage2,cost2) {
+    return [[id,"TOTAL",month,"water","gal","MASTER","1000","400.00"],
+            [id,"01",month,"water","gal",east,usage,cost],
+            [id,"01",month,"water","gal",west,usage2,cost2]];
+  }
+  const correct = (id,month) => bill(id,month,"EAST","WEST",600,240,400,160);
+  const moved = bill("A01","2026-06","EAST","WEST",550,220,450,180);
+  const standard = correct("A01","2026-06");
+  let data, note;
+  if (index === 0) {
+    data = [standard,moved,standard.slice().reverse()];
+    note = "The first import moved 50 gallons and $20 from East to West. Both funds now match the approved split. The master bill stayed at 1,000 gallons and $400.";
+  } else if (index === 1) {
+    const july = correct("B02","2026-07"), june = correct("B02","2026-06");
+    data = [[...standard,...july],[...correct("A01","2026-07"),...june],[...standard,...june]];
+    note = "Two bills traded months. The correction puts A01 back in June, but B02 still belongs in July. Its master and two funding rows need attention.";
+  } else {
+    data = [standard,moved,bill("A01","2026-06","EAST","NORTH",600,240,400,160)];
+    note = "The new export assigns the West share to North. The bill balances. West is missing and North is unexpected, so its amounts cannot count as verified fixes.";
+  }
+  return {texts:data.map(rows=>encodeCSV([header.split(","),...rows])),note};
+}
+const labels = {row:"Row",period:"Month",utility:"Utility",unit:"Unit",usage:"Usage",cost_usd:"Cost (USD)",bill_control:"Bill check",allocated_usage:"Allocated usage",allocated_cost_usd:"Allocated cost (USD)"};
+const states = {NEW:"New",RESOLVED:"Fixed",PERSISTING:"Still present",ROW_MISSING:"Row missing",UNVERIFIABLE:"Cannot verify"};
+function render(texts, sample, note) {
+  const snapshots = texts.map(parse);
+  const report = compare(snapshots);
+  $("source").textContent = sample ? "Fictional example" : "Your local comparison";
+  $("resultTitle").textContent = report.last ? "The recheck needs review" : "The recheck matches the reference";
+  $("explanation").textContent = note || "Each export was compared with the approved reference, including a separate check of usage and costs against the master bill.";
+  $("firstCount").textContent = report.first;
+  $("resolvedCount").textContent = report.issues.filter(r => r[7] === "RESOLVED").length;
+  $("lastCount").textContent = report.last;
+  $("lastStat").className = "stat " + (report.last ? "warn" : "ok");
+  $("counts").textContent = snapshots.map((x,i)=>names[i]+" rows "+x.size).join(" · ");
+  const {issues} = report;
+  $("limit").textContent = issues.length > 50 ? "Showing the first 50 of " + issues.length + " issues. Download the findings for every row." : issues.length ? "Each entry represents one field, row or bill check." : "No differences found in the supplied rows.";
+  for (const [bill,line,fund,field,expected,imported,last,state] of issues.slice(0,50)) {
+    const li = el($("issues"),"li","");
+    const top = el(li,"div","","between");
+    el(top,"strong",[bill,"Line "+line,fund,labels[field]].join(" · "));
+    el(top,"span",states[state],"tag "+(state === "RESOLVED" ? "ok" : "warn"));
+    const dl = el(li,"dl","","grid");
+    [expected,imported,last].forEach((v,i)=>{
+      const group = el(dl,"div","");
+      el(group,"dt",["Reference","First import","Recheck"][i]); el(group,"dd",v);
+    });
+  }
+  downloadButton($("downloads"),"Save findings CSV","exceptions.csv",()=>encodeCSV([["bill_id","line_id","fund","field","reference","import","recheck","status"],...issues]));
+  downloadButton($("downloads"),"Save totals CSV","totals.csv",()=>encodeCSV(totals(snapshots)));
+  if (sample) texts.forEach((text,i)=>downloadButton($("files"),"Save sample "+roles[i],"sample-"+roles[i]+".csv",()=>text));
+  $("results").hidden = false;
+  $("resultTitle").focus({preventScroll:true});
+  $("results").scrollIntoView({block:"start"});
+}
+function reset(clear) {
+  generation++;
+  if (clear) fileInputs.forEach(input=>input.value="");
+  $("run").disabled=false;
+  $("error").hidden=true;
+  $("error").textContent="";
+  $("results").hidden=true;
+  ["issues","downloads","files","source","explanation","counts","limit","firstCount","resolvedCount","lastCount","resultTitle"].forEach(id=>$(id).replaceChildren());
+  return generation;
+}
+document.querySelectorAll("[data-case]").forEach(button=>button.addEventListener("click",()=>{
+  reset(true);
+  const sample = example(Number(button.dataset.case));
+  render(sample.texts,true,sample.note);
+}));
+fileInputs.forEach(input=>input.addEventListener("change",()=>reset(false)));
+$("reset").addEventListener("click",()=>{reset(true);$("select").focus()});
+$("template").addEventListener("click",()=>save("allocation-template.csv",header+"\r\n"));
+$("run").addEventListener("click",async()=>{
+  const stamp = reset(false);
+  $("run").disabled=true;
+  try {
+    const files = fileInputs.map(input=>input.files[0]);
+    if (files.some(file=>!file)) throw Error("Select all three CSV files first.");
+    if (files.some(file=>file.size>1048576)) throw Error("Each CSV must be at most 1 MiB.");
+    const texts = await Promise.all(files.map(async(file,i)=>{
+      try {return new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer())}
+      catch {throw Error(names[i]+" could not be read as UTF-8. Check the file and its encoding.")}
+    }));
+    if (stamp === generation) render(texts,false,"");
+  } catch (error) {
+    if (stamp === generation) {
+      reset(false);
+      $("error").textContent=error.message;
+      $("error").hidden=false;
+      $("error").focus();
+    }
+  } finally {
+    if (stamp === generation) $("run").disabled=false;
+  }
+});
+</script>
+</body>
+</html>

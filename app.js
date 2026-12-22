@@ -113,6 +113,8 @@
       pair.appendChild(tag(f.kind, f.big));
       issue.appendChild(pair);
       if (f.basket) issue.appendChild(orderExample(f));
+      if (P.PRICE_KINDS.includes(f.kind) && P.priceScreen(f).status === 'sensitive')
+        issue.appendChild(el('p', 'row-text', 'This warning clears at the regular (compare-at) prices, so it may only reflect a sale. Check before you change a price.'));
       li.appendChild(issue);
     });
     return li;
@@ -206,7 +208,7 @@
     });
   }
   var screen = null, matches = [], shown = 0, examplePrices = false;
-  var choices = {all:'All',persists:'Still flagged',sensitive:'Clears at reference',unclear:'Needs evidence',none:'Both fields blank'};
+  var choices = Object.assign({all:'All'}, P.PRICE_STATUS);
   function clearPrices(){
     screen = null; matches = []; shown = 0; examplePrices = false;
     if (!$('price-context')) return;
@@ -381,6 +383,7 @@
     if (prior && (hits || previous)) summary += ' SKUs with different prices went from '+count(previous)+' to '+count(hits)+'. Verify removed and renamed rows separately.';
     if (held) summary += ' ' + plural(held, 'pack comparison is', 'pack comparisons are') +
       ' on hold for a quantity check and excluded from the flagged total. See the reasons below or download all rows.';
+    if (screen && screen.sensitive) summary += ' ' + plural(screen.sensitive, 'price warning clears', 'price warnings clear') + ' at reference prices. The download marks them.';
     if (note) {
       title = 'Partial check · ' + name;
       summary += ' ' + note;
@@ -515,7 +518,7 @@
 
   $('download').addEventListener('click', function () {
     if (!state.result) return;
-    var blob = new Blob([P.toCsv(state.result, state.domain, true)], { type: 'text/csv;charset=utf-8' });
+    var blob = new Blob(['\uFEFF' + P.toCsv(state.result, state.domain, true, true)], { type: 'text/csv;charset=utf-8' });
     var a = el('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'pack-check-' + (state.name === 'Fictional example' ? 'example' : state.domain || 'export').replace(/[^a-z0-9.-]/g, '-') + '.csv';

@@ -153,6 +153,9 @@
     return amount > 1 ? amount : null;
   }
 
+  var PRICE_KINDS = ['same_price', 'costs_less', 'unit_price_up'];
+  var PRICE_STATUS = { persists: 'Still flagged', sensitive: 'Clears at reference', unclear: 'Needs evidence', none: 'No compare-at amount' };
+
   function priceScreen(issue) {
     var a = issue.small, b = issue.big;
     function result(status, reason) { return {status:status, reason:reason}; }
@@ -161,7 +164,8 @@
       return result('unclear', 'Compare-at data is missing for at least one option.');
     if (!a.reference || !b.reference)
       return result('unclear', 'Check the listed prices and any compare-at amounts. A compare-at amount must exceed the listed price.');
-    if (!a.compareAt && !b.compareAt) return result('none', 'Both compare-at amounts are blank.');
+    if (!a.compareAt && !b.compareAt) return result('none', a.compareState === 'zero' || b.compareState === 'zero' ?
+      'Neither option has a compare-at amount.' : 'Both compare-at amounts are blank.');
     // Products of cents, quantities and percentages can exceed Number.MAX_SAFE_INTEGER.
     var small = BigInt(a.reference), big = BigInt(b.reference);
     var left = big * BigInt(a.qty), right = small * BigInt(b.qty);
@@ -181,7 +185,7 @@
     var seen = new Set();
     report.items.forEach(function (item) {
       item.issues.forEach(function (issue) {
-        if (!['same_price','costs_less','unit_price_up'].includes(issue.kind)) return;
+        if (!PRICE_KINDS.includes(issue.kind)) return;
         var check = priceScreen(issue);
         seen.add(item.handle || item.product);
         if (check.status !== 'none') out[check.status]++;
@@ -321,14 +325,16 @@
   function side(variant, label, qty, tier) {
     var base = exactPrice(variant.price);
     var raw = variant.compare_at_price, comparison = exactPrice(raw);
+    // Some stores write 0.00 instead of a blank when there is no compare-at price.
+    var zero = raw === 0 || (typeof raw === 'string' && /^0+(?:\.0+)?$/.test(raw.trim()));
     var state = raw === undefined ? 'missing' :
-      raw === null || (typeof raw === 'string' && !raw.trim()) ? 'blank' :
+      raw === null || (typeof raw === 'string' && !raw.trim()) ? 'blank' : zero ? 'zero' :
       base && comparison > base ? 'higher' : 'invalid';
     var price = cents(variant.price);
     if (price <= 1) price = NaN; // $0.00 and $0.01 are placeholders, not prices
     return {
       compareAt: comparison, compareState: state,
-      reference: state === 'blank' ? base : state === 'higher' ? comparison : null,
+      reference: state === 'blank' || state === 'zero' ? base : state === 'higher' ? comparison : null,
       sourceRow: Number.isSafeInteger(variant.sourceRow) && variant.sourceRow >= 2 ? variant.sourceRow : 0,
       label: label, qty: qty, tier: tier === undefined ? null : tier, price: price,
       grams: typeof variant.grams === 'number' ? variant.grams : Number(variant.grams) || 0,
@@ -877,10 +883,15 @@
     return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   }
 
-  function toCsv(result, domain, includeExamples) {
-    var q = csvCell;
+  // includeReference adds the compare-at outcome for the web download. Automated
+  // reports leave it off and keep their original columns.
+  function toCsv(result, domain, includeExamples, includeReference) {
+    var q = includeReference === true ? reportCell : csvCell;
     function price(c) { return isNaN(c) ? '' : (c / 100).toFixed(2); }
-    var lines = [['store', 'product', 'product_url', 'variant_group', 'check', 'smaller_pack', 'smaller_units', 'smaller_price', 'bigger_pack', 'bigger_units', 'bigger_price', 'note', 'listed'].join(',')];
+    function reference(side) { return side.reference ? price(side.reference) : ''; }
+    var columns = ['store', 'product', 'product_url', 'variant_group', 'check', 'smaller_pack', 'smaller_units', 'smaller_price', 'bigger_pack', 'bigger_units', 'bigger_price', 'note', 'listed'];
+    if (includeReference === true) columns.push('smaller_reference_price', 'bigger_reference_price', 'at_reference_prices', 'reference_note');
+    var lines = [columns.join(',')];
     function put(items, listed) {
       items.forEach(function (it) {
         it.issues.forEach(function (f) {
@@ -889,8 +900,13 @@
             b.smallCount + ' x ' + f.small.qty + ' total ' + money(b.smallTotal) + ' and ' +
             b.bigCount + ' x ' + f.big.qty + ' total ' + money(b.bigTotal) +
             '. Check contents and cart rules.';
-          lines.push([domain || '', it.product, it.url, it.variantGroup, f.label, f.small.label, f.small.qty, price(f.small.price),
-            f.big.label, f.big.qty, price(f.big.price), f.text + example, listed].map(q).join(','));
+          var screen = includeReference === true && PRICE_KINDS.includes(f.kind) ? priceScreen(f) : null;
+          var state = screen && screen.status === 'sensitive' && listed === 'to check' ? 'clears at reference prices' : listed;
+          var cells = [domain || '', it.product, it.url, it.variantGroup, f.label, f.small.label, f.small.qty, price(f.small.price),
+            f.big.label, f.big.qty, price(f.big.price), f.text + example, state];
+          if (includeReference === true) cells = cells.concat(screen ?
+            [reference(f.small), reference(f.big), PRICE_STATUS[screen.status], screen.reason] : ['', '', '', '']);
+          lines.push(cells.map(q).join(','));
         });
       });
     }
@@ -902,7 +918,7 @@
 
   return {
     countGuard: countGuard, parsePack: parsePack, packInfo: packInfo, packAxis: packAxis, analyze: analyze, normalizeDomain: normalizeDomain,
-    priceContext: priceContext, priceContextCsv: priceContextCsv, productCounts: productCounts,
+    priceScreen: priceScreen, PRICE_KINDS: PRICE_KINDS, PRICE_STATUS: PRICE_STATUS, priceContext: priceContext, priceContextCsv: priceContextCsv, productCounts: productCounts,
     crossSku: crossSku, crossSkuCsv: crossSkuCsv,
     compareExports: compareExports, changeCsv: changeCsv, parseCsv: parseCsv, fromCsv: fromCsv, toCsv: toCsv, money: money, pounds: pounds, KIND_LABEL: KIND_LABEL
   };

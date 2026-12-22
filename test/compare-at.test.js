@@ -31,7 +31,10 @@ test('distinguish omitted fields, blanks, invalid prices and unambiguous referen
   assert.equal(first(null,20).small.reference,1000);
   assert.equal(first(null,20).big.compareAt,2000);
   assert.equal(first(null,20).status,'sensitive');
-  for (const value of [0,0.01,-1,10,9,'12.005','1e2','0x10','1,200','NaN',Infinity,{},true,'=12']) {
+  assert.equal(first(null,0).status,'none');
+  assert.equal(first(null,'0.00').big.reference,1000);
+  assert.equal(first(20,'0.00').big.compareState,'zero');
+  for (const value of [0.01,-1,10,9,'12.005','1e2','0x10','1,200','NaN',Infinity,{},true,'=12']) {
     assert.equal(first(null,value).status,'unclear');
     assert.equal(first(null,value).big.reference,null);
   }

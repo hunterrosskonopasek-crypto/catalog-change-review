@@ -233,7 +233,7 @@ function summaryText(o) {
   const top = confirmed.filter(r => r._priceContext === 'persists' || r._priceContext === 'none')
     .sort((a, b) => b._gap - a._gap).slice(0, 10);
   if (top.length) {
-    lines.push('Largest prorated gaps for review, excluding warnings that clear or lack usable data. Blank compare-at fields have no reference check.');
+    lines.push('Largest prorated gaps for review, excluding warnings that clear or lack usable data. Blank or zero compare-at fields have no reference check.');
     top.forEach((r, i) => lines.push((i + 1) + '. ' + r.product + (r.variant_group ? ' (' + r.variant_group + ')' : '') + ': ' + r.what_the_store_shows +
       ' Gap $' + Number(r.gap_per_bigger_pack).toLocaleString('en-US', { minimumFractionDigits: 2 }) + ', ' + r.gap_direction + '.'));
     lines.push('');

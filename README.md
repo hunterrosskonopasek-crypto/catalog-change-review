@@ -19,7 +19,7 @@ Opening the inquiry passes counts and issue types to Jotform for your review. Th
 
 ## Check which price warnings change during a promotion
 
-[Try the fictional shipping tags and key rings](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=promotion#results). Two six-packs cost $12 at the listed prices, while each twelve-pack costs $15. Substituting the higher compare-at amount changes the comparison for the tags. The warning for the rings remains.
+[Try the fictional shipping tags and key rings](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=promotion#results). Two six-packs cost $12 at the listed prices, while each twelve-pack costs $15. Substituting the higher compare-at amount changes the comparison for the tags. The warning for the rings remains. The downloaded rows list both reference prices and mark the tags as clearing at reference prices. Automated reports keep their original columns. A compare-at amount of 0.00 counts as no compare-at price in every report.
 
 Choose a Shopify export with `Compare-at price` or `Variant Compare At Price`. The price review appears when a flagged group includes a higher or invalid comparison amount. Filter the cards or download every price check with its source records. Each product counts once. A product only clears when every price warning on it clears. Missing data, ambiguous groupings and blank fields stay separate from a confirmed price change. A reference price cannot establish what a shopper previously paid.
 

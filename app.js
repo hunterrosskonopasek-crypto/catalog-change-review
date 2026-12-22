@@ -162,38 +162,120 @@
   function clearSkus() {
     skuReport = null; skuShown = 0; skuDemo = false;
     if (!$('sku-review')) return;
+    if ($('sku-lookup')) {
+      $('sku-lookup').hidden = true;
+      $('sku-code').value = '';
+      resetSkuView();
+    }
     $('sku-review').hidden = true;
     $('sku-groups').textContent = $('sku-scope').textContent = '';
     $('sku-more').hidden = true;
+  }
+
+  function skuCard(group) {
+    var card = el('article', 'sku-card');
+    var label = el('h4', '', 'SKU ');
+    label.appendChild(el('code','',group.sku));
+    var head = el('div','sku-head');
+    head.append(label, el('span','',count(group.prices)+' base prices'));
+    card.appendChild(head);
+    group.rows.slice(0,8).forEach(function(row) {
+      var entry = el('div','sku-record');
+      var product = el('div','sku-name');
+      product.appendChild(el('strong','',row.title || row.handle));
+      product.appendChild(el('small','',row.handle + (row.options ? ' · '+row.options : '')));
+      var source = row.sourceRow ? 'CSV record '+count(row.sourceRow) : 'Listing';
+      if (row.available !== null) source += row.available ? ' · Listed available' : ' · Unavailable';
+      entry.append(product,el('span','sku-source',source),
+        el('b','sku-price',(row.price/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})));
+      card.appendChild(entry);
+    });
+    if(group.rows.length > 8) card.appendChild(el('p','fine','Showing 8 of '+count(group.rows.length)+' rows. The download includes every row for this SKU.'));
+    return card;
   }
 
   function moreSkus() {
     if (!skuReport) return;
     var end = Math.min(skuShown + 12, skuReport.groups.length);
     for (; skuShown < end; skuShown++) {
-      var group = skuReport.groups[skuShown];
-      var card = el('article', 'sku-card');
-      var label = el('h4', '', 'SKU ');
-      label.appendChild(el('code','',group.sku));
-      var head = el('div','sku-head');
-      head.append(label, el('span','',count(group.prices)+' base prices'));
-      card.appendChild(head);
-      group.rows.slice(0,8).forEach(function(row) {
-        var entry = el('div','sku-record');
-        var product = el('div','sku-name');
-        product.appendChild(el('strong','',row.title || row.handle));
-        product.appendChild(el('small','',row.handle + (row.options ? ' · '+row.options : '')));
-        var source = row.sourceRow ? 'CSV record '+count(row.sourceRow) : 'Listing';
-        if (row.available !== null) source += row.available ? ' · Listed available' : ' · Unavailable';
-        entry.append(product,el('span','sku-source',source),
-          el('b','sku-price',(row.price/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})));
-        card.appendChild(entry);
-      });
-      if(group.rows.length > 8) card.appendChild(el('p','fine','Showing 8 of '+count(group.rows.length)+' rows. The download includes every row for this SKU.'));
-      $('sku-groups').appendChild(card);
+      $('sku-groups').appendChild(skuCard(skuReport.groups[skuShown]));
     }
     $('sku-more').hidden = skuShown >= skuReport.groups.length;
     $('sku-more').textContent = 'Show more SKUs (' + count(skuReport.groups.length - skuShown) + ' left)';
+  }
+
+  function resetSkuView() {
+    $('sku-match').textContent = $('sku-status').textContent = '';
+    $('sku-match').hidden = $('sku-clear').hidden = true;
+    $('sku-groups').hidden = false;
+    $('sku-more').hidden = !skuReport || skuShown >= skuReport.groups.length;
+  }
+
+  function findSku(code) {
+    if (!$('sku-lookup') || $('sku-lookup').hidden || !skuReport) return;
+    resetSkuView();
+    if (!code.trim()) {
+      $('sku-status').textContent = 'Enter the complete SKU to find a price difference.';
+      $('sku-code').focus();
+      return;
+    }
+    var index = skuReport.groups.findIndex(function (group) { return group.sku === code; });
+    $('sku-groups').hidden = $('sku-more').hidden = true;
+    $('sku-clear').hidden = false;
+    if (index === -1) {
+      $('sku-status').textContent = 'No price difference matched that exact SKU in the listings checked.';
+      return;
+    }
+    $('sku-match').appendChild(skuCard(skuReport.groups[index]));
+    $('sku-match').hidden = false;
+    $('sku-status').textContent = 'Match ' + count(index + 1) + ' of ' +
+      count(skuReport.groups.length) + ' SKU groups. The CSV includes all findings.';
+  }
+
+  // Read only an incoming public store fragment. Typed searches never change the URL.
+  function linkedSku() {
+    var query = new URLSearchParams(location.search);
+    if (query.has('upload') || query.has('example') || query.getAll('store').length !== 1 ||
+        location.hash.indexOf('#sku=') !== 0) return '';
+    try {
+      var code = decodeURIComponent(location.hash.slice(5));
+      return code.trim() && !/[\r\n\x00]/.test(code) ? code : '';
+    } catch (badEncoding) { return ''; }
+  }
+
+  function openLinkedSku(code) {
+    if (!code || !$('sku-lookup')) return false;
+    if ($('sku-lookup').hidden) {
+      var note = ' No matching SKU price difference was found in the listings checked.';
+      if (!$('results-summary').textContent.endsWith(note)) $('results-summary').textContent += note;
+      return false;
+    }
+    $('sku-code').value = code;
+    findSku(code);
+    $('sku-code').focus({preventScroll:true});
+    $('sku-review').scrollIntoView({block:'start'});
+    return true;
+  }
+
+  if ($('sku-lookup')) {
+    $('sku-lookup').addEventListener('submit', function (event) {
+      event.preventDefault();
+      findSku($('sku-code').value);
+    });
+    $('sku-code').addEventListener('input', resetSkuView);
+    $('sku-clear').addEventListener('click', function () {
+      $('sku-code').value = '';
+      resetSkuView();
+      $('sku-code').focus();
+    });
+    window.addEventListener('hashchange', function () {
+      if (state.busy || !state.domain || state.name !== state.domain ||
+          new URLSearchParams(location.search).get('store') !== state.domain) return;
+      var code = linkedSku();
+      if (!code) return;
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      openLinkedSku(code);
+    });
   }
 
   if ($('sku-review')) {
@@ -334,7 +416,7 @@
     setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
   });
 
-  function render(name, domain, result, note, products, prior) {
+  function render(name, domain, result, note, products, prior, requestedSku) {
     var s = result.stats, n = s.flagged, aside = result.setAside || [];
     var holds = result.holds || [];
     var held = holds.reduce(function (n, g) { return n + g.count; }, 0);
@@ -370,10 +452,12 @@
       skuDemo = name === 'Fictional example';
       $('sku-scope').textContent = (prior ? 'Revised file. ' : '')+
         'Prices use the source currency. The same code may refer to different packs or promotions.';
+      if (domain && note) $('sku-scope').textContent += ' ' + note;
       $('sku-next').href = skuDemo ? '#upload' : '#ask';
       $('sku-next').textContent = skuDemo ? 'Check your own export' : 'Ask about a catalog review';
       moreSkus();
       $('sku-review').hidden = false;
+      if ($('sku-lookup')) $('sku-lookup').hidden = !domain || name !== domain;
     }
     if (skuReport && !hits && s.variants && skuReport.skipped === s.variants) {
       summary += ' No usable SKU and price pairs for a cross-product check.';
@@ -428,6 +512,7 @@
     var hasPrice = ['same_price', 'costs_less', 'unit_price_up'].some(function (key) { return s.byKind[key] > 0; });
     tools.hidden = !hasPrice;
     if ($('order-options')) $('order-options').hidden = !hasPrice && !hits;
+    if (requestedSku && openLinkedSku(requestedSku)) return;
     $('results').focus({ preventScroll: true });
     $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
@@ -466,7 +551,7 @@
     $('upload').hidden = false;
   }
 
-  async function run(input) {
+  async function run(input, fromStoreLink) {
     if (state.busy) return;
     ++fileRead;
     resetInquiry(); forgetFiles();
@@ -487,8 +572,9 @@
       if (note) offerUpload('Choose a product export to check beyond this partial result.');
       setStatus('');
       $('store').value = domain;
+      var requestedSku = fromStoreLink && linkedSku();
       try { history.replaceState(null, '', '?store=' + encodeURIComponent(domain)); } catch (e) { /* file:// */ }
-      render(domain, domain, P.analyze(got.products, domain), note, got.products);
+      render(domain, domain, P.analyze(got.products, domain), note, got.products, null, requestedSku);
     } catch (err) {
       if (err.code === 'busy') {
         setStatus('The store is limiting requests. Choose a product export below to continue.', true);
@@ -655,7 +741,7 @@
     if(!location.hash)$('upload').scrollIntoView();
   }
   var asked = new URLSearchParams(location.search).get('store');
-  if (asked && !new URLSearchParams(location.search).has('upload')) { $('store').value = asked; run(asked); }
+  if (asked && !new URLSearchParams(location.search).has('upload')) { $('store').value = asked; run(asked, true); }
   var params = new URLSearchParams(location.search);
   if (!params.has('store') && !params.has('upload') && params.get('example') === 'promotion') {
     var offerRows = P.fromCsv('URL handle,Title,Option1 name,Option1 value,Price,Compare-at price,SKU\n'+

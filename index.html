@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23163c31'/%3E%3Ctext x='9' y='23' font-family='Georgia,serif' font-size='20' fill='%23fffefa'%3EH%3C/text%3E%3Ccircle cx='25' cy='20' r='2' fill='%23bd4b29'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=brief1">
+<link rel="stylesheet" href="styles.css?v=lookup1">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the check</a>
@@ -108,6 +108,17 @@
     <section id="sku-review" hidden aria-labelledby="sku-heading">
       <h3 id="sku-heading">Same SKU, different prices</h3>
       <p id="sku-scope"></p>
+      <form id="sku-lookup" class="check" role="search" aria-label="Search SKU price differences" autocomplete="off" hidden>
+        <label for="sku-code">Find an exact SKU in this review</label>
+        <div class="check-row">
+          <input id="sku-code" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="sku-help">
+          <button type="submit">Find SKU</button>
+          <button type="button" id="sku-clear" class="quiet" hidden>Show list</button>
+        </div>
+        <p class="fine" id="sku-help">Match capital letters, spaces and leading zeros. Your search stays in this browser.</p>
+        <p id="sku-status" role="status" aria-atomic="true"></p>
+      </form>
+      <div id="sku-match" hidden></div>
       <div id="sku-groups"></div>
       <div class="actions">
         <button id="download-sku" type="button">Download SKU review (CSV)</button>
@@ -190,6 +201,6 @@
 <noscript><p class="wrap">This check needs JavaScript, because it runs in your browser rather than on a server.</p></noscript>
 <script src="packcheck.js?v=reference1"></script>
 <script src="brief.js?v=brief1"></script>
-<script src="app.js?v=reference1"></script>
+<script src="app.js?v=lookup1"></script>
 </body>
 </html>

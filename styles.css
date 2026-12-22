@@ -80,7 +80,10 @@ mark{background:var(--mark);box-shadow:0 0 0 1px var(--mark-edge);color:inherit;
 #sku-review{margin:1.45rem 0 1.1rem;padding:clamp(1rem,3vw,1.8rem);background:var(--soft);border-radius:8px}
 #sku-heading{margin:0;font:1.6rem/1.18 var(--display);color:var(--green)}
 #sku-scope{margin-top:.45rem;max-width:46rem}
-#sku-groups{display:grid;gap:1rem;margin:1rem 0}
+#sku-lookup{max-width:39rem;margin-top:1rem}
+#sku-status:not(:empty){margin-top:.7rem;font-weight:700;color:var(--green)}
+#sku-match,#sku-groups{display:grid;gap:1rem;margin:1rem 0}
+@media(max-width:42rem){#sku-lookup .check-row{flex-direction:column}#sku-lookup input{width:100%;flex:auto}}
 .sku-card{background:var(--white);border:1px solid #c5d1c3;border-radius:6px;overflow:hidden;overflow-wrap:anywhere}
 .sku-head{background:var(--green);color:white;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4rem 1rem;padding:.7rem 1.1rem;font-size:.88rem}
 .sku-head h4{margin:0;font-size:.87rem;letter-spacing:.05em}

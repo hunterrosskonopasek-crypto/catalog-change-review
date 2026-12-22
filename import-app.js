@@ -2,7 +2,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); }, IC = window.ImportCheck;
   var files = { old: null, 'new': null }, SHOWN = 10, MAX = 60e6;
-  var FORM = 'https://form.jotform.com/263065301224041?whatIs=Catalog&q4_textarea2=', MAIL = 'mailto:hunter@hunterworkflowconsulting.com?subject=Import%20check&body=';
+  var FORM = 'https://form.jotform.com/263065301224041?whatIs=Import%20check&q4_textarea2=', MAIL = 'mailto:hunter@hunterworkflowconsulting.com?subject=Import%20check&body=';
   var LABEL = {
     MISSING_IN_TARGET: ['Missing record', 'Missing records'], EXTRA_IN_TARGET: ['Extra record', 'Extra records'],
     DUPLICATE_KEY_SOURCE: ['Repeated ID, old file', 'Repeated IDs, old file'], DUPLICATE_KEY_TARGET: ['Repeated ID, new file', 'Repeated IDs, new file'],
@@ -131,8 +131,8 @@
     $('inquiry-note').textContent = r ?
       'The form opens with record and finding counts only. Check the message before you submit it.' :
       'The inquiry opens without file data or example results.';
-    var words = r ? 'I ran the free import check.\nOld file: ' + plural(r.oldRecords, 'record') + '. New file: ' + plural(r.newRecords, 'record') + '.\nRecords paired: ' + num(r.matched) + '. Shared fields checked per pair: ' + num(r.compared.length) + '.\nFindings: ' + num(r.findings.length) + '.\nI would like a price for the full review.'
-      : 'I would like a price for an import review.';
+    var words = r ? 'I ran the free import check.\nOld file: ' + plural(r.oldRecords, 'record') + '. New file: ' + plural(r.newRecords, 'record') + '.\nRecords paired: ' + num(r.matched) + '. Shared fields checked per pair: ' + num(r.compared.length) + '.\nFindings: ' + num(r.findings.length) + '.\nI would like a quote for an import check.\nOld system:\nNew system:\nWhat the list holds:\nResults needed by:'
+      : 'I would like a quote for an import check.\nOld system:\nNew system:\nWhat the list holds:\nAbout how many records:\nResults needed by:';
     $('ask-form').href = FORM + encodeURIComponent(words);
     $('ask-mail').href = MAIL + encodeURIComponent(words);
     $('ask-title').textContent = r && r.findings.length ? 'Want every difference written up?' : 'Want a person to check the import?';

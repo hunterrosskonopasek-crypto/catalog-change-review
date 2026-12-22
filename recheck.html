@@ -10,10 +10,10 @@
 <link rel="canonical" href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/recheck.html">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="recheck.css">
+<link rel="stylesheet" href="recheck.css?v=pair1">
 <script defer src="importcheck.js?v=totals1"></script>
-<script defer src="recheck.js"></script>
-<script defer src="recheck-ui.js"></script>
+<script defer src="recheck.js?v=pair1"></script>
+<script defer src="recheck-ui.js?v=pair1"></script>
 </head>
 <body class="rc">
 <a class="skip" href="#files">Skip to file selection</a>
@@ -36,16 +36,29 @@
 </aside></section>
 <section id="files" class="wrap block" aria-labelledby="choose">
 <h2 id="choose">Choose three CSV files</h2>
-<p>Put the unique ID in column one. Keep the same headers in each export. Row order can change. Each file stays in your browser.</p>
+<p>By default, put the unique ID in column one and use the same headers in all three files. For renamed columns or a part stocked at several sites, choose <strong>Match columns</strong>. Your files stay in this browser.</p>
+<aside class="location-example">
+<div><strong>One part, two stockrooms.</strong> Both counts were fixed. One stockroom now orders singles instead of cases.</div>
+<button id="locations" class="quiet" type="button">Try two stockrooms</button>
+</aside>
 <div class="inputs">
 <label>1 &nbsp; Approved original<input type="file" accept=".csv,text/csv" id="baseline"></label>
 <label>2 &nbsp; First import<input type="file" accept=".csv,text/csv" id="first"></label>
 <label>3 &nbsp; Corrected import<input type="file" accept=".csv,text/csv" id="corrected"></label>
 </div>
+<div class="actions"><button type="button" id="match" class="quiet" aria-expanded="false" aria-controls="mapping" disabled>Match columns</button></div>
+<section id="mapping" hidden aria-labelledby="mapTitle">
+<h3 id="mapTitle" tabindex="-1">What identifies one record?</h3>
+<p>Choose a stable ID. Add a second field only when both are needed, such as part and site. A change to either identifier appears as a missing record and an extra record.</p>
+<div id="keyChoices" class="keyChoices"></div>
+<p>Check each pairing. Exact header matches are preselected. Every column must be used once.</p>
+<div id="pairs"></div>
+<p id="pairState" role="status"></p>
+</section>
 <div class="actions"><button type="button" id="run" disabled>Check the correction</button><button type="button" id="reset" class="quiet">Clear everything</button></div>
 <p id="notice" role="status" aria-live="polite"></p>
 <details><summary>File limits and counting rules</summary>
-<p>Use UTF-8 CSV, up to 3,000 records, 2 to 32 columns and 4 MB per file. Use up to 100 characters per heading, 240 per ID and 12,000 per value. Column names and IDs must be unique and free of leading or trailing spaces. Blank lines are skipped.</p>
+<p>Use UTF-8 CSV, up to 3,000 records, 2 to 32 columns and 4 MB per file. Use up to 100 characters per heading, 240 per ID field and 12,000 per value. Use unique column names and unique IDs or pairs without leading or trailing spaces. Blank lines are skipped. All three exports need the same number of columns. Keep at least one field to compare.</p>
 <p>This check compares exact text. For example, 01 and 1 differ. It counts each changed field and each missing or unexpected record. If a record disappears, its earlier differences stay open, and its absence counts as a new issue. If a missing record comes back with a wrong field, its record issue stays open and the field is flagged too. Review intentional edits with the source owner.</p>
 </details>
 <noscript>Enable JavaScript for local comparison or use the review link below.</noscript>
@@ -67,7 +80,7 @@
 <section class="wrap block" id="review" aria-labelledby="offer"><div>
 <div class="eyebrow">For project teams and implementation partners</div>
 <h2 id="offer">Need a second pair of eyes?</h2>
-<p>Ask Hunter &amp; Co. for a fixed price to compare exports, match renamed fields, prepare an Excel issue list and check one corrected file. Your team makes the changes. We confirm scope, timing and terms in writing before work begins.</p>
+<p>Ask Hunter &amp; Co. for a fixed price to verify your field matches, compare exports, prepare an Excel issue list and check one corrected file. Your team makes the changes. We confirm scope, timing and terms in writing before work begins.</p>
 <p id="privacy">Start with the type of records and your deadline. Leave out customer details and attachments.</p>
 <div class="actions"><a id="form" class="button" target="_blank" rel="noreferrer noopener" href="https://form.jotform.com/263065301224041?whatIs=Import%20check">Request a quote</a>
 <a id="mail" href="mailto:hunter@hunterworkflowconsulting.com?subject=Import%20check">Ask by email</a></div>

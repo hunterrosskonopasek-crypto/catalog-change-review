@@ -25,6 +25,22 @@
 .rc :is(button,.button):hover{background:var(--accent-dark);color:white}
 .rc button:disabled{opacity:.52;cursor:default}
 .rc summary{cursor:pointer;font-weight:bold}
+.rc .location-example{display:flex;align-items:center;gap:1rem;padding:1.15rem 1.35rem;justify-content:space-between;background:#edf1e6;border-left:4px solid var(--green);border-radius:.3rem}
+.rc .location-example div{max-width:50ch;line-height:1.5}
+.rc .location-example button{flex:none}
+.rc #mapping{padding:1.5rem 0 .5rem}
+.rc #mapping h3{font:1.7rem/1.2 var(--display);margin:.6rem 0;scroll-margin-top:1rem}
+.rc .keyChoices,.rc .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;border-radius:.4rem}
+.rc .keyChoices{padding:1rem;background:#e7eddd}
+.rc .pair{grid-template-columns:minmax(0,.8fr) repeat(2,minmax(0,1fr));border:1px solid var(--line);background:var(--white);margin:.6rem 0;padding:1rem}
+.rc #mapping label,.rc .pair div{display:block;font-size:.9rem;min-width:0}
+.rc #mapping select,.rc .pair strong{display:block;font-size:1rem;width:100%;min-width:0;margin-top:.35rem;min-height:2.75rem;overflow-wrap:anywhere}
+.rc #mapping select{background:white}
+.rc .pair strong{color:var(--green);padding:.55rem 0}
+.rc #mode,.rc .rowGuide{overflow-wrap:anywhere}
+.rc .rowGuide{display:block;margin-top:.7rem;line-height:1.4}
+.rc #pairState{font-weight:bold}
+@media(max-width:720px){.rc .location-example{flex-direction:column;align-items:flex-start}.rc .keyChoices,.rc .pair{grid-template-columns:minmax(0,1fr);gap:.65rem}.rc .pair strong{min-height:0;padding:0}}
 .rc .actions{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1rem}
 .rc .stat strong{display:block;font:2.4rem/1.2 var(--display);font-variant-numeric:tabular-nums}
 .rc .stat.open,.rc .stat.new{color:var(--accent-dark)}

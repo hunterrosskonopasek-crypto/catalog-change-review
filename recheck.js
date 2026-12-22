@@ -28,7 +28,7 @@
     if (value.length > limit) throw new Error(where + ' has a long ' + kind + '. Limit it to ' + limit + ' characters.');
   }
 
-  function table(input, name, reference) {
+  function table(input, name, reference, checkStructureOnly = false) {
     if (!Array.isArray(input) || input.length < 2 || input.length > 3001) {
       throw new Error(name + ' needs one header and 1 to 3,000 data rows.');
     }
@@ -66,7 +66,7 @@
             reference.some(h => !columns.has(h)))) {
           throw new Error(name + ' must use the exact baseline headers with the same ID column first.');
         }
-      } else {
+      } else if (!checkStructureOnly) {
         const id = row[0];
         label(id, false, where);
         const canonical = id.normalize('NFC');
@@ -127,5 +127,76 @@
     return result;
   }
 
-  return Object.freeze({ review });
+  // Check the original structure before reordering any cells. Dropping an
+  // unmatched column would make an incomplete comparison look successful.
+  function layouts(tables) {
+    if (!Array.isArray(tables) || tables.length !== 3) throw Error('Choose three exports.');
+    const names = ['Original','First import','Correction'];
+    const headers = names.map((name, i) => table(tables[i], name, null, true).headers);
+    if (headers.some(h => h.length !== headers[0].length)) {
+      throw Error('Match the number of columns in all three exports. This comparison checks every column.');
+    }
+    return headers;
+  }
+
+  function mapped(tables, plan) {
+    const heads = layouts(tables);
+    const columns = heads[0].map((_, i) => i);
+    const size = columns.length;
+    function unique(a, n) {
+      return Array.isArray(a) && a.length === n && new Set(a).size === n &&
+        Array.from(a).every(i => Number.isInteger(i) && i >= 0 && i < size);
+    }
+    const keys = plan && plan.keys;
+    if (!Array.isArray(keys) || ![1,2].includes(keys.length) || keys.length >= size || !unique(keys,keys.length)) {
+      throw Error('Choose one or two distinct identifiers and leave at least one field to compare.');
+    }
+    if (!unique(plan.first, size) || !unique(plan.corrected, size)) {
+      throw Error('Match each column once in each export. Check for unassigned or repeated columns.');
+    }
+    const maps = [columns, plan.first, plan.corrected];
+    const fields = columns.filter(i => !keys.includes(i));
+    const mapping = columns.map(i => ({
+      source:heads[0][i], first:heads[1][plan.first[i]], corrected:heads[2][plan.corrected[i]],
+      key:keys.indexOf(i)+1
+    }));
+    const codes = new Map(), labels = new Map(), canonical = new Map();
+    const names = ['Original','First import','Correction'];
+    const normalized = tables.map((rows, t) => {
+      const map = maps[t];
+      const out = [[heads[0][keys[0]], ...fields.map(i => heads[0][i])]];
+      for (let n=1; n<rows.length; n++) {
+        const row = rows[n], parts = keys.map(i => row[map[i]]);
+        const where = names[t]+' data record '+n;
+        parts.forEach(k => label(k, false, where));
+        // Tuple encoding is unambiguous even if a code itself includes punctuation.
+        const raw = JSON.stringify(parts);
+        const canon = JSON.stringify(parts.map(k => k.normalize('NFC')));
+        if (canonical.has(canon) && canonical.get(canon)!==raw) {
+          throw Error(where+' has an ambiguous ID. Check Unicode spelling across exports.');
+        }
+        canonical.set(canon, raw);
+        if (!codes.has(raw)) {
+          const code = String(codes.size+1);
+          codes.set(raw, code);
+          labels.set(code, {id:parts.length===1 ? parts[0] : raw, positions:[null,null,null]});
+        }
+        const code = codes.get(raw), found = labels.get(code);
+        if (found.positions[t] !== null) throw Error(where+' has a duplicate ID. Choose fields that identify one row.');
+        found.positions[t]=n;
+        out.push([code, ...fields.map(i => row[map[i]])]);
+      }
+      return out;
+    });
+    const result = review(...normalized);
+    result.mapping = mapping;
+    result.keys = keys.map(i => heads[0][i]);
+    for (const issue of result.issues) {
+      const ref = labels.get(issue.id);
+      issue.id = ref.id;
+      issue.positions = ref.positions;
+    }
+    return result;
+  }
+  return Object.freeze({ review, layouts, mapped });
 });

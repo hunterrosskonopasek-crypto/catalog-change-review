@@ -1,0 +1,4 @@
+bill_id,line_id,period,utility,unit,fund,usage,cost_usd
+EXAMPLE-01,TOTAL,2026-06,electricity,kWh,MASTER,10000,1500.00
+EXAMPLE-01,01,2026-06,electricity,kWh,FEDERAL,7600,1140.00
+EXAMPLE-01,01,2026-06,electricity,kWh,STATE,2400,360.00

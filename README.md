@@ -18,6 +18,8 @@ Run the Action between export and import, with the approved file as the baseline
 
 **Need 23 pieces?** For the fictional SKU `00017`, buying 24 pieces can cost 25 cents less. [Check the three order totals](examples/erp-pack-staging/case-or-each.md#what-if-you-need-23-pieces) or [compare two pack sizes with your prices](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#pack-choice).
 
+**Same feed, different unit costs?** In this [two-row export](examples/pack-pair/README.md), the ten-pack lists a lower shipping weight than the six-pack and costs $18 more for 30 pieces. [Try both sizes in your browser](https://hwc-catalog-check-pro.marinegnome.chatgpt.site/pack-check) or run the check locally.
+
 ## Try the example
 
 [Download the source ZIP](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/archive/refs/heads/main.zip), unzip it and open the folder that contains `review.py`. Run the example from that folder.

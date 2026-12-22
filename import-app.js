@@ -73,14 +73,59 @@
       row.appendChild(el('strong',cells[3].startsWith('+') ? 'offset-up':'offset-down',cells[3])); box.appendChild(row);
     });
   }
+  function renderValue() {
+    var panel = $('worth'), box = $('amounts'), pair = measures[+$('measure').value];
+    panel.hidden = true; box.textContent = '';
+    if (!current || !pair) return;
+    var v = window.InventoryValue.analyze(files.old, files['new'], +$('old-key').value, +$('new-key').value, pair, current);
+    if (!v) return;
+    panel.hidden = false;
+    $('basis').hidden = sampled || !!v.hold;
+    if (v.hold) {
+      var reason = {
+        keys:'First pair every record with one identical ID in each file.',
+        numbers:'Use a number for each quantity and a nonnegative cost for every unit. Use a decimal point and up to six decimal places, without separators or currency symbols.',
+        cost:'Include one matching Unit cost column in each file.',
+        currency:'Check for mixed, blank or unmatched currencies. Use one three-letter currency code across both files.',
+        basis:'Check pack sizes and units. Keep the same unit and pack columns and values for each part across both files.'
+      };
+      box.appendChild(el('p','', 'Inventory value withheld. ' + reason[v.hold]));
+      return;
+    }
+    var money = window.InventoryValue.format;
+    if (!sampled && !$('confirmed').checked) {
+      box.appendChild(el('p','fine','Confirm the basis above to compare ' + v.quantity + ' × ' + v.cost + '.'));
+      return;
+    }
+    box.appendChild(el('h4','', 'Inventory value ' + (v.net ? 'change ' + money(v.net,true) + (v.code ? ' ' + v.code : '') : 'unchanged')));
+    var list = el('dl','totals-panel');
+    [['Old value',money(v.before)],['New value',money(v.after)],['Quantity effect',money(v.qtyEffect,true)],['Cost effect',money(v.costEffect,true)]].forEach(function (entry) {
+      var item=el('div'); item.appendChild(el('dt','',entry[0])); item.appendChild(el('dd','',entry[1])); list.appendChild(item);
+    });
+    box.appendChild(list);
+    box.appendChild(el('p','fine',v.quantity + ' × ' + v.cost + '. Quantity effect uses old unit costs. Cost effect applies each cost change to the new quantity. These are differences between files. Verify the cause before making an adjustment.'));
+    if (!v.changed) return;
+    box.appendChild(el('p','',plural(v.changed,'record') + ' with a change in quantity or cost.' +
+      (v.offset ? ' ' + num(v.offset) + ' with unchanged line value.' : '') + (v.changed>5?' Showing the five largest value changes.':'')));
+    v.top.forEach(function (t) {
+      var row=el('div','offset-row');
+      row.appendChild(el('strong','',t.id));
+      row.appendChild(el('span','', 'Qty ' + money(t.qty,true) + ' / cost ' + money(t.reprice,true)));
+      row.appendChild(el('strong',t.delta<0n?'offset-down':'offset-up',money(t.delta,true)));
+      box.appendChild(row);
+    });
+    var next=el('a','value-next','Ask about an independent review of the differences');
+    next.href='#review'; box.appendChild(next);
+  }
+  $('confirmed').addEventListener('change',renderValue);
   function offerTotals(result) {
     current = result;
     measures = IT.fields(files.old, files['new'], +$('old-key').value, +$('new-key').value);
     $('balance').hidden = !measures.length;
     fill($('measure'), measures.map(function (pair) { return files.old.headers[pair[0]]; }), 0);
-    drawTotals();
+    drawTotals(); renderValue();
   }
-  $('measure').addEventListener('change', drawTotals);
+  $('measure').addEventListener('change', function () { $('confirmed').checked = false; drawTotals(); renderValue(); });
   $('save-brief').addEventListener('click', function () {
     if (!current) return;
     var words = IT.brief(current, totals, sampled, LABEL);
@@ -93,6 +138,7 @@
   function hideResults() {
     clearTimeout(pending);
     totals = current = null; measures = [];
+    $('confirmed').checked = false; $('amounts').textContent = ''; $('worth').hidden = true;
     $('totals').textContent = ''; $('measure').textContent = ''; $('balance').hidden = true;
     $('go').disabled = !(files.old && files['new']);
     $('results').hidden = true;
@@ -209,8 +255,8 @@
   });
   function partsExample() {
     $('check').reset();
-    files.old = IC.parse('Part ID,Description,On hand,Reserved\nFILTER-07,Filter,32,2\nBELT-14,Belt,16,0\nSEAL-03,Seal,40,6\nCAP-02,Cap,12,1');
-    files['new'] = IC.parse('Part ID,Description,On hand,Reserved\nBELT-14,Belt,24,0\nSEAL-03,Seal,40,6\nCAP-02,Cap,12,1\nFILTER-07,Filter,24,2');
+    files.old = IC.parse('Part ID,Description,On hand,Reserved,Unit cost,Currency\nFILTER-07,Filter,32,2,45,USD\nBELT-14,Belt,16,0,15,USD\nSEAL-03,Seal,40,6,3,USD\nCAP-02,Cap,12,1,5,USD');
+    files['new'] = IC.parse('Part ID,Description,On hand,Reserved,Unit cost,Currency\nBELT-14,Belt,24,0,15,USD\nSEAL-03,Seal,40,6,3,USD\nCAP-02,Cap,12,1,5,USD\nFILTER-07,Filter,24,2,45,USD');
     sampled = true; ready(); run(true);
   }
   $('parts').addEventListener('click', partsExample);

@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23163c31'/%3E%3Ctext x='9' y='23' font-family='Georgia,serif' font-size='20' fill='%23fffefa'%3EH%3C/text%3E%3Ccircle cx='25' cy='20' r='2' fill='%23bd4b29'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="import.css?v=totals1">
+<link rel="stylesheet" href="import.css?v=value1">
 </head>
 <body class="import">
 <a class="skip" href="#main">Skip to the check</a>
@@ -48,7 +48,7 @@
           <button type="button" id="clear" class="quiet" hidden>Clear files and results</button>
         </div>
       </form>
-      <p class="fine">Free. CSV files only. Both files stay in this browser and nothing is sent to Hunter &amp; Co.</p>
+      <p class="fine">Free. Your CSVs stay in this browser. For a value comparison, include a unique ID, <b>On hand</b> and <b>Unit cost</b> in each file.</p>
       <p id="status" class="status" role="status" aria-live="polite"></p>
     </div>
     <figure class="hero-example" aria-label="Example of one record in both systems">
@@ -62,8 +62,8 @@
       <figcaption>Fictional example. Three fields need a look. The cost only changed its formatting, so it isn't counted.</figcaption>
       <div class="offset-example">
         <h2>100 parts in. 100 parts out.</h2>
-        <p>Eight filters disappeared and eight belts appeared. A total alone would miss both changes.</p>
-        <button type="button" class="quiet" id="parts">Try the parts example</button>
+        <p>Eight $45 filters disappeared and eight $15 belts appeared. The count stayed at 100, but the inventory value fell by $240. Try the fictional example below.</p>
+        <button type="button" class="quiet" id="parts">See where the $240 went</button>
       </div>
     </figure>
   </section>
@@ -77,6 +77,10 @@
         <label>Compare totals for <select id="measure"></select></label>
       </div>
       <div id="totals" aria-live="polite"></div>
+      <div id="worth" hidden>
+        <label id="basis"><input type="checkbox" id="confirmed"> I checked that both exports cover the same stock and date, use one currency and price each part in the same unit as its quantity.</label>
+        <div id="amounts" aria-live="polite"></div>
+      </div>
       <p class="fine">Only add quantities with the same unit or amounts in the same currency. Confirm the export dates and filters match.</p>
     </section>
     <dl id="counts" class="counts"></dl>
@@ -114,8 +118,11 @@
 
   <aside class="wrap pack-offer" aria-labelledby="pack-title">
     <div><h2 id="pack-title">Preparing a supplier price list?</h2>
-      <p>Check pack sizes, SKUs and units of measure in a supplier CSV before import. The offline SKU and UOM ERP Data Pack costs $299 once and requires Python 3.9 or later. It’s a separate tool for supplier files.</p></div>
-    <a class="button" href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack" target="_blank" rel="noopener noreferrer">View the $299 data pack</a>
+      <p>Check pack sizes, SKUs and units of measure in a supplier CSV before import. The offline SKU and UOM ERP Data Pack costs $299 once and requires Python 3.9 or later. One business per license. This tool checks supplier pricing files in USD. It doesn’t reconcile inventory or make changes in your ERP.</p></div>
+    <div class="pack-links">
+      <a class="button" href="https://hunterkonopasek.gumroad.com/l/sku-uom-erp-data-pack?wanted=true&amp;utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import" target="_blank" rel="noopener noreferrer">Buy the $299 pack on Gumroad</a>
+      <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import" target="_blank" rel="noopener noreferrer">Check the file format and license</a>
+    </div>
   </aside>
   <section class="explain wrap" aria-labelledby="finds-title">
     <h2 id="finds-title">What it finds</h2>
@@ -150,6 +157,7 @@
 <noscript><p class="wrap">This check needs JavaScript, because it runs in your browser rather than on a server.</p></noscript>
 <script src="importcheck.js?v=totals1"></script>
 <script src="import-totals.js?v=totals1"></script>
-<script src="import-app.js?v=import1"></script>
+<script src="inventory-value.js?v=value1"></script>
+<script src="import-app.js?v=value1"></script>
 </body>
 </html>

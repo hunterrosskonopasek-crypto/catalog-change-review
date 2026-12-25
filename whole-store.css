@@ -1,0 +1,22 @@
+/* The whole-store check offer page. Loaded after styles.css and only by whole-store-check.html. */
+.hero h1{max-width:16ch}
+.offer-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem 1.5rem;margin-top:1.8rem}
+.points{list-style:none;margin:1.2rem 0 0;padding:0;display:grid;gap:.9rem;max-width:46rem}
+.points li{padding-left:1.3rem;position:relative}
+.points li::before{content:"";position:absolute;left:0;top:.62em;width:.5rem;height:.5rem;border-radius:50%;background:var(--accent)}
+.points strong,.steps strong{color:var(--green)}
+.table-scroll{overflow-x:auto;margin-top:1.6rem}
+.table-scroll:focus-visible{outline-offset:6px}
+.sample{margin-top:0;min-width:40rem;font-variant-numeric:tabular-nums}
+.sample caption{caption-side:bottom;text-align:left;font-size:.9rem;color:var(--muted);padding-top:.7rem}
+.sample tbody th{width:26%}
+.sample td:last-child{white-space:nowrap;color:var(--ink)}
+.steps{margin:1.4rem 0 0;padding:0;list-style:none;counter-reset:step;display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+.steps li{counter-increment:step;background:var(--white);border:1px solid var(--line);border-top:4px solid var(--green);border-radius:6px;padding:1rem 1.1rem 1.2rem}
+.steps li::before{content:counter(step);display:block;font:1.7rem/1 var(--display);color:var(--accent-dark);margin-bottom:.5rem}
+.steps strong{display:block;margin-bottom:.25rem}
+.fine-light{font-size:.9rem;color:#d5ddd1;margin-top:1rem}
+.questions{margin:1.2rem 0 0;max-width:46rem}
+.questions dt{font-family:var(--display);font-size:1.2rem;color:var(--green);margin-top:1.4rem}
+.questions dd{margin:.35rem 0 0}
+@media(max-width:44rem){.offer-actions .button{width:100%;text-align:center}}

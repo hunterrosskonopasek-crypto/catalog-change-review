@@ -67,6 +67,17 @@ Both current and earlier [Shopify product export headers](https://help.shopify.c
 
 [Compare two exports](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/import-check.html) when the same record ID should survive an import. Choose the ID columns and review the number of pairs and shared fields. Files stay in this browser. Repeated IDs and competing matches such as `01` and `001` against `1` need review in the source system. No field values are compared for those ambiguous records. Keep the original files and confirm any proposed match before changing data.
 
+## Price changes between two reads of a store
+
+A store's public list shows today's prices only. `tools/price_changes.js` saves a dated read of the public product list, then sets two reads of the same store side by side: which prices went up or down and by how much, which did not move (by brand), and which pack and price rows are new or gone since the earlier read.
+
+```
+node tools/price_changes.js snapshot yourstore.com --out reads
+node tools/price_changes.js compare reads/yourstore.com --out reports
+```
+
+Save the earlier read before a price update goes in. Nothing public shows what a price was afterwards. An unchanged price is a fact about the listing, not a finding: check it against the supplier notice. The whole-store check order page is `whole-store-check.html`, with a sample spreadsheet in `samples/`.
+
 Run `node --test test/*.test.js` for the pack rules, file comparison and operator checks.
 
 Built by Hunter & Co. Workflow Consulting LLC. Not affiliated with Shopify.

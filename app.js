@@ -488,6 +488,15 @@
     $('more').hidden = true;
     if (n) showMore();
     showSetAside(holds.concat(aside));
+    /* The paid whole-store check is offered only after a live store read with enough flagged products
+       for its five-row refund promise to be a fair test. Nothing about the store is added to the link. */
+    var order = $('order');
+    if (order) {
+      order.hidden = !(domain && name === domain && n >= 5);
+      if (!order.hidden) $('order-text').textContent = 'This free check reads product data. For $195, Hunter & Co. goes through the whole store at ' +
+        domain + ', confirms each pack and price row on the product page a shopper sees, sets aside rows that come only from a sale or a hidden option, ' +
+        'and emails one spreadsheet within two business days. Nothing is changed in your store.';
+    }
     $('results').hidden = false;
     renderBrief(result, held, hits, name === 'Fictional example' || name === 'Example revision',
       !!note, !!domain, !!prior);
@@ -537,6 +546,7 @@
     clearPrices();
     clearSkus();
     if ($('order-options')) $('order-options').hidden = true;
+    if ($('order')) $('order').hidden = true;
     $('copy-link').hidden=true;
     $('ask-title').textContent = originalHeading;
     $('ask-form').textContent = 'Ask Hunter about a review';

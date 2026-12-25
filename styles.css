@@ -115,6 +115,11 @@ mark{background:var(--mark);box-shadow:0 0 0 1px var(--mark-edge);color:inherit;
 .row .tag{padding:.7rem .7rem .7rem 1.8rem}
 .row .tag::before{left:.6rem}
 #more{margin-top:1.2rem}
+.order{margin-top:1.6rem;padding:clamp(1rem,3vw,1.6rem);background:var(--white);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:6px;overflow-wrap:anywhere}
+.order h3{font-family:var(--display);font-size:1.3rem;color:var(--green)}
+.order p{margin-top:.7rem;max-width:44rem}
+.order .actions{margin-top:1rem}
+@media(max-width:44rem){.order .button{width:100%;text-align:center}}
 .aside{margin-top:2rem;display:grid;gap:.8rem}
 .set-aside{border:1px solid var(--line);border-radius:6px;padding:.9rem 1.1rem;background:var(--white)}
 .set-aside summary{cursor:pointer;font-weight:700;color:var(--green)}

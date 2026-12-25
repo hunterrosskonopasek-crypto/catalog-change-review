@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pack price gap study</title>
+<meta name="claude:search" content="A data study by Hunter &amp; Co. Workflow Consulting (HWC) about pack-size pricing on Shopify stores. In two passes on 22 and 25 December 2026 (UTC), a scanner read product data from the public product feeds of 3,227 US Shopify stores taken from a public directory. On 56 of them (1.73%), in the narrower count, it flagged a bigger pack listed $25.00 or more away from the listed price of the same quantity in a smaller pack. Each is an automated flag, not a reviewed finding.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A data study by Hunter &amp; Co. Workflow Consulting (HWC) about pack-size pricing on Shopify stores. In two passes on 22 and 25 December 2026 (UTC), a scanner read product data from the public product feeds of 3,227 US Shopify stores taken from a public directory. On 56 of them (1.73%), in the narrower count, it flagged a bigger pack listed $25.00 or more away from the listed price of the same quantity in a smaller pack. Each is an automated flag, not a reviewed finding.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<style>
+:root{
+  /* Layout: one left-aligned column, 46rem wide, on a grey plane; figures sit on white plates with hairline borders; a condensed sans carries labels and numerals, a serif carries the reading text. */
+  --plane:#f4f5f7;
+  --surface:#ffffff;
+  --ink:#14171c;
+  --ink-2:#4a5360;
+  --rule:#d9dde3;
+  --accent:#1757ac;
+  /* data colors: blue counts stores and pairs, orange marks gap dollars */
+  --series:#257de0;
+  --series-track:#cce3fd;
+  --gap:#f47230;
+  --gap-soft:#fbd9c8;
+  --axis:#b9bfc8;
+  --font-display:Bahnschrift,"DIN Alternate","Avenir Next Condensed","Roboto Condensed","Helvetica Neue",Arial,sans-serif;
+  --font-ui:Bahnschrift,"Avenir Next","Segoe UI",Roboto,system-ui,sans-serif;
+  --font-body:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --plane:#0d0f12;
+    --surface:#16191e;
+    --ink:#eceff3;
+    --ink-2:#b3bbc6;
+    --rule:#2a2f37;
+    --accent:#84b9f3;
+    --series:#338ced;
+    --series-track:#1b3558;
+    --gap:#e76624;
+    --gap-soft:#4a2a1a;
+    --axis:#454c57;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --plane:#0d0f12;
+  --surface:#16191e;
+  --ink:#eceff3;
+  --ink-2:#b3bbc6;
+  --rule:#2a2f37;
+  --accent:#84b9f3;
+  --series:#338ced;
+  --series-track:#1b3558;
+  --gap:#e76624;
+  --gap-soft:#4a2a1a;
+  --axis:#454c57;
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--plane);color:var(--ink);font-family:var(--font-body);font-size:1.0625rem;line-height:1.6;font-variant-numeric:lining-nums;overflow-wrap:break-word}
+.topbar{height:.5rem;background:var(--ink)}
+.wrap{max-width:46rem;margin:0 auto;padding:0 1.25rem 4rem}
+p{margin:0 0 1rem;max-width:65ch;text-wrap:pretty}
+a{color:var(--accent);text-decoration-thickness:.08em;text-underline-offset:.15em}
+a:focus-visible,summary:focus-visible,li[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.skip{position:absolute;left:-999rem;top:.75rem;background:var(--surface);color:var(--ink);padding:.5rem .75rem;font-family:var(--font-ui);font-size:.875rem;border:1px solid var(--ink)}
+.skip:focus{left:1rem}
+
+/* masthead */
+.mast{padding:2.5rem 0 0}
+.kicker{font-family:var(--font-ui);font-size:.8125rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin:0 0 .75rem;max-width:none}
+h1{font-family:var(--font-display);font-weight:700;font-stretch:semi-condensed;font-size:clamp(2.375rem,8vw,4rem);line-height:1;letter-spacing:-.01em;margin:0 0 1.25rem;max-width:11em;text-wrap:balance}
+.dek{font-size:1.1875rem;line-height:1.45;margin:0 0 .875rem;max-width:38rem}
+.dek-note{font-family:var(--font-ui);font-size:.9375rem;line-height:1.45;color:var(--ink-2);margin:0 0 1.75rem;max-width:38rem}
+.facts{margin:0;border-top:1px solid var(--ink);font-family:var(--font-ui);font-size:.875rem;line-height:1.45}
+.facts div{display:grid;grid-template-columns:6.25rem minmax(0,1fr);column-gap:1rem;padding:.5rem 0;border-bottom:1px solid var(--rule)}
+.facts dt,.facts dd{margin:0}
+.facts dt{color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em;font-size:.75rem;padding-top:.125rem}
+
+/* stat tiles: a ruled strip */
+.tiles{list-style:none;margin:2.5rem 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem 1.25rem}
+.tiles li{border-top:3px solid var(--ink);padding-top:.625rem}
+.t-val{display:block;font-family:var(--font-display);font-weight:700;font-stretch:semi-condensed;font-size:2.5rem;line-height:1;letter-spacing:-.01em}
+.t-lab{display:block;font-family:var(--font-ui);font-weight:600;font-size:.875rem;line-height:1.3;margin-top:.5rem}
+.t-sub{display:block;font-family:var(--font-ui);font-size:.8125rem;line-height:1.4;color:var(--ink-2);margin-top:.25rem}
+
+/* sections */
+main{counter-reset:sec}
+main>section{margin-top:3.5rem}
+main>section.keys{margin-top:0}
+h2{font-family:var(--font-display);font-weight:600;font-stretch:semi-condensed;font-size:1.75rem;line-height:1.1;margin:0 0 1rem;padding-top:1rem;border-top:1px solid var(--ink);text-wrap:balance}
+section.sec>h2::before{counter-increment:sec;content:counter(sec,decimal-leading-zero);display:block;font-family:var(--font-ui);font-weight:400;font-size:.8125rem;letter-spacing:.08em;color:var(--ink-2);margin-bottom:.375rem}
+h3{font-family:var(--font-ui);font-weight:600;font-size:1.0625rem;line-height:1.3;margin:2rem 0 .5rem}
+.small{font-family:var(--font-ui);font-size:.875rem;line-height:1.45;color:var(--ink-2)}
+ul.plain{margin:0 0 1rem;padding-left:1.125rem;max-width:65ch}
+ul.plain li{margin:0 0 .5rem}
+
+/* figure plates */
+.plate{background:var(--surface);border:1px solid var(--rule);padding:1rem 1rem 1.125rem;margin:1.75rem 0}
+.plate p{max-width:none}
+.fig-no{font-family:var(--font-ui);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin:0 0 .25rem}
+.fig-title{font-family:var(--font-ui);font-weight:600;font-size:1rem;line-height:1.3;margin:0 0 .125rem}
+.fig-sub{font-family:var(--font-ui);font-size:.8125rem;line-height:1.4;color:var(--ink-2);margin:0 0 .875rem}
+.fig-note{font-family:var(--font-ui);font-size:.8125rem;line-height:1.45;color:var(--ink-2);margin:.875rem 0 0}
+
+/* charts */
+.chart{display:block;overflow:visible}
+.chart text{font-family:var(--font-ui);font-size:13px;fill:var(--ink)}
+.chart .val{font-weight:600}
+.chart .tick,.chart .muted{fill:var(--ink-2);font-size:12px}
+.chart .halo{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.bar{fill:var(--series)}
+.track{fill:var(--series-track)}
+.gapfill{fill:var(--gap)}
+.band{stroke:var(--gap-soft);stroke-width:8}
+.cap{stroke:var(--gap);stroke-width:3}
+.dot{fill:var(--gap);stroke:var(--surface);stroke-width:2}
+.base{stroke:var(--axis);stroke-width:1}
+.ref{stroke:var(--ink-2);stroke-width:1.5;stroke-dasharray:4 3}
+.sep{stroke:var(--surface);stroke-width:2}
+.hit{fill:transparent;stroke:none;x:-6px;width:calc(100% + 12px)}
+.row:focus{outline:none}
+.row:focus-visible .hit{stroke:var(--accent);stroke-width:2}
+
+/* meter lists */
+.meter{list-style:none;margin:0;padding:0}
+.meter li{display:grid;grid-template-columns:minmax(0,1fr) 3rem;column-gap:.75rem;align-items:center;padding:.625rem 0;border-top:1px solid var(--rule);font-family:var(--font-ui);font-size:.875rem;line-height:1.35}
+.m-name{grid-column:1/-1;margin-bottom:.3125rem}
+.m-bar svg{display:block}
+.m-val{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* invented example */
+.illus{border:1px dashed var(--ink-2)}
+.illus-tag{display:inline-block;font-family:var(--font-ui);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;background:var(--ink);color:var(--surface);padding:.25rem .5rem;margin:0 0 .875rem}
+.labels{list-style:none;margin:0 0 1.125rem;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.labels li{border:1px solid var(--rule);border-left:3px solid var(--ink);padding:.625rem .75rem;font-family:var(--font-ui)}
+.l-size{display:block;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.l-price{display:block;font-family:var(--font-display);font-weight:700;font-stretch:semi-condensed;font-size:1.75rem;line-height:1.15}
+.l-unit{display:block;font-size:.8125rem;color:var(--ink-2)}
+
+/* tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-family:var(--font-ui);font-size:.875rem;line-height:1.35}
+caption{caption-side:top;text-align:left;font-weight:600;padding:0 0 .5rem}
+th,td{padding:.5rem .75rem .5rem 0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th:last-child,td:last-child{padding-right:0}
+thead th{font-weight:600;font-size:.75rem;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);border-bottom:1px solid var(--ink);vertical-align:bottom}
+tbody th{font-weight:400}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+td.num{white-space:nowrap}
+details{margin-top:.875rem;font-family:var(--font-ui);font-size:.875rem}
+summary{cursor:pointer;color:var(--accent);width:max-content;max-width:100%}
+details[open]>summary{margin-bottom:.625rem}
+
+/* the ladder from all flags to the narrower count */
+.steps{list-style:none;margin:1.25rem 0 0;padding:0;counter-reset:step}
+.steps li{counter-increment:step;border-top:1px solid var(--rule);padding:.75rem 0 .875rem}
+.steps li:first-child{border-top:1px solid var(--ink)}
+.s-lab{font-family:var(--font-ui);font-size:.9375rem;line-height:1.4;margin:0 0 .5rem}
+.s-lab::before{content:counter(step) ". ";color:var(--ink-2)}
+.s-figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin:0;font-family:var(--font-ui)}
+.s-figs div{min-width:0}
+.s-figs dt{font-size:.6875rem;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);line-height:1.3}
+.s-figs dd{margin:0;font-weight:600;font-size:1.0625rem;font-variant-numeric:tabular-nums}
+
+/* closing box and footer */
+.cta{margin-top:3.5rem;border:2px solid var(--ink);background:var(--surface);padding:1.5rem 1.25rem 1.25rem}
+.cta h2{border:0;padding:0;margin:0 0 .5rem}
+.cta p{font-family:var(--font-ui);font-size:.9375rem;line-height:1.45;margin:0 0 .25rem}
+.btn{display:inline-block;font-family:var(--font-ui);font-weight:600;font-size:1rem;line-height:1.2;background:var(--ink);color:var(--surface);text-decoration:none;padding:.75rem 1.125rem;margin:.625rem 0 .75rem}
+.btn:hover{text-decoration:underline}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.cta .url{font-size:.8125rem;color:var(--ink-2);margin:0;overflow-wrap:anywhere}
+.foot{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--ink);font-family:var(--font-ui);font-size:.8125rem;line-height:1.5;color:var(--ink-2)}
+.foot p{margin:0;max-width:none}
+
+/* hover and focus layer */
+.tip{position:fixed;left:0;top:0;z-index:10;max-width:17rem;padding:.5rem .625rem;background:var(--ink);color:var(--plane);font-family:var(--font-ui);font-size:.8125rem;line-height:1.4;border-radius:2px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s}
+.tip[data-show]{opacity:1;visibility:visible}
+.tip span{display:block}
+.tip .tv{font-size:.9375rem;font-weight:600}
+.tip .tn{opacity:.85}
+
+@media (min-width:44rem){
+  body{font-size:1.125rem}
+  .mast{padding-top:3.5rem}
+  .dek{font-size:1.3125rem}
+  .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @supports (grid-template-rows:subgrid){
+    .tiles{row-gap:0}
+    .tiles li{display:grid;grid-template-rows:subgrid;grid-row:span 3}
+  }
+  .plate{padding:1.25rem 1.5rem 1.375rem}
+  .cta{padding:1.75rem 1.5rem 1.5rem}
+}
+@media (max-width:22.5rem){
+  table{font-size:.8125rem}
+  th,td{padding-right:.5rem}
+  .chart .med{text-anchor:start}
+  .chart .p75w{text-anchor:middle}
+}
+@media (prefers-reduced-motion:reduce){
+  .tip{transition:none}
+}
+@media (forced-colors:active){
+  .bar,.dot{fill:CanvasText}
+  .gapfill{fill:Highlight}
+  .track{fill:GrayText}
+  .band{stroke:GrayText}
+  .cap{stroke:CanvasText}
+  .sep,.dot{stroke:Canvas}
+  .chart .halo{stroke:Canvas}
+  .btn,.illus-tag{forced-color-adjust:none;background:CanvasText;color:Canvas}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the study</a>
+<div class="topbar" aria-hidden="true"></div>
+<div class="wrap">
+
+<header class="mast">
+<p class="kicker">Data study · Hunter &amp; Co. Workflow Consulting (HWC)</p>
+<h1>Pack sizes that disagree on price</h1>
+<p class="dek">In two passes on 22 and 25 December 2026 (UTC), HWC's scanner read product data from the public product feeds of 3,227 US Shopify stores taken from a public directory, and on 56 of them (1.73%) it flagged at least one product whose bigger pack was listed $25.00 or more away from the listed price of the same quantity in a smaller pack, as the scanner read the option labels.</p>
+<p class="dek-note">The 56 is the narrower of the two counts on this page: whole multiples only, no sale-price pairs, after keyword screens. Each is an automated flag; a flag is not a reviewed finding.</p>
+<dl class="facts">
+<div><dt>Passes</dt><dd>22 December 2026, 12:48 to 13:06 UTC. 25 December 2026, 02:04 to 02:11 UTC. One pass per store.</dd></div>
+<div><dt>Stores</dt><dd>The scanner was run on 3,347 stores and read at least one product on 3,227 of them.</dd></div>
+<div><dt>Source</dt><dd>Pages of a public directory of Shopify stores that list stores with a US location.</dd></div>
+<div><dt>Categories</dt><dd>Industrial, office, health and wellness, pets, baby and kids, hobbies and crafts, as HWC's list files name them.</dd></div>
+</dl>
+</header>
+
+<main id="main">
+
+<section class="keys" aria-label="Key figures">
+<ul class="tiles">
+<li><span class="t-val">3,227</span><span class="t-lab">stores with at least one product read</span><span class="t-sub">Of 3,347 stores the scanner was run on. 1,797,250 products read.</span></li>
+<li><span class="t-val">904</span><span class="t-lab">stores with pack sizes the scanner could compare</span><span class="t-sub">28.01% of the 3,227. 19,756 products.</span></li>
+<li><span class="t-val">56</span><span class="t-lab">stores with a flagged pair of $25.00 or more</span><span class="t-sub">1.73% of the 3,227. 185 pairs on 156 products. The narrower count; flags, not reviewed findings.</span></li>
+<li><span class="t-val">$80.23</span><span class="t-lab">median gap among those 185 pairs</span><span class="t-sub">A difference between two listed prices. The feed holds prices, not sales.</span></li>
+</ul>
+</section>
+
+<section class="sec" id="what">
+<h2>What a pack price gap is</h2>
+<p>A pack price gap is the difference between the listed price of a bigger pack and the listed price of the same quantity in a smaller pack of the same product. The scanner flags a pair of pack sizes in three cases only: the bigger pack's price per unit is more than 1% above the smaller pack's, the bigger pack is listed below the smaller pack's own price, or both sizes are listed at the same price; an ordinary quantity discount is not flagged.</p>
+
+<figure class="plate illus">
+<figcaption>
+<p class="illus-tag">Illustration, not a real store</p>
+<p class="fig-title">One product, two pack sizes, the same 100 units</p>
+<p class="fig-sub">All values in this box are invented to show the arithmetic.</p>
+</figcaption>
+<ul class="labels">
+<li><span class="l-size">Pack of 10</span><span class="l-price">$12.00</span><span class="l-unit">$1.20 per unit</span></li>
+<li><span class="l-size">Pack of 100</span><span class="l-price">$150.00</span><span class="l-unit">$1.50 per unit</span></li>
+</ul>
+<svg class="chart" width="100%" height="106" role="img" aria-label="Invented example. As ten packs of 10, the 100 units are listed at $120.00 in total. As one pack of 100, they are listed at $150.00. The gap is $30.00.">
+<text x="0" y="13">As ten packs of 10</text>
+<svg x="0" y="20" width="59.2%" height="14"><rect class="bar" width="100%" height="14" rx="4"/><rect class="bar" width="50%" height="14"/></svg>
+<line class="sep" x1="5.92%" x2="5.92%" y1="20" y2="34"/>
+<line class="sep" x1="11.84%" x2="11.84%" y1="20" y2="34"/>
+<line class="sep" x1="17.76%" x2="17.76%" y1="20" y2="34"/>
+<line class="sep" x1="23.68%" x2="23.68%" y1="20" y2="34"/>
+<line class="sep" x1="29.6%" x2="29.6%" y1="20" y2="34"/>
+<line class="sep" x1="35.52%" x2="35.52%" y1="20" y2="34"/>
+<line class="sep" x1="41.44%" x2="41.44%" y1="20" y2="34"/>
+<line class="sep" x1="47.36%" x2="47.36%" y1="20" y2="34"/>
+<line class="sep" x1="53.28%" x2="53.28%" y1="20" y2="34"/>
+<text class="val" x="59.2%" dx="8" y="31.5">$120.00</text>
+<line class="ref" x1="59.2%" x2="59.2%" y1="38" y2="64"/>
+<text class="halo" x="0" y="57">As one pack of 100</text>
+<svg x="0" y="64" width="59.2%" height="14"><rect class="bar" width="100%" height="14"/></svg>
+<svg x="59.2%" y="64" width="14.8%" height="14"><rect class="gapfill" width="100%" height="14" rx="4"/><rect class="gapfill" width="50%" height="14"/></svg>
+<line class="sep" x1="59.2%" x2="59.2%" y1="64" y2="78"/>
+<text class="val" x="74%" dx="8" y="75.5">$150.00</text>
+<text class="muted" x="66.6%" y="96" text-anchor="middle">Gap $30.00</text>
+</svg>
+<p class="fig-note">Ten packs of 10 hold the same 100 units at 10 × $12.00 = $120.00. The pack of 100 is listed at $150.00, so the gap is $30.00. The bigger pack's price per unit, $1.50, is more than 1% above the smaller pack's, $1.20, so the pair is flagged. At $30.00 the gap is above the $25.00 line that this study counts from.</p>
+</figure>
+</section>
+
+<section class="sec" id="common">
+<h2>How common</h2>
+<p>The scanner read at least one product from the public product feed of 3,227 of the 3,347 stores, 1,797,250 products in all. On 904 of the 3,227 stores (28.01%), at least one product listed two or more pack sizes that the scanner could compare (19,756 products).</p>
+<p>On 56 of the 3,227 stores (1.73%), the feed held at least one pair of pack sizes of one product, as the scanner read the option labels, where the bigger pack was a whole multiple of the smaller, its listed price was $25.00 or more away from the listed price of the same quantity in the smaller pack, and neither size carried a compare-at price above its price: 185 such pairs on 156 products, after keyword screens that drop sets, kits, bundles and custom items. Each is an automated flag; a flag is not a reviewed finding.</p>
+<p>Counted more widely, without the keyword screens and without the whole-multiple condition, 87 stores (2.69% of the 3,227; 9.62% of the 904 with comparable pack sizes) had at least one flagged pair of $25.00 or more with no compare-at price above the price on either size: 395 pairs on 261 products. This wider count holds option values that are not pack counts, and pairs where the bigger pack is not a whole multiple of the smaller, for which the gap is a per-unit comparison.</p>
+
+<figure class="plate">
+<figcaption>
+<p class="fig-no">Figure 1</p>
+<p class="fig-title">Stores at each step of the count</p>
+<p class="fig-sub">Number of stores. Bar length is proportional to the count.</p>
+</figcaption>
+<svg class="chart" width="100%" height="232" role="group" aria-label="Bar chart of the number of stores at each step of the count. The same values are in the table below the chart.">
+<g class="row" tabindex="0" role="img" aria-label="Stores the scanner was run on: 3,347" data-tip-value="3,347 stores" data-tip-title="Stores the scanner was run on" data-tip-note="Domains taken from the directory lists. One pass per store.">
+<rect class="hit" x="0" y="2" width="100%" height="42"/>
+<text x="0" y="16">Stores the scanner was run on</text>
+<svg x="0" y="24" width="80%" height="14"><rect class="bar" width="100%" height="14" rx="4"/><rect class="bar" width="50%" height="14"/></svg>
+<text class="val" x="80%" dx="8" y="35.5">3,347</text>
+</g>
+<g class="row" tabindex="0" role="img" aria-label="Stores with at least one product read: 3,227" data-tip-value="3,227 stores" data-tip-title="Stores with at least one product read" data-tip-note="Of the other 120, 77 had no public product feed, 36 feeds returned no product, and 7 were not read.">
+<rect class="hit" x="0" y="48" width="100%" height="42"/>
+<text x="0" y="62">Stores with at least one product read</text>
+<svg x="0" y="70" width="77.132%" height="14"><rect class="bar" width="100%" height="14" rx="4"/><rect class="bar" width="50%" height="14"/></svg>
+<text class="val" x="77.132%" dx="8" y="81.5">3,227</text>
+</g>
+<g class="row" tabindex="0" role="img" aria-label="Stores with comparable pack sizes: 904" data-tip-value="904 stores" data-tip-title="Stores with comparable pack sizes" data-tip-note="28.01% of the 3,227. At least one product listed two or more pack sizes that the scanner could compare.">
+<rect class="hit" x="0" y="94" width="100%" height="42"/>
+<text x="0" y="108">Stores with comparable pack sizes</text>
+<svg x="0" y="116" width="21.607%" height="14"><rect class="bar" width="100%" height="14" rx="4"/><rect class="bar" width="50%" height="14"/></svg>
+<text class="val" x="21.607%" dx="8" y="127.5">904</text>
+</g>
+<g class="row" tabindex="0" role="img" aria-label="Flagged at $25.00 or more, wider count: 87 stores" data-tip-value="87 stores" data-tip-title="Flagged at $25.00 or more, wider count" data-tip-note="2.69% of the 3,227. Holds option values that are not pack counts, and pairs that are not whole multiples.">
+<rect class="hit" x="0" y="140" width="100%" height="42"/>
+<text x="0" y="154">Flagged at $25.00 or more, wider count</text>
+<svg x="0" y="162" width="2.079%" height="14"><rect class="bar" width="100%" height="14" rx="4"/><rect class="bar" width="50%" height="14"/></svg>
+<text class="val" x="2.079%" dx="8" y="173.5">87</text>
+</g>
+<g class="row" tabindex="0" role="img" aria-label="Flagged at $25.00 or more, narrower count: 56 stores" data-tip-value="56 stores" data-tip-title="Flagged at $25.00 or more, narrower count" data-tip-note="1.73% of the 3,227. Whole multiples only, after keyword screens. Automated flags, not reviewed findings.">
+<rect class="hit" x="0" y="186" width="100%" height="42"/>
+<text x="0" y="200">Flagged at $25.00 or more, narrower count</text>
+<svg x="0" y="208" width="1.339%" height="14"><rect class="bar" width="100%" height="14" rx="4"/><rect class="bar" width="50%" height="14"/></svg>
+<text class="val" x="1.339%" dx="8" y="219.5">56</text>
+</g>
+</svg>
+<p class="fig-note">Each count is a part of the count above it. The two flagged counts are automated flags, not reviewed findings. The wider count holds option values that are not pack counts, and pairs where the bigger pack is not a whole multiple of the smaller, for which the gap is a per-unit comparison.</p>
+<details>
+<summary>Figure 1 as a table</summary>
+<div class="scroll">
+<table>
+<thead>
+<tr><th scope="col">Count</th><th scope="col" class="num">Stores</th><th scope="col" class="num">Share of the 3,227</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Stores the scanner was run on</th><td class="num">3,347</td><td class="num">not applicable</td></tr>
+<tr><th scope="row">Stores with at least one product read</th><td class="num">3,227</td><td class="num">the base</td></tr>
+<tr><th scope="row">Stores with comparable pack sizes</th><td class="num">904</td><td class="num">28.01%</td></tr>
+<tr><th scope="row">Flagged at $25.00 or more, wider count</th><td class="num">87</td><td class="num">2.69%</td></tr>
+<tr><th scope="row">Flagged at $25.00 or more, narrower count</th><td class="num">56</td><td class="num">1.73%</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+</figure>
+
+<p>For 27 of the 56 stores of the narrower count a review by an AI model (Claude) is on file: 22 were kept and 5 were set aside. The other 29 were not reviewed. Kept is grade A or B in HWC's judgment files; it does not mean the store agreed that a price is wrong.</p>
+
+<figure class="plate">
+<figcaption>
+<p class="fig-no">Figure 2</p>
+<p class="fig-title">The 56 stores of the narrower count, by review</p>
+<p class="fig-sub">Number of stores, on a scale of 56. The review was done by an AI model (Claude).</p>
+</figcaption>
+<ul class="meter">
+<li tabindex="0" data-tip-value="22 stores" data-tip-title="Kept" data-tip-note="Grade A or B in HWC's judgment files.">
+<span class="m-name">Kept</span>
+<span class="m-bar"><svg width="100%" height="10" aria-hidden="true" focusable="false"><rect class="track" width="100%" height="10" rx="4"/><rect class="track" width="50%" height="10"/><svg width="39.286%" height="10"><rect class="bar" width="100%" height="10" rx="4"/><rect class="bar" width="50%" height="10"/></svg></svg></span>
+<span class="m-val">22</span>
+</li>
+<li tabindex="0" data-tip-value="5 stores" data-tip-title="Set aside" data-tip-note="Not kept in the review.">
+<span class="m-name">Set aside</span>
+<span class="m-bar"><svg width="100%" height="10" aria-hidden="true" focusable="false"><rect class="track" width="100%" height="10" rx="4"/><rect class="track" width="50%" height="10"/><svg width="8.929%" height="10"><rect class="bar" width="100%" height="10" rx="4"/><rect class="bar" width="50%" height="10"/></svg></svg></span>
+<span class="m-val">5</span>
+</li>
+<li tabindex="0" data-tip-value="29 stores" data-tip-title="Not reviewed" data-tip-note="No review is on file for these stores.">
+<span class="m-name">Not reviewed</span>
+<span class="m-bar"><svg width="100%" height="10" aria-hidden="true" focusable="false"><rect class="track" width="100%" height="10" rx="4"/><rect class="track" width="50%" height="10"/><svg width="51.786%" height="10"><rect class="bar" width="100%" height="10" rx="4"/><rect class="bar" width="50%" height="10"/></svg></svg></span>
+<span class="m-val">29</span>
+</li>
+</ul>
+<p class="fig-note">The reviewed stores were chosen from shortlists, not drawn at random, so the kept share is not carried over to the 29 stores that were not reviewed.</p>
+</figure>
+</section>
+
+<section class="sec" id="large">
+<h2>How large</h2>
+<p>The median gap was $80.23 among the 185 pairs of the narrower count and $71.65 among the 395 pairs of the wider count. The 75th percentiles were $257.94 and $178.35. A gap is a difference between two listed prices; the feed holds prices, not sales, so this page gives no total of dollars.</p>
+
+<figure class="plate">
+<figcaption>
+<p class="fig-no">Figure 3</p>
+<p class="fig-title">Gap per flagged pair, median and 75th percentile</p>
+<p class="fig-sub">US dollars per pair. Each bar runs from the $25.00 counting line to the 75th percentile, and the dot marks the median. About a quarter of the pairs lie beyond the bar and are not drawn.</p>
+</figcaption>
+<svg class="chart" width="100%" height="206" role="group" aria-label="Gap per flagged pair, median and 75th percentile, for the narrower count and the wider count. The same values are in the table below the chart.">
+<line class="base" x1="0" x2="100%" y1="184" y2="184"/>
+<line class="base" x1="0" x2="0" y1="184" y2="189"/>
+<line class="base" x1="33.333%" x2="33.333%" y1="184" y2="189"/>
+<line class="base" x1="66.667%" x2="66.667%" y1="184" y2="189"/>
+<line class="base" x1="100%" x2="100%" y1="184" y2="189"/>
+<line class="ref" x1="8.333%" x2="8.333%" y1="4" y2="184"/>
+<text class="muted halo" x="8.333%" dx="6" y="13">Counted from $25.00</text>
+<g class="row" tabindex="0" role="img" aria-label="Narrower count, 185 pairs: median gap $80.23, 75th percentile $257.94" data-tip-value="Median $80.23, 75th percentile $257.94" data-tip-title="Narrower count, 185 pairs" data-tip-note="Gaps of $25.00 or more between two listed prices.">
+<rect class="hit" x="0" y="24" width="100%" height="76"/>
+<text class="halo" x="8.333%" dx="6" y="40"><tspan class="val">Narrower count</tspan>, 185 pairs</text>
+<text class="halo med" x="26.743%" y="60" text-anchor="middle">Median $80.23</text>
+<line class="band" x1="8.333%" x2="85.98%" y1="72" y2="72"/>
+<line class="cap" x1="85.98%" x2="85.98%" y1="63" y2="81"/>
+<circle class="dot" cx="26.743%" cy="72" r="5"/>
+<text class="halo" x="85.98%" y="95" text-anchor="end">75th percentile $257.94</text>
+</g>
+<g class="row" tabindex="0" role="img" aria-label="Wider count, 395 pairs: median gap $71.65, 75th percentile $178.35" data-tip-value="Median $71.65, 75th percentile $178.35" data-tip-title="Wider count, 395 pairs" data-tip-note="Gaps of $25.00 or more between two listed prices.">
+<rect class="hit" x="0" y="102" width="100%" height="78"/>
+<text class="halo" x="8.333%" dx="6" y="118"><tspan class="val">Wider count</tspan>, 395 pairs</text>
+<text class="halo med" x="23.883%" y="138" text-anchor="middle">Median $71.65</text>
+<line class="band" x1="8.333%" x2="59.45%" y1="150" y2="150"/>
+<line class="cap" x1="59.45%" x2="59.45%" y1="141" y2="159"/>
+<circle class="dot" cx="23.883%" cy="150" r="5"/>
+<text class="halo p75w" x="59.45%" y="173" text-anchor="end">75th percentile $178.35</text>
+</g>
+<text class="tick" x="0" y="200">$0</text>
+<text class="tick" x="33.333%" y="200" text-anchor="middle">$100</text>
+<text class="tick" x="66.667%" y="200" text-anchor="middle">$200</text>
+<text class="tick" x="100%" y="200" text-anchor="end">$300</text>
+</svg>
+<details>
+<summary>Figure 3 as a table</summary>
+<div class="scroll">
+<table>
+<thead>
+<tr><th scope="col">Count</th><th scope="col" class="num">Pairs</th><th scope="col" class="num">Median gap</th><th scope="col" class="num">75th percentile</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Narrower count</th><td class="num">185</td><td class="num">$80.23</td><td class="num">$257.94</td></tr>
+<tr><th scope="row">Wider count</th><td class="num">395</td><td class="num">$71.65</td><td class="num">$178.35</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<p class="fig-note">No maximum and no 90th percentile are given. The top of the range rests on a doubtful reading of two labels at a store that was not reviewed, and 28 of the 33 regular-price pairs of $1,000.00 or more are at stores that were not reviewed.</p>
+</figure>
+
+<p>In 125 of the 185 flagged pairs the bigger pack was listed above the price of the same quantity in the smaller pack, in 35 it was listed below the smaller pack's own price, and in 25 both sizes were listed at the same price.</p>
+
+<figure class="plate">
+<figcaption>
+<p class="fig-no">Figure 4</p>
+<p class="fig-title">The 185 pairs of the narrower count, by direction</p>
+<p class="fig-sub">Number of flagged pairs, on a scale of 185.</p>
+</figcaption>
+<ul class="meter">
+<li tabindex="0" data-tip-value="125 pairs" data-tip-title="Bigger pack listed above the same quantity in the smaller pack" data-tip-note="The bigger pack's price per unit is more than 1% above the smaller pack's.">
+<span class="m-name">Bigger pack listed above the price of the same quantity in the smaller pack</span>
+<span class="m-bar"><svg width="100%" height="10" aria-hidden="true" focusable="false"><rect class="track" width="100%" height="10" rx="4"/><rect class="track" width="50%" height="10"/><svg width="67.568%" height="10"><rect class="bar" width="100%" height="10" rx="4"/><rect class="bar" width="50%" height="10"/></svg></svg></span>
+<span class="m-val">125</span>
+</li>
+<li tabindex="0" data-tip-value="35 pairs" data-tip-title="Bigger pack listed below the smaller pack's own price" data-tip-note="The bigger pack's listed price is under the smaller pack's listed price.">
+<span class="m-name">Bigger pack listed below the smaller pack's own price</span>
+<span class="m-bar"><svg width="100%" height="10" aria-hidden="true" focusable="false"><rect class="track" width="100%" height="10" rx="4"/><rect class="track" width="50%" height="10"/><svg width="18.919%" height="10"><rect class="bar" width="100%" height="10" rx="4"/><rect class="bar" width="50%" height="10"/></svg></svg></span>
+<span class="m-val">35</span>
+</li>
+<li tabindex="0" data-tip-value="25 pairs" data-tip-title="Both sizes listed at the same price" data-tip-note="Two pack sizes of one product at one listed price.">
+<span class="m-name">Both sizes listed at the same price</span>
+<span class="m-bar"><svg width="100%" height="10" aria-hidden="true" focusable="false"><rect class="track" width="100%" height="10" rx="4"/><rect class="track" width="50%" height="10"/><svg width="13.514%" height="10"><rect class="bar" width="100%" height="10" rx="4"/><rect class="bar" width="50%" height="10"/></svg></svg></span>
+<span class="m-val">25</span>
+</li>
+</ul>
+</figure>
+</section>
+
+<section class="sec" id="reread">
+<h2>A re-read after 20 emails</h2>
+<p>HWC's records (a list file and a snapshot of its outreach ledger) list 20 stores as sent an email that named a listed-price finding, with the dates 20 and 21 December 2026 in the list file; HWC's note on a re-read of the named listings on 22 December 2026 (12:55 UTC) records that 3 of the 20 (15.00%) no longer listed the gap the email had named and 17 still did, and after a re-read on 25 December 2026 (01:55 UTC) HWC's list names 4 of the 20 (20.00%). Whether any store changed a listing because of the email cannot be known from these files.</p>
+<p class="small">The sample is 20 stores. The emails were not opened for this check.</p>
+</section>
+
+<section class="sec" id="method">
+<h2>Method and limits</h2>
+
+<h3>Where the stores came from</h3>
+<p>HWC's scanner was run on 3,347 online stores, each in a single pass: 1,489 on 22 December 2026 (12:48 to 13:06 UTC) and 1,858 on 25 December 2026 (02:04 to 02:11 UTC, the evening of 24 December in US Central time). The stores are domains taken from pages of a public directory of Shopify stores that list stores with a US location, in six categories that HWC's list files name industrial, office, health and wellness, pets, baby and kids, and hobbies and crafts.</p>
+<p>The stores are not a random sample and not every store of a category. The lists hold the directory pages HWC pulled: 1,194, 295, 1,198, 620, 20 and 20 stores. The 22 December stores are the industrial and office lists; the 25 December stores are the other four. The listing for 25 December stopped on the directory's rate limit (HTTP 429) in 9 of 10 categories. A store here is a domain. That each store is in the United States and runs on Shopify rests on the directory's listing and on the feed address that answered.</p>
+<div class="scroll">
+<table>
+<caption>Stores by directory list</caption>
+<thead>
+<tr><th scope="col">List</th><th scope="col" class="num">Stores read, of listed</th><th scope="col" class="num">Flagged, wider count</th><th scope="col" class="num">Flagged, narrower count</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Industrial</th><td class="num">1,144 of 1,194</td><td class="num">59 (5.15%)</td><td class="num">34</td></tr>
+<tr><th scope="row">Office</th><td class="num">284 of 295</td><td class="num">6 (2.11%)</td><td class="num">2</td></tr>
+<tr><th scope="row">Health and wellness</th><td class="num">1,157 of 1,198</td><td class="num">10 (0.86%)</td><td class="num">8</td></tr>
+<tr><th scope="row">Pets</th><td class="num">602 of 620</td><td class="num">12 (1.99%)</td><td class="num">12</td></tr>
+<tr><th scope="row">Baby and kids</th><td class="num">20 of 20</td><td class="num">0 (no rate)</td><td class="num">0</td></tr>
+<tr><th scope="row">Hobbies and crafts</th><td class="num">20 of 20</td><td class="num">0 (no rate)</td><td class="num">0</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small">The percentage is the share of the stores read on that list. Rows follow the order of HWC's list files and are not a ranking. The lists are the directory pages HWC pulled, not samples of each category. No rate is given for the two lists of 20 stores.</p>
+
+<h3>What was read</h3>
+<p>Public product data only. The scanner asked each store for its robots.txt file first and, where that file allows it, for the public product feed (/products.json). It did not sign in, and it wrote nothing to any store.</p>
+<p>The scanner read at least one product from the public product feed of 3,227 of the 3,347 stores: 1,797,250 products and 5,559,333 variants in all. Of the other 120, 77 had no public product feed, 36 feeds returned no product, and 7 were not read because the store's robots.txt closes the feed to crawlers. The scanner read at most the first 2,500 products of a store, and 382 stores reached that limit. Only variants the feed marked as available were compared.</p>
+<p>The data is each store's public product feed as read in that single pass; it is not the product page or the checkout.</p>
+
+<h3>What a flag is, and what it is not</h3>
+<p>A pair is flagged in three cases only: the bigger pack's price per unit is more than 1% above the smaller pack's, the bigger pack is listed below the smaller pack's own price, or both sizes are listed at the same price. An ordinary quantity discount is not flagged. A flag means that two listed prices of one product disagree by this rule. It does not show which price is wrong, whether the store intended it, or whether anyone bought at either price.</p>
+<p>The counts on this page are narrowed in steps. A compare-at price above the price marks a sale price, and pairs with one are left out from the second step on.</p>
+<ol class="steps">
+<li>
+<p class="s-lab">All flagged pairs. Any gap size, sale-price pairs included.</p>
+<dl class="s-figs"><div><dt>Stores</dt><dd>237</dd></div><div><dt>Pairs</dt><dd>1,655</dd></div><div><dt>Products</dt><dd>1,129</dd></div><div><dt>Of the 3,227</dt><dd>7.34%</dd></div></dl>
+</li>
+<li>
+<p class="s-lab">A gap of $25.00 or more, and no compare-at price above the price on either size. This is the wider count.</p>
+<dl class="s-figs"><div><dt>Stores</dt><dd>87</dd></div><div><dt>Pairs</dt><dd>395</dd></div><div><dt>Products</dt><dd>261</dd></div><div><dt>Of the 3,227</dt><dd>2.69%</dd></div></dl>
+</li>
+<li>
+<p class="s-lab">The same, and the bigger pack is a whole multiple of the smaller.</p>
+<dl class="s-figs"><div><dt>Stores</dt><dd>63</dd></div><div><dt>Pairs</dt><dd>222</dd></div><div><dt>Products</dt><dd>180</dd></div><div><dt>Of the 3,227</dt><dd>1.95%</dd></div></dl>
+</li>
+<li>
+<p class="s-lab">The same, and the pair passes the keyword screens. This is the narrower count.</p>
+<dl class="s-figs"><div><dt>Stores</dt><dd>56</dd></div><div><dt>Pairs</dt><dd>185</dd></div><div><dt>Products</dt><dd>156</dd></div><div><dt>Of the 3,227</dt><dd>1.73%</dd></div></dl>
+</li>
+</ol>
+<p class="small">The first step is a count of raw automated flags and is not used as a headline: it holds sale-price pairs and gaps of any size, and the median gap among the 1,230 regular-price pairs is $9.44. The wider count of the second step holds option values that are not pack counts, and pairs where the bigger pack is not a whole multiple of the smaller, for which the gap is a per-unit comparison.</p>
+<p>The keyword screens drop a pair when a label or the option name holds a word such as sample, kit, set, bundle, custom, subscription or clearance; when the product title says set or kit and a label counts pieces; when the product title says personalized or custom; or when the sizes are bare numbers and the option is not named like a quantity. Keyword screens are rules, not a review.</p>
+<p>An AI model checked, row by row, 15 flagged pairs of $25.00 or more drawn at random from all 532 such pairs in the raw scan files, sale-price pairs included. The arithmetic was right on all 15. 4 were sale-price pairs, 3 were not whole multiples, 1 was not a pack count, 3 left a doubt about what the labels count or whether the two sizes are one item, and 4 were clean. Of the 6 sampled pairs that are in the narrower count, 4 were clean, 1 was a style label and not a pack count, and 1 left a doubt. The check used the scan records and the re-read files on disk; no store page was opened for it.</p>
+
+<h3>What the review covered</h3>
+<p>HWC's files record that 32 flagged stores were reviewed by an AI model (Claude), each after a second, live read of its product data. 23 were kept, 13 with grade A (findings on two or more products) and 10 with grade B (one main finding), and 9 were set aside. The judgment files name no reviewer who is a person.</p>
+<p>Of the 56 stores of the narrower count, 27 were reviewed and 29 were not. Of the 87 stores of the wider count, 29 were reviewed and 58 were not. The reviewed stores were chosen from shortlists, not drawn at random, so the kept share is not carried over to the stores that were not reviewed.</p>
+<p>For the kept stores, the prices were listed as described when an AI model reviewed them. Kept does not mean that a store agreed that a price is wrong.</p>
+
+<h3>How the numbers were checked</h3>
+<p>The 15 headline numbers were computed by one script and then recomputed by a second script, written and run by an AI model (Claude) before the first script's results were opened. The two sets were compared in 63 comparisons, and a headline number is on this page only if all of its comparisons agreed. Other numbers, among them the split by direction, the median and 75th percentile of the narrower count, its counts by list and the sample of 15 pairs, come from the second script, which reads files on disk and fetches nothing.</p>
+<p>Percentages on this page are cut to two decimals, not rounded: 56 of 3,227 is 1.7353%, shown as 1.73%.</p>
+
+<h3>What this study cannot say</h3>
+<ul class="plain">
+<li>A rate for US Shopify stores at large, or for a category at large. The stores are the directory pages HWC pulled.</li>
+<li>Which of two listed prices is the intended one, or whether anyone bought at either price. The feed holds prices, not sales.</li>
+<li>What a shopper sees on a product page or at the checkout. The counts come from the product feed.</li>
+<li>Whether every flagged pair is a pack count. In the sample, 1 of the 6 pairs of the narrower count was a style label.</li>
+<li>How a person would judge the flagged stores. The review on file was done by an AI model, and 29 of the 56 stores of the narrower count were not reviewed.</li>
+<li>Why a store changed a listing, or when.</li>
+<li>What a listing showed before or after its single pass.</li>
+</ul>
+</section>
+
+<section class="cta" aria-labelledby="cta-title">
+<h2 id="cta-title">Check your own store, free</h2>
+<p>HWC's free pack price checker is at the address below.</p>
+<a class="btn" href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/">Open the free checker</a>
+<p class="url">https://hunterrosskonopasek-crypto.github.io/catalog-change-review/</p>
+</section>
+
+</main>
+
+<footer class="foot">
+<p>Hunter &amp; Co. Workflow Consulting LLC, Franklin, WI</p>
+</footer>
+
+</div>
+<script>
+(function(){
+  var els=document.querySelectorAll('[data-tip-title]');
+  if(!els.length){return;}
+  var tip=document.createElement('div');
+  tip.className='tip';
+  tip.setAttribute('aria-hidden','true');
+  var tv=document.createElement('span');tv.className='tv';
+  var tt=document.createElement('span');tt.className='tt';
+  var tn=document.createElement('span');tn.className='tn';
+  tip.appendChild(tv);tip.appendChild(tt);tip.appendChild(tn);
+  document.body.appendChild(tip);
+  var current=null;
+  function place(x,y){
+    var w=tip.offsetWidth,h=tip.offsetHeight,vw=document.documentElement.clientWidth;
+    var left=Math.max(8,Math.min(x+14,vw-w-8));
+    var top=y-h-14;
+    if(top<8){top=y+18;}
+    tip.style.left=left+'px';
+    tip.style.top=top+'px';
+  }
+  function anchor(el){
+    var r=el.getBoundingClientRect();
+    place(r.left+Math.min(r.width/2,120),r.top);
+  }
+  function show(el){
+    current=el;
+    tv.textContent=el.getAttribute('data-tip-value')||'';
+    tt.textContent=el.getAttribute('data-tip-title')||'';
+    tn.textContent=el.getAttribute('data-tip-note')||'';
+    tip.setAttribute('data-show','');
+  }
+  function hide(el){
+    if(!el||current===el){current=null;tip.removeAttribute('data-show');}
+  }
+  function mouse(e){return e.pointerType==='mouse'||e.pointerType==='pen';}
+  Array.prototype.forEach.call(els,function(el){
+    el.addEventListener('pointerenter',function(e){if(mouse(e)){show(el);place(e.clientX,e.clientY);}});
+    el.addEventListener('pointermove',function(e){if(mouse(e)){show(el);place(e.clientX,e.clientY);}});
+    el.addEventListener('pointerleave',function(e){if(mouse(e)){hide(el);}});
+    el.addEventListener('focus',function(){show(el);anchor(el);});
+    el.addEventListener('blur',function(){hide(el);});
+  });
+  window.addEventListener('scroll',function(){
+    if(current&&document.activeElement===current){anchor(current);}else{hide(null);}
+  },{passive:true});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){hide(null);}});
+})();
+</script>
+</body>
+</html>

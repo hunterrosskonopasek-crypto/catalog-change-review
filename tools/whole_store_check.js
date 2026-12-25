@@ -309,5 +309,6 @@ async function run(argv) {
   log('Wrote ' + stem + '.csv and ' + stem + '-summary.txt');
 }
 
-module.exports = { getJson, gapCents, csvCell, toRows, toCsv, sameAsLive, cents, summaryText, addUnseen, coverageLine, PRICE_KINDS };
+module.exports = { getJson, gapCents, csvCell, toRows, toCsv, sameAsLive, cents, summaryText, addUnseen, coverageLine, PRICE_KINDS,
+  findHost, readAll, readCollections };
 if (require.main === module) run(process.argv).catch(err => { console.error('Stopped: ' + err.message); process.exit(1); });

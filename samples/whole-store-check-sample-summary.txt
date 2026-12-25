@@ -1,0 +1,30 @@
+Whole-store pack and price check: Northfield Supply (fictional store) (northfield-supply.example)
+Read 2026-12-22 15:04 UTC from the public product list. Nothing in the store was changed.
+
+Products read: 11 (every published product)
+Products sold in more than one pack size that could be compared: 10
+Rows to check: 7
+Distinct products with listed-price warnings: 7
+All warnings clear at reference prices: 0
+At least one warning remains at reference prices: 0
+No conclusive reference comparison: 7
+Counts use the feed snapshot. Verify sale terms, selected options and purchase quantities before drawing a conclusion.
+  Bigger pack costs less: 3
+  Same price: 1
+  Costs more per unit: 3
+Price rows matching a second read of the product data: 7 of 7
+Verify that a shopper can select each option. Product data alone cannot establish order terms.
+
+Largest prorated gaps for review, excluding warnings that clear or lack usable data. Blank or zero compare-at fields have no reference check.
+1. Amber Glass Jars 4 oz: 144 pcs (144 units) is priced below 48 pcs (48 units): $18.60 against $74.40. Gap $204.60, bigger pack listed below the smaller pack rate.
+2. Nitrile Exam Gloves, Medium: Case of 1000 (1000 units) is priced the same as Box of 100 (100 units): both are $14.95. Gap $134.55, bigger pack listed below the smaller pack rate.
+3. Alcohol Prep Pads: Case of 4000 (4000 units) is priced below Box of 200 (200 units): $4.80 against $6.40. Gap $123.20, bigger pack listed below the smaller pack rate.
+4. Disposable Oral Swabs: Case of 500 (500 units) is priced below Box of 250 (250 units): $78.78 against $79.99. Gap $81.20, bigger pack listed below the smaller pack rate.
+5. Foam Cups 12 oz: Case of 1000 works out to $0.189 per unit. Sleeve of 25 works out to $0.150 per unit, so the bigger pack costs more per unit. Gap $39.00, bigger pack listed above the smaller pack rate.
+6. Paper Straws, White: Case of 5000 works out to $0.047 per unit. Box of 500 works out to $0.042 per unit, so the bigger pack costs more per unit. Gap $26.25, bigger pack listed above the smaller pack rate.
+7. Shrink Bands 85 x 55 mm: Pack of 1000 works out to $0.052 per unit. Pack of 250 works out to $0.044 per unit, so the bigger pack costs more per unit. Gap $8.00, bigger pack listed above the smaller pack rate.
+
+How to read the file: each row compares one pack size with the next smaller one in the same size or colour.
+"gap_per_bigger_pack" is the difference between the bigger pack's listed price and what the same units cost at the smaller pack's rate.
+Limits: this reads the public listing only. It cannot see quantity rules, wholesale price lists, discounts, bundle apps or draft products.
+Some stores price a case row per unit on purpose. Read each row as a question to check, not a verdict.

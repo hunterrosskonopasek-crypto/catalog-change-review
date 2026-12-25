@@ -493,9 +493,9 @@
     var order = $('order');
     if (order) {
       order.hidden = !(domain && name === domain && n >= 5);
-      if (!order.hidden) $('order-text').textContent = 'This free check reads product data. For $195, Hunter & Co. goes through the whole store at ' +
-        domain + ', confirms each pack and price row on the product page a shopper sees, sets aside rows that come only from a sale or a hidden option, ' +
-        'and emails one spreadsheet within two business days. Nothing is changed in your store.';
+      if (!order.hidden) $('order-text').textContent = 'This free check reads product data for up to 2,500 products. For $195, Hunter & Co. reads the whole store at ' +
+        domain + ' with no product cap, re-reads each price row from the live product page before delivery, and emails one spreadsheet ' +
+        'with the dollar gap per order and a link to each product, within two business days. Nothing is changed in your store.';
     }
     $('results').hidden = false;
     renderBrief(result, held, hits, name === 'Fictional example' || name === 'Example revision',

@@ -427,6 +427,8 @@
     var hits = skuReport ? skuReport.groups.length : 0;
     var previous = prior && skuReport ? P.crossSku(prior).groups.length : 0;
     renderPrices(result,name === 'Fictional example');
+    state.capture = P.snapshot(products,new Date().toISOString(),(name === 'Fictional example' || name === 'Example revision') ? 'example' :
+      domain ? (note ? 'partial feed' : 'public feed') : 'CSV');
     state.name = name; state.domain = domain; state.result = result; state.shown = 0;
     var read = 'Read ' + plural(s.products, 'product', 'products') + ' and ' + plural(s.variants, 'variant', 'variants') + '. ';
     var packs = plural(s.multiPack, 'product is', 'products are') + ' sold in more than one pack size';
@@ -584,7 +586,7 @@
     $('ask-mail').href = originalMail;
     summaryNote.hidden = tools.hidden = true;
     $('results').hidden = true;
-    state.result = null;
+    state.result = null; state.capture = null;
     clearComparison();
     summaryNote.textContent='';
   }
@@ -647,7 +649,7 @@
 
   $('download').addEventListener('click', function () {
     if (!state.result) return;
-    var blob = new Blob(['\uFEFF' + P.toCsv(state.result, state.domain, true, true)], { type: 'text/csv;charset=utf-8' });
+    var blob = new Blob(['\uFEFF' + P.toCsv(state.result, state.domain, true, true, state.capture)], { type: 'text/csv;charset=utf-8' });
     var a = el('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'pack-check-' + (state.name === 'Fictional example' ? 'example' : state.domain || 'export').replace(/[^a-z0-9.-]/g, '-') + '.csv';

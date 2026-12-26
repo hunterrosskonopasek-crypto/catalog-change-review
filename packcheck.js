@@ -325,6 +325,8 @@
       text:notes.join(' ') + ' Confirm the contents of each option before comparing prices.'};
   }
 
+  // Bind the actual source variant, never a lookup by pack label or displayed price.
+  var sources = new WeakMap();
   function side(variant, label, qty, tier) {
     var base = exactPrice(variant.price);
     var raw = variant.compare_at_price, comparison = exactPrice(raw);
@@ -335,7 +337,7 @@
       base && comparison > base ? 'higher' : 'invalid';
     var price = cents(variant.price);
     if (price <= 1) price = NaN; // $0.00 and $0.01 are placeholders, not prices
-    return {
+    var result = {
       compareAt: comparison, compareState: state,
       reference: state === 'blank' || state === 'zero' ? base : state === 'higher' ? comparison : null,
       sourceRow: Number.isSafeInteger(variant.sourceRow) && variant.sourceRow >= 2 ? variant.sourceRow : 0,
@@ -344,6 +346,8 @@
       sku: variant.sku ? String(variant.sku).trim() : '',
       ships: variant.requires_shipping !== false
     };
+    sources.set(result,variant);
+    return result;
   }
 
   // Basket examples are stricter than the issue detector. A CSV describes base
@@ -899,12 +903,44 @@
 
   // includeReference adds the compare-at outcome for the web download. Automated
   // reports leave it off and keep their original columns.
-  function toCsv(result, domain, includeExamples, includeReference) {
+  function snapshot(products, time, kind) {
+    if (!['public feed','partial feed','CSV','example'].includes(kind) ||
+        !Number.isFinite(Date.parse(time)) || new Date(time).toISOString() !== time) throw Error('Check source and read time.');
+    var skus = new Map(), ids = new Map(), evidence = new WeakMap();
+    function id(v) {
+      if (typeof v === 'number') return Number.isSafeInteger(v) && v > 0 ? String(v) : '';
+      return typeof v === 'string' && /^[1-9]\d{0,23}$/.test(v) ? v : '';
+    }
+    function track(group,key) { if(key) group.set(key,(group.get(key)||0)+1); }
+    (products||[]).forEach(function(p) {
+      if(!p || !Array.isArray(p.variants)) return;
+      p.variants.forEach(function(v) {
+        if(!v || typeof v !== 'object') return;
+        var sku=typeof v.sku==='string' ? v.sku : '';
+        var vid=kind.endsWith('feed') ? id(v.id) : '';
+        track(skus,sku.trim()); track(ids,vid);
+        evidence.set(v,{sku:sku,vid:vid});
+      });
+    });
+    function read(row) {
+      var ref=evidence.get(sources.get(row));
+      if(!ref)return ['','unlinked','','unlinked'];
+      var sku=ref.sku, vid=ref.vid;
+      var status=!sku.trim()?'missing':sku.trim()!==sku||/[\x00-\x1f\x7f\u200b-\u200f]/.test(sku)?'check spacing':
+        skus.get(sku)>1?'repeated in input':'once in input';
+      return [sku,status,vid,!vid?'unavailable':ids.get(vid)>1?'repeated in input':'once in input'];
+    }
+    return {read:read,time:time,kind:kind};
+  }
+
+  function toCsv(result, domain, includeExamples, includeReference, capture) {
     var q = includeReference === true ? reportCell : csvCell;
     function price(c) { return isNaN(c) ? '' : (c / 100).toFixed(2); }
     function reference(side) { return side.reference ? price(side.reference) : ''; }
     var columns = ['store', 'product', 'product_url', 'variant_group', 'check', 'smaller_pack', 'smaller_units', 'smaller_price', 'bigger_pack', 'bigger_units', 'bigger_price', 'note', 'listed'];
     if (includeReference === true) columns.push('smaller_reference_price', 'bigger_reference_price', 'at_reference_prices', 'reference_note');
+    if (capture && includeReference===true) columns.push('smaller_sku','smaller_sku_check','smaller_variant_id','smaller_variant_id_check',
+      'bigger_sku','bigger_sku_check','bigger_variant_id','bigger_variant_id_check','source_kind','read_utc');
     var lines = [columns.join(',')];
     function put(items, listed) {
       items.forEach(function (it) {
@@ -920,6 +956,8 @@
             f.big.label, f.big.qty, price(f.big.price), f.text + example, state];
           if (includeReference === true) cells = cells.concat(screen ?
             [reference(f.small), reference(f.big), PRICE_STATUS[screen.status], screen.reason] : ['', '', '', '']);
+          if(capture && includeReference===true)
+            cells=cells.concat(capture.read(f.small),capture.read(f.big),capture.kind,capture.time);
           lines.push(cells.map(q).join(','));
         });
       });
@@ -931,7 +969,7 @@
   }
 
   return {
-    countGuard: countGuard, parsePack: parsePack, packInfo: packInfo, packAxis: packAxis, analyze: analyze, normalizeDomain: normalizeDomain,
+    snapshot: snapshot, countGuard: countGuard, parsePack: parsePack, packInfo: packInfo, packAxis: packAxis, analyze: analyze, normalizeDomain: normalizeDomain,
     priceScreen: priceScreen, PRICE_KINDS: PRICE_KINDS, PRICE_STATUS: PRICE_STATUS, priceContext: priceContext, priceContextCsv: priceContextCsv, productCounts: productCounts,
     crossSku: crossSku, crossSkuCsv: crossSkuCsv,
     compareExports: compareExports, changeCsv: changeCsv, parseCsv: parseCsv, fromCsv: fromCsv, toCsv: toCsv, money: money, pounds: pounds, KIND_LABEL: KIND_LABEL

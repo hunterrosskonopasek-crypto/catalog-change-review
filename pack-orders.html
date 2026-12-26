@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Did a Shopify pack price reach a paid order? | Hunter &amp; Co.</title>
+<meta name="description" content="Match Shopify product and order CSVs by SKU and price. Find paid lines for unusual case prices and check your approved rate. No upload or account.">
+<link rel="canonical" href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/pack-orders.html">
+<link rel="stylesheet" href="pack-orders.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header><a href="https://hunterworkflowconsulting.com/" rel="noreferrer">Hunter &amp; Co.</a><span>Shopify &nbsp; / &nbsp; Order review</span></header>
+<main>
+<section class="intro">
+<div>
+<p class="label">Free · Runs on your device</p>
+<h1>Did anyone pay that case price?</h1>
+<p>Find a case that looks mispriced, then see exactly which paid order lines match. Start with two Shopify exports. You can check your approved rate after you see the matches.</p>
+<button id="example" type="button">Try fictional orders</button>
+</div>
+<aside aria-label="Fictional order example">
+<p class="label">Fictional example · Amber jars</p>
+<div class="ticket"><span>Box of 48</span><strong>$74.40</strong></div>
+<div class="ticket"><span>Case of 144</span><strong>$18.60</strong></div>
+<p class="result">3 cases at $18.60</p>
+<p>Two paid lines match. One more line for the same SKU was charged at $186 and stays separate.</p>
+</aside>
+</section>
+<section class="files" aria-labelledby="start">
+<h2 id="start">Check your store</h2>
+<p>Use the same store, USD market, price period and customer tier. Keep the original row order. Your files stay in this browser.</p>
+<div class="grid">
+<label>1 &nbsp; Products CSV<input type="file" id="catalog" accept=".csv,text/csv" autocomplete="off"><small>Include SKU, price, compare-at and pack options.</small></label>
+<label>2 &nbsp; Orders CSV<input type="file" id="orders" accept=".csv,text/csv" autocomplete="off"><small>Use standard English headers with discount and refund fields.</small></label>
+</div>
+<div class="actions"><button id="run" type="button">Find matching lines</button><button type="button" class="quiet" id="reset">Clear files</button></div>
+<small>UTF-8 CSV · Up to 4 MiB and 50,000 records each. Keep customer information out of inquiries.</small>
+<noscript>Enable JavaScript to compare files locally.</noscript>
+<p id="error" role="alert"></p>
+</section>
+<section id="results" hidden aria-labelledby="headline">
+<p id="origin" class="label"></p>
+<h2 id="headline" tabindex="-1"></h2>
+<p id="scope"></p>
+<div id="hits"></div>
+<p id="other"></p>
+<button id="save" class="quiet" type="button">Save line review (CSV)</button>
+<p><small>Use record numbers in your original files, with headers as record 1. The review omits SKUs, customer details, order IDs and your entered rates. Keep the report private.</small></p>
+</section>
+<details>
+<summary>Which prices and orders count?</summary>
+<p>The checker looks for a larger pack at the same or a lower price, or over 1% more per unit. It uses the free scanner’s pack and quantity checks. It excludes warnings that disappear at compare-at prices and comparisons with unclear evidence. It can miss unusual labels, separate listings and store-wide patterns.</p>
+<p>Each selected larger pack needs an exact, unique SKU. A paid order line must have that SKU and the exact listed pack price. The USD order subtotal must match the sum of line prices times quantities. Discounts, cancellations, refunds, incomplete amounts and inconsistent order details put the order aside. Confirm the original sale, pack contents and any custom terms. Separate bundles, exchanges and historical SKU changes first.</p>
+<p>A price difference may be intentional. A match cannot prove that a listing caused a sale, that a price was wrong or that money is recoverable. Order status alone does not establish settlement. Close the tab after use.</p>
+</details>
+<section class="next">
+<p class="label">Independent review</p>
+<h2>What can a shopper select today?</h2>
+<p>We check one public Shopify store and confirm pack prices on the product pages. Get a spreadsheet by email within two business days after payment. Full refund if fewer than five rows are confirmed. The review covers public listings only.</p>
+<div class="actions"><a class="button" target="_blank" rel="noopener noreferrer" href="https://hunterworkflowconsulting.com/whole-store-check?utm_source=pack_orders&amp;utm_medium=tool&amp;utm_campaign=whole_store_195">See the $195 review and sample ↗</a>
+<a href="https://form.jotform.com/263065301224041?whatIs=Catalog&amp;q4_textarea2=I%20used%20the%20Shopify%20pack%20and%20order%20checker.%20Please%20scope%20an%20independent%20review%20and%20confirm%20the%20secure%20file%20route%20before%20I%20share%20any%20data." target="_blank" rel="noopener noreferrer">Ask for a private review ↗</a></div>
+</section>
+</main>
+<footer><a href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/" rel="noreferrer">Scan a public store</a><a href="https://github.com/hunterrosskonopasek-crypto/catalog-change-review/tree/main/examples/order-variance" rel="noreferrer" id="audit">Compare all lines to approved prices</a></footer>
+<script src="packcheck.js"></script>
+<script src="pack-orders.js"></script>
+<script src="pack-orders-ui.js"></script>
+</body>
+</html>

@@ -488,14 +488,20 @@
     $('more').hidden = true;
     if (n) showMore();
     showSetAside(holds.concat(aside));
-    /* The paid whole-store check is offered only after a live store read with enough flagged products
-       for its five-row refund promise to be a fair test. Nothing about the store is added to the link. */
+    // Only recommend this service for distinct live products with supported price evidence.
     var order = $('order');
     if (order) {
-      order.hidden = !(domain && name === domain && n >= 5);
-      if (!order.hidden) $('order-text').textContent = 'This free check reads product data. For $195, Hunter & Co. goes through the whole store at ' +
-        domain + ', confirms each pack and price row on the product page a shopper sees, sets aside rows that come only from a sale or a hidden option, ' +
-        'and emails one spreadsheet within two business days. Nothing is changed in your store.';
+      var qualified = new Set();
+      if (domain && name === domain && P.priceContext) {
+        (screen || P.priceContext(result)).groups.forEach(function (g) {
+          if (g.handle && (g.status === 'persists' || g.status === 'none')) qualified.add(g.handle);
+        });
+      }
+      order.hidden = qualified.size < 5;
+      $('order-text').textContent = order.hidden ? '' :
+        plural(qualified.size, 'product has', 'products have') + ' a price warning worth checking. The free scan cannot confirm what shoppers can select. ' +
+        'For $195, Hunter & Co. checks the whole public store at ' + domain +
+        ', confirms pack prices on the live product pages and emails a spreadsheet within two business days. Sale-only and hidden options are set aside.';
     }
     $('results').hidden = false;
     renderBrief(result, held, hits, name === 'Fictional example' || name === 'Example revision',

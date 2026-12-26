@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /* Whole-store pack check. Reads every page of a Shopify store's public product list (the free
    page stops at 2,500 products), runs the same comparison rules as the page (packcheck.js), then
-   re-reads each product that has a price row from its live product page data and keeps only the
-   rows whose prices still match. Writes a spreadsheet (CSV) and a plain-text summary.
+   re-reads product data for up to 600 price candidates. Creates a CSV, plain-text summary
+   and coverage JSON for the reviewer. Remaining products stay in the review queue.
 
    Usage: node tools/whole_store_check.js yourstore.com [--out DIR] [--max-pages N] [--no-recheck]
           [--no-collections] [--max-requests N]
 
-   A store's main public list stops at 25,000 products. Past that, the rest is read through the
+   Some stores stop pagination before the end. A fallback checks the
    store's public collections. It reads public data only and changes nothing in the store. No dependencies beyond Node 18+. */
 'use strict';
 const fs = require('fs');
@@ -35,7 +35,7 @@ function gapCents(small, big) {
 function csvCell(v) {
   v = v === null || v === undefined ? '' : String(v);
   // A leading =, +, - or @ would run as a formula when the file is opened in a spreadsheet.
-  if (/^[=+\-@]/.test(v)) v = "'" + v;
+  if (/^[\s\x00-\x1f\u200b-\u200f]*[=+@＝＋＠－-]|^[\t\r\n]/.test(v)) v = "'" + v;
   return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
 }
 
@@ -142,23 +142,61 @@ async function findHost(domain) {
   return { host: domain, meta: null };
 }
 
-async function readAll(host, maxPages, log) {
-  const products = [];
-  for (let page = 1; page <= maxPages; page++) {
-    let data;
-    try { data = await getJson('https://' + host + '/products.json?limit=250&page=' + page); }
-    catch (err) {
-      if (!products.length) throw err;
-      if (log) log('The main product list stopped at page ' + page + ': ' + err.message);
-      return { products, complete: false, stopped: err.status === 400 ? 'list limit' : 'no answer' };
+function identity(id) {
+  if (Number.isSafeInteger(id) && id>0) return String(id);
+  return typeof id==='string' && /^[1-9]\d*$/.test(id) ? id : null;
+}
+
+function inspectPage(batch, known, allowOverlap=false) {
+  if (!Array.isArray(batch) || batch.length>250) return 'invalid product page';
+  const products=new Map(),variants=new Set(),handles=new Set();
+  for(const p of batch){
+    const id=identity(p && p.id);
+    if(!id || typeof p.handle!=='string' || !p.handle.trim() || !Array.isArray(p.variants) || !p.variants.length)
+      return 'missing product or variant identity';
+    if(products.has(id) || handles.has(p.handle)) return 'duplicate product in page';
+    if(known.products.has(id)){
+      if(!allowOverlap) return 'repeated product across pages';
+      if(JSON.stringify(p)!==JSON.stringify(known.products.get(id))) return 'product changed across collections';
+    }else if(known.handles.has(p.handle)) return 'product handle conflict';
+    handles.add(p.handle); products.set(id,p);
+    for(const v of p.variants){
+      const key=identity(v && v.id);
+      if(!key || variants.has(key) || (!known.products.has(id) && known.variants.has(key)))return 'invalid or repeated variant';
+      variants.add(key);
     }
-    const batch = (data && data.products) || [];
-    products.push(...batch);
-    if (log) log('page ' + page + ': ' + batch.length + ' products (' + products.length + ' so far)');
-    if (batch.length < 250) return { products, complete: true };
-    await sleep(1200);
   }
-  return { products, complete: false, stopped: 'page limit' };
+  for(const [k,p] of products)known.products.set(k,p);
+  for(const k of handles)known.handles.add(k);
+  for(const k of variants)known.variants.add(k);
+  return null;
+}
+function inventory() {return {products:new Map(),handles:new Set(),variants:new Set()};}
+
+async function readAll(host, maxPages, log, published=null, request=getJson, wait=sleep) {
+  const known=inventory();
+  const expected=/^(0|[1-9]\d*)$/.test(String(published)) && Number.isSafeInteger(Number(published)) ? Number(published) : null;
+  function finish(pages,terminal,stopped){
+    const products=Array.from(known.products.values());
+    if(terminal && expected!==null && expected!==products.length)stopped='published count mismatch';
+    if(terminal && !products.length)stopped='empty public listing';
+    return {products,complete:terminal && !stopped,stopped:stopped||null,pages,terminal,expected,variants:known.variants.size};
+  }
+  for(let page=1;page<=maxPages;page++){
+    let data;
+    try { data=await request('https://'+host+'/products.json?limit=250&page='+page); }
+    catch(err) {
+      if(!known.products.size)throw err;
+      if(log)log('Stopped at page '+page+': '+err.message);
+      return finish(page-1,false,err.status===400?'list limit':'no answer');
+    }
+    const issue=inspectPage(data && data.products,known);
+    if(issue)return finish(page-1,false,issue);
+    if(log)log('page '+page+': '+data.products.length+' products ('+known.products.size+' so far)');
+    if(data.products.length<250)return finish(page,true,null);
+    if(page<maxPages)await wait(1200);
+  }
+  return finish(maxPages,false,'page limit');
 }
 
 /* Add the products of `batch` that are not in `seen` (a Set of product ids). Returns how many. */
@@ -168,53 +206,74 @@ function addUnseen(products, batch, seen) {
   return added;
 }
 
-/* A store's main public list stops answering after 25,000 products. Past that, read each public
-   collection and add the products not seen yet. `budget` caps the number of requests. */
-async function readCollections(host, products, budget, log) {
-  const seen = new Set(products.map(p => p.id));
-  const collections = [];
-  let requests = 0, added = 0, read = 0, finished = true;
-  for (let page = 1; page <= 20; page++) {
+// Collections can add evidence but cannot prove that no unlisted products are missing.
+async function readCollections(host, products, budget, log, request=getJson, wait=sleep) {
+  const prior=new Set(products.map(p=>identity(p.id)));
+  const known=inventory(), collections=new Map(), start=products.length;
+  let requests=0,read=0,reason=null,terminal=false;
+  function done(problem){
+    return {added:products.length-start,read,total:collections.size,requests,finished:!problem && terminal && read===collections.size,reason:problem||null};
+  }
+  if(!Number.isSafeInteger(budget) || budget<1)return done('invalid budget');
+  for(let i=0;i<products.length;i+=250){
+    const error=inspectPage(products.slice(i,i+250),known);
+    if(error)return done(error);
+  }
+  for(let page=1;page<=20;page++){
+    if(requests>=budget)return done('request limit');
     let data;
-    try { data = await getJson('https://' + host + '/collections.json?limit=250&page=' + page); requests++; }
-    catch (err) { finished = false; break; }
-    const batch = (data && data.collections) || [];
-    collections.push(...batch);
-    if (batch.length < 250) break;
-    await sleep(1200);
-  }
-  for (const c of collections) {
-    if (!c.products_count) { read++; continue; }
-    let whole = true;
-    for (let page = 1; page <= 100; page++) {
-      if (requests >= budget) { whole = false; break; }
-      let data;
-      try { data = await getJson('https://' + host + '/collections/' + encodeURIComponent(c.handle) + '/products.json?limit=250&page=' + page); requests++; }
-      catch (err) { whole = false; break; }
-      const batch = (data && data.products) || [];
-      added += addUnseen(products, batch, seen);
-      if (batch.length < 250) break;
-      if (page === 100) whole = false;
-      await sleep(1200);
+    try{requests++;data=await request('https://'+host+'/collections.json?limit=250&page='+page);}
+    catch(err){return done('collection list unavailable');}
+    if(!data || !Array.isArray(data.collections) || data.collections.length>250)return done('malformed collection list');
+    for(const c of data.collections){
+      if(!c || typeof c.handle!=='string'||!c.handle.trim()||collections.has(c.handle))return done('invalid or repeated collection');
+      collections.set(c.handle,c);
     }
-    if (whole) read++; else finished = false;
-    if (log) log('collection ' + c.handle + ': ' + products.length + ' products so far');
-    if (requests >= budget) { finished = false; break; }
+    if(data.collections.length<250){terminal=true;break;}
+    await wait(1200);
   }
-  return { added, read, total: collections.length, finished };
+  if(!terminal)reason='collection page limit';
+  for(const c of collections.values()){
+    const ids=new Set();
+    for(let page=1;page<=100;page++){
+      if(requests>=budget)return done('request limit');
+      let data;
+      try{requests++;data=await request('https://'+host+'/collections/'+encodeURIComponent(c.handle)+'/products.json?limit=250&page='+page);}
+      catch(err){return done('collection unavailable');}
+      const batch=data && data.products;
+      const error=inspectPage(batch,known,true);
+      if(error)return done(error);
+      for(const item of batch){
+        const key=identity(item.id);
+        if(ids.has(key))return done('repeated collection page');
+        ids.add(key);
+        if(known.products.get(key)===item && !prior.has(key)){products.push(item);prior.add(key);}
+      }
+      if(batch.length<250){
+        if(c.products_count!=null && Number(c.products_count)!==ids.size)return done('collection count mismatch');
+        read++;break;
+      }
+      if(page===100)return done('collection product limit');
+      await wait(1200);
+    }
+    if(log)log('collection '+c.handle+': '+products.length+' products so far');
+  }
+  return done(reason);
 }
 
 /* One plain sentence on how much of the store was read. */
 function coverageLine(o) {
   const n = o.count.toLocaleString('en-US');
-  if (o.complete) return 'Products read: ' + n + ' (every published product)';
+  if (o.stopped) return 'Products read: ' + n + ' (partial or unknown coverage, ' + o.stopped + ').' +
+    (o.collections ? ' Added ' + o.collections.added + ' products from collections. Coverage outside the collections is unknown.' : '');
+  if (o.complete) return 'Products read: ' + n + ' (public feed reached its end)';
   const c = o.collections;
   if (c && c.total) {
     return 'Products read: ' + n + '. The store\'s main public list stops at ' + (o.count - c.added).toLocaleString('en-US') +
       ' products, so ' + c.added.toLocaleString('en-US') + ' more were read through ' + c.read + ' of its ' + c.total + ' public collections. ' +
       (c.finished ? 'A product past that point that sits in no collection would not be seen.' : 'Not every collection could be read, so some products are missing.');
   }
-  return 'Products read: ' + n + ' (the read stopped early; the store has more)';
+  return 'Products read: ' + n + ' (coverage unknown)';
 }
 
 function summaryText(o) {
@@ -226,7 +285,13 @@ function summaryText(o) {
   lines.push('Whole-store pack and price check: ' + (o.meta && o.meta.name ? o.meta.name + ' (' + o.host + ')' : o.host));
   lines.push('Read ' + o.readAt + ' UTC from the public product list. Nothing in the store was changed.');
   lines.push('');
-  lines.push(coverageLine({ count: o.stats.products, complete: o.complete, collections: o.collections }));
+  lines.push(coverageLine({ count: o.stats.products, complete: o.complete, collections: o.collections, stopped:o.stopped }));
+  if (o.coverage) {
+    lines.push('Published count from store metadata: ' + (o.coverage.publishedCount ?? 'unavailable'));
+    lines.push('Price products awaiting a matching second data read: ' + o.coverage.pendingDataHandles.length);
+    lines.push('A data match is not a shopper-page confirmation. Review selectable options and sale terms before counting rows.');
+    if (!o.coverage.feedComplete || o.coverage.pendingDataHandles.length) lines.push('HOLD: incomplete catalog or price evidence. Resolve before final review.');
+  }
   lines.push('Products sold in more than one pack size that could be compared: ' + o.stats.multiPack.toLocaleString('en-US'));
   lines.push('Rows to check: ' + o.rows.filter(r => r.listed === 'to check').length);
   if (o.context) {
@@ -261,6 +326,16 @@ function summaryText(o) {
   return lines.join('\n') + '\n';
 }
 
+function coverageReceipt(domain, host, meta, feed, collections, products, handles, checked, readAt) {
+  const pendingDataHandles=handles.filter(h=>checked[h]!=='confirmed');
+  return {requested:domain,host,market:meta?.country || null,currency:meta?.currency || null,
+    startedUTC:readAt,finishedUTC:new Date().toISOString(),method:collections?'public product feed and collections':'public product feed',
+    mainPages:feed.pages,validTerminalPage:feed.terminal,stopped:feed.stopped,publishedCount:feed.expected,
+    feedComplete:feed.complete,collections,uniqueProducts:products.length,uniqueVariants:products.reduce((n,p)=>n+p.variants.length,0),
+    candidateHandles:handles.length,attemptedDataReads:Object.keys(checked).length,matchedDataReads:handles.length-pendingDataHandles.length,
+    pendingDataHandles,renderedPageConfirmations:null,renderedReviewRequired:handles,release:'pending page verification and final review'};
+}
+
 async function run(argv) {
   const args = argv.slice(2);
   const domain = P.normalizeDomain(args.find(a => !a.startsWith('--')) || '');
@@ -274,7 +349,8 @@ async function run(argv) {
   const { host, meta } = await findHost(domain);
   log('Store: ' + host + (meta ? ' (' + meta.name + ', ' + meta.published_products_count + ' published products)' : ' (no meta.json)'));
   const readAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
-  const { products, complete, stopped } = await readAll(host, maxPages, log);
+  const feed = await readAll(host, maxPages, log, meta?.published_products_count);
+  const { products, complete, stopped } = feed;
   let collections = null;
   if (!complete && stopped === 'list limit' && !args.includes('--no-collections')) {
     log('Reading the rest through the store\'s public collections');
@@ -282,12 +358,12 @@ async function run(argv) {
   }
   const result = P.analyze(products, host);
 
-  const checked = {};
+  const checked = Object.create(null);
+  const handles = [...new Set(result.items.filter(it => it.issues.some(f => PRICE_KINDS.includes(f.kind))).map(it => it.handle))];
   if (recheck) {
-    const byHandle = {};
+    const byHandle = Object.create(null);
     products.forEach(p => { byHandle[p.handle] = p; });
-    const handles = [...new Set(result.items.filter(it => it.issues.some(f => PRICE_KINDS.includes(f.kind))).map(it => it.handle))];
-    log('Re-reading ' + handles.length + ' product pages with price rows');
+    log('Re-reading ' + Math.min(handles.length,600) + ' product pages with price rows');
     for (const handle of handles.slice(0, 600)) {
       try {
         const live = await getJson('https://' + host + '/products/' + encodeURIComponent(handle) + '.js', 2);
@@ -303,12 +379,14 @@ async function run(argv) {
   const stem = path.join(outDir, host.replace(/[^a-z0-9.-]/gi, '_') + '-pack-check');
   fs.writeFileSync(stem + '.csv', '\ufeff' + toCsv(rows));
   fs.writeFileSync(stem + '-price-context.csv', P.priceContextCsv(context));
-  const summary = summaryText({ host, meta, readAt, stats: result.stats, complete, collections, rows, recheck, context });
+  const coverage=coverageReceipt(domain,host,meta,feed,collections,products,handles,checked,readAt);
+  fs.writeFileSync(stem + '-coverage.json',JSON.stringify(coverage,null,2)+'\n');
+  const summary = summaryText({ host, meta, readAt, stats: result.stats, complete, collections, rows, recheck, context, stopped, coverage });
   fs.writeFileSync(stem + '-summary.txt', summary);
   process.stdout.write(summary);
   log('Wrote ' + stem + '.csv and ' + stem + '-summary.txt');
 }
 
-module.exports = { getJson, gapCents, csvCell, toRows, toCsv, sameAsLive, cents, summaryText, addUnseen, coverageLine, PRICE_KINDS,
+module.exports = { coverageReceipt, getJson, gapCents, csvCell, toRows, toCsv, sameAsLive, cents, summaryText, addUnseen, coverageLine, PRICE_KINDS,
   findHost, readAll, readCollections };
 if (require.main === module) run(process.argv).catch(err => { console.error('Stopped: ' + err.message); process.exit(1); });

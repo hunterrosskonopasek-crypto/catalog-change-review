@@ -61,8 +61,8 @@ test('products already read are not added twice', () => {
 });
 
 test('the summary says plainly how much of the store was read', () => {
-  assert.equal(W.coverageLine({ count: 4766, complete: true }), 'Products read: 4,766 (every published product)');
-  assert.equal(W.coverageLine({ count: 2500, complete: false }), 'Products read: 2,500 (the read stopped early; the store has more)');
+  assert.equal(W.coverageLine({ count: 4766, complete: true }), 'Products read: 4,766 (public feed reached its end)');
+  assert.equal(W.coverageLine({ count: 2500, complete: false }), 'Products read: 2,500 (coverage unknown)');
   const past = W.coverageLine({ count: 31200, complete: false, collections: { added: 6200, read: 112, total: 112, finished: true } });
   assert.ok(past.startsWith('Products read: 31,200. The store\'s main public list stops at 25,000 products, so 6,200 more were read through 112 of its 112 public collections.'));
   assert.ok(past.endsWith('sits in no collection would not be seen.'));

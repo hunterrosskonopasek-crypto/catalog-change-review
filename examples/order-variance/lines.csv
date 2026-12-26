@@ -1,0 +1,6 @@
+line_key,sku,units_per_pack,terms,packs,subtotal_usd
+A,0017,144,retail-dec,1,18.60
+B,0017,144,trade-dec,2,320.00
+C,CUP,1000,retail-dec,1,189.00
+D,17,144,retail-dec,1,186.00
+E,0017,48,retail-dec,3,223.20

@@ -6,6 +6,8 @@ Catch a case-pack change before a distributor imports its next feed. This tool c
 
 Run the Action between export and import, with the approved file as the baseline. A proposed carton of eight against an approved pack of six stops the workflow for a release decision. The CLI writes a JSON report to standard output. With `--fail-on-change`, a finding exits 1 and invalid input exits 2.
 
+**Did a case price reach checkout?** A fictional listing shows a $204.60 gap. The actual order is $167.40 below the approved case price. [Compare five order lines locally](examples/order-variance/README.md), [check one line in your browser](https://hunterworkflowconsulting.com/shopify-pack-review) or [see the sample for HWC’s $195 Shopify store review](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/whole-store-check.html).
+
 **One SKU points to a brush and a floor scrubber. Which orders need review?** [Find three affected lines in a five-line pick list](examples/sku-routing/README.md), then run the local check against your own two CSVs. You can also [search a public store for SKUs with different prices](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/).
 
 **One error before the fix. One error after it.** A supplier fixes the case of six for `0017` but accidentally turns `17` into a six-pack. An order for ten would now ship fifty extra pieces. [See the three rows and run the correction check](examples/catalog-recheck/README.md) or [add the recheck to GitHub Actions](examples/catalog-recheck/README.md#automate-a-recheck).

@@ -2,6 +2,18 @@
 
 Three boxes of 48 jars at $74.40 add up to $223.20. One case of 144 is listed for $18.60. That is a **$204.60 listing gap**. In this fictional example the merchant approved a discounted price of $186 for the case, so the $18.60 order line is **$167.40 below the approved amount**. The two figures answer different questions.
 
+## Open Shopify orders without installing software
+
+[Download the order check (ZIP)](https://raw.githubusercontent.com/hunterrosskonopasek-crypto/catalog-change-review/main/examples/order-variance/HWC-Shopify-Order-Review.zip), extract [shopify-local.html](shopify-local.html) and open it in a current browser. Choose **Try fictional orders** first. The example has one line below approval, one above, one exact match and one SKU awaiting review.
+
+1. Download the price template inside the tool. Replace every example with your own approved USD rates. Keep leading zeros. Use a single set of terms and one pack per SKU.
+2. Choose the price file and a [Shopify order CSV](https://help.shopify.com/en/manual/fulfillment/managing-orders/exporting-orders) for that same market, price period and customer tier. Preserve the original rows. Use the English order headers. Keep both files local.
+3. Compare orders. Save the review CSV and find each exception by record number, starting with the header as 1. Dollar differences in the CSV are in integer cents. It omits names, SKUs and order identifiers.
+
+The file runs offline and limits each input to 4 MiB and 50,000 data records. The estimate uses line prices and quantities for paid USD orders where the subtotal ties exactly. It sets aside refunds, discounts, cancellations, missing approvals and incomplete evidence. Keep bundles, exchanges and reused SKUs separate. Confirm each exception against the original sale. Only the optional public sample link opens an external page.
+
+## Compare prepared lines by SKU, pack and terms
+
 [Try one line in your browser](https://hunterworkflowconsulting.com/shopify-pack-review#review) or compare up to 50,000 lines offline. Use the [approved prices](approved.csv) and [order lines](lines.csv) with Python 3.8 or later from the repository root.
 
 ```sh

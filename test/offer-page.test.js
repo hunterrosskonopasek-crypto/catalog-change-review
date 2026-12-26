@@ -52,3 +52,22 @@ test('every figure in the sample table on the page comes from the sample spreads
     [small, big, atRate, gap].forEach(figure => assert.ok(line.includes(',' + figure + ','), product + ' ' + figure));
   });
 });
+
+test('qualified stores can check the evidence before paying without losing their scan', () => {
+  const offer = home.match(/<aside id="order"[\s\S]*?<\/aside>/)[0];
+  assert.ok(home.indexOf('id="results-summary"') < home.indexOf(offer));
+  assert.ok(home.indexOf(offer) < home.indexOf('id="rows"'));
+  assert.match(offer, /href="samples\/whole-store-check-sample.csv" download/);
+  assert.match(offer, /href="whole-store-check.html" target="_blank" rel="noopener noreferrer"/);
+  assert.match(offer, /href="#rows"/);
+  assert.match(offer, /client_reference_id=packcheck_results&amp;/);
+  assert.match(offer, /Only verified pack price differences count/);
+});
+
+test('the public study and offer distinguish observations from verified orders', () => {
+  assert.match(page, /href="pack-price-study\/"/);
+  assert.match(page, /don’t know when or why/);
+  assert.doesNotMatch(page, /when they saw|within three days|half an hour/);
+  assert.match(page, /live_recheck.*second read/);
+  assert.match(page, /Shipping weights and shared SKUs never count/);
+});

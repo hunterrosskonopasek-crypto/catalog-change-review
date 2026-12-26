@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Catalog Watch: weekly price check for Shopify, $29 a month</title>
+<meta name="description" content="Every Monday we read your Shopify store's public product list and email you the listings whose prices look wrong. $29 a month, no login, cancel any time by replying to any report.">
+<meta property="og:title" content="A Monday email of prices that look wrong in your Shopify store">
+<meta property="og:description" content="Fictional example: 48 jars are $74.40 and 144 are listed at $18.60. One plain email a week names prices like that. $29 a month.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23163c31'/%3E%3Ctext x='9' y='23' font-family='Georgia,serif' font-size='20' fill='%23fffefa'%3EH%3C/text%3E%3Ccircle cx='25' cy='20' r='2' fill='%23bd4b29'/%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#f6f4ec;--white:#fffefa;--ink:#20362e;--green:#163c31;--accent:#bd4b29;--accent-dark:#8e381e;
+  --line:#d4d9cb;--muted:#59645c;--soft:#e9eddf;--mark:#ffedba;--mark-edge:#ebd397;
+  --display:Georgia,'Times New Roman',serif;--body:Arial,Helvetica,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.0625rem/1.55 var(--body)}
+.wrap{width:min(100% - 2.5rem,66rem);margin-inline:auto}
+a{color:var(--green);text-underline-offset:.18em}
+a:hover{color:var(--accent-dark)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:2px}
+.skip{position:absolute;left:-999px;top:0;background:var(--white);padding:.6rem 1rem;z-index:5}
+.skip:focus{left:1rem;top:1rem}
+h1,h2,h3{font-family:var(--display);font-weight:400;color:var(--green);line-height:1.12;margin:0}
+h1{font-size:clamp(2.25rem,1.2rem + 4.2vw,3.9rem);letter-spacing:-.012em;max-width:13ch}
+h2{font-size:clamp(1.6rem,1.2rem + 1.4vw,2.2rem)}
+p{margin:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:1.25rem}
+.brand{display:flex;align-items:center;gap:.7rem;text-decoration:none;font-family:var(--display);font-size:1.15rem;color:var(--green);line-height:1.1}
+.brand small{display:block;font:0.78rem/1.3 var(--body);color:var(--muted)}
+.monogram{display:flex;align-items:center;justify-content:center;width:2.4rem;height:2.4rem;border-radius:4px;background:var(--green);color:var(--white);font-size:1.35rem}
+.monogram span{color:var(--accent);margin-left:-.05em}
+.top nav{display:flex;gap:1.4rem;font-size:.95rem}
+.top nav a{white-space:nowrap;text-decoration:none;border-bottom:1px solid transparent;padding-block:.2rem}
+.top nav a:hover{border-bottom-color:currentColor}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(2rem,5vw,4.5rem);align-items:center;padding-block:clamp(2rem,6vw,2.5rem) clamp(2.5rem,6vw,4.5rem)}
+.lede{font-size:1.2rem;line-height:1.5;margin-top:1.3rem;max-width:34rem;color:#354d40}
+.button{font:700 1rem/1.2 var(--body);cursor:pointer;border-radius:4px;border:1.5px solid var(--accent);background:var(--accent);color:#fff;padding:.9rem 1.25rem;text-decoration:none;display:inline-block}
+.button:hover{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff}
+.fine{font-size:.9rem;color:var(--muted);margin-top:.7rem}
+.hero-example{margin:0}
+.hero-example figcaption{font-size:.9rem;color:var(--muted);margin-top:1rem;max-width:26rem}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0}
+.tag{position:relative;background:var(--white);border:1px solid #b5c0b2;border-radius:4px;padding:1rem 1rem 1rem 2.1rem;display:grid;gap:.15rem;min-width:0}
+.tag::before{content:"";position:absolute;left:.75rem;top:50%;width:.6rem;height:.6rem;margin-top:-.3rem;border-radius:50%;background:var(--paper);border:1px solid #b5c0b2}
+.tag-pack{font-family:var(--display);font-size:1.15rem;color:var(--green);overflow-wrap:anywhere}
+.tag-units{font-size:.85rem;color:var(--muted)}
+.tag-value{font-size:1.05rem;font-variant-numeric:tabular-nums;margin-top:.3rem;overflow-wrap:anywhere}
+mark{background:var(--mark);box-shadow:0 0 0 1px var(--mark-edge);color:inherit;padding:.05em .3em;border-radius:2px}
+.verdict{font-size:.82rem;font-weight:700;color:var(--accent-dark);padding:.3rem .6rem;text-align:center;max-width:7.5rem;line-height:1.2;position:relative}
+.verdict::before,.verdict::after{content:"";position:absolute;top:50%;width:.45rem;border-top:1.5px solid var(--accent)}
+.verdict::before{left:0}.verdict::after{right:0}
+.pair-large .tag{padding:1.5rem 1.2rem 1.5rem 2.4rem;box-shadow:0 10px 24px -18px rgba(22,60,49,.55)}
+.pair-large .tag-pack{font-size:1.5rem}
+.pair-large .tag-value{font-size:1.5rem}
+.pair-large .tag:first-child{transform:rotate(-1.2deg)}
+.pair-large .tag:last-child{transform:rotate(1deg)}
+.ask-wrap{padding-block:1rem 2.75rem}
+.ask{background:var(--green);color:#eef2ea;border-radius:6px;padding:clamp(1.4rem,3vw,2.2rem)}
+.ask h2{color:#fff;font-size:clamp(1.5rem,1.2rem + 1vw,1.9rem)}
+.ask p{margin-top:.8rem;max-width:44rem}
+.ask a{color:#fff}
+.ask-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem 1.5rem;margin-top:1.3rem}
+.ask .button{background:var(--mark);border-color:var(--mark);color:var(--green)}
+.ask .button:hover{background:#fff;border-color:#fff;color:var(--green)}
+.explain{padding-block:2.75rem;border-top:1px solid var(--line)}
+.intro{margin-top:.9rem;max-width:44rem}
+.foot{padding-block:2rem 3rem;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted);display:grid;gap:.4rem}
+
+.offer-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem 1.5rem;margin-top:1.8rem}
+.points,.steps{margin:1.5rem 0 0;display:grid;gap:1rem;max-width:46rem}
+.points{list-style:none;padding:0}
+.points li{border-left:3px solid var(--accent);padding:.1rem 0 .1rem 1.1rem}
+.steps{padding-left:1.5rem}
+.steps li{padding-left:.4rem}
+.steps li::marker{font-family:var(--display);color:var(--accent-dark)}
+.points strong,.steps strong{color:var(--green)}
+.mail{margin:1.5rem 0 0;max-width:46rem;background:var(--white);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:6px}
+.mail figcaption{padding:.8rem 1.2rem;border-bottom:1px solid var(--line);font-size:.95rem;color:var(--muted)}
+.mail figcaption strong{color:var(--ink)}
+.mail pre{margin:0;padding:1.1rem 1.2rem 1.2rem;font:inherit;font-size:1rem;white-space:pre-wrap;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.questions{margin:1.5rem 0 0;max-width:46rem}
+.questions dt{font-family:var(--display);font-size:1.2rem;color:var(--green);margin-top:1.4rem}
+.questions dt:first-child{margin-top:0}
+.questions dd{margin:.35rem 0 0}
+.ask .fine-light{font-size:.92rem;color:#dfe7da}
+
+.pair-large .tag-pack,.pair-large .tag-value{white-space:nowrap}
+@media (min-width:60.01rem) and (max-width:72rem){
+  .pair-large .tag{padding:1.4rem .8rem 1.4rem 1.9rem}
+  .pair-large .tag-pack,.pair-large .tag-value{font-size:1.2rem}
+  .pair-large .verdict{max-width:6.2rem}
+}
+@media (max-width:60rem){
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .hero-example{max-width:30rem}
+}
+@media (max-width:34rem){
+  .top{flex-wrap:wrap}
+  body{font-size:1rem}
+  .top nav{gap:1rem;font-size:.9rem}
+  .pair{grid-template-columns:minmax(0,1fr);gap:.2rem}
+  .verdict{max-width:none;padding:.35rem 1.2rem;justify-self:start}
+  .verdict::after{display:none}
+  .pair-large .tag:first-child,.pair-large .tag:last-child{transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the offer</a>
+<header class="top wrap">
+  <a class="brand" href="https://hunterworkflowconsulting.com/?utm_source=pack-check&amp;utm_medium=page">
+    <span class="monogram" aria-hidden="true">H<span>·</span></span>
+    <span>Hunter &amp; Co.<small>Workflow Consulting</small></span>
+  </a>
+  <nav aria-label="Hunter &amp; Co.">
+    <a href="./">Free check</a>
+    <a href="#questions">Questions</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <h1>A Monday email of prices that look wrong in your Shopify store.</h1>
+      <p class="lede">Say 48 jars are $74.40, and 144 of the same jars are listed at $18.60. With pieces, packs and cases of one item, a price like that is easy to miss. Every Monday we read your Shopify store’s public product list and email you the listings that look wrong, for $29 a month.</p>
+      <p class="offer-actions">
+        <a class="button" href="https://buy.stripe.com/28E4gz22Y7WOao2dRhbZe0f?client_reference_id=catalog_watch_page_top&amp;utm_source=pack-check&amp;utm_medium=page&amp;utm_campaign=catalog_watch_29" target="_blank" rel="noopener">Start Catalog Watch · $29 a month</a>
+        <a href="#email-title">See the weekly email</a>
+        <a href="./">Run the free check first</a>
+      </p>
+      <p class="fine">$29 is charged every month until you cancel, and you can cancel any time by replying to any report. Catalog Watch works for Shopify stores that sell in US dollars, with listings in English. The first report comes within two business days, or later if a person has to check your list or your store address first. No login and nothing to install.</p>
+    </div>
+    <figure class="hero-example" aria-label="Example of a listing the weekly email names">
+      <div class="pair pair-large">
+        <div class="tag"><span class="tag-pack">48 pcs</span><span class="tag-units">48 units</span><span class="tag-value"><mark>$74.40</mark></span></div>
+        <div class="verdict">Bigger pack costs less</div>
+        <div class="tag"><span class="tag-pack">144 pcs</span><span class="tag-units">144 units</span><span class="tag-value"><mark>$18.60</mark></span></div>
+      </div>
+      <figcaption>Fictional example. Three 48-packs cost $223.20. One 144-pack is listed at $18.60. At these prices, a customer who needs 144 jars pays $204.60 less by taking the 144-pack.</figcaption>
+    </figure>
+  </section>
+
+  <section class="explain wrap" aria-labelledby="kinds-title">
+    <h2 id="kinds-title">What we look for</h2>
+    <p class="intro">Four things, read from the prices, pack sizes and item numbers in your public product list. The first two compare sizes that are options of one product; sizes that each have their own product page are not compared. The examples are fictional.</p>
+    <ul class="points">
+      <li><strong>More costs less.</strong> 48 pieces are $74.40 and 144 pieces of the same thing are $18.60.</li>
+      <li><strong>The big pack costs more than the small ones.</strong> The case of 1000 is $189.00. The same 1000 in sleeves of 25 come to $150.00. We compare each pack with the smaller sizes of the same product where the labels allow it. When the difference is $25.00 or more, the email lists it or, with rare exceptions, counts it as left out and says why.</li>
+      <li><strong>$0.00 on something you can order.</strong> An option is priced at $0.00 and marked available. A price of $0.01 is neither listed nor counted. Listings whose title, type or option names a sample, a free gift, a gift card, a service, a quote, a custom item, a bundle, a download, a rental, a used item or the like are usually left out, and then counted. Five or more products at $0.00 in every option come in one note under the list, because such prices are often set on purpose; one that is new still shows up as new.</li>
+      <li><strong>One item number, two prices.</strong> The same SKU is on two different products at two different prices. Two makers can use the same number, so each pair we list is marked “check by hand”. We leave out pairs that probably have a reason, for example when the vendor fields clearly name two makers, when one listing is sold out, used or marked down, or when one price is 2, 3, 10 or another common pack count times the other.</li>
+    </ul>
+    <p class="intro">Rows we are less sure of come last in every list, with the reason: for example two sizes whose SKUs do not show that they are the same item, a very large gap between two sizes whose labels leave a doubt, or a product at $0.00 in every option.</p>
+    <p class="intro">We leave out what cannot be compared, or what is probably meant that way. That covers, among others, sizes that are sold out, gaps that a crossed-out price explains, listings that speak of a sale, size labels that name a sample, a set or a custom item, size labels that leave the pack count open (“Dozen” included), sizes whose SKUs look like two different items or where only one has an SKU, and products with three or more sizes where each costs less than the next smaller one. If only a label or an SKU is in doubt, we still list the pair as less certain when both labels are worded alike and the gap is at least threefold. For the pack sizes we could compare, each report counts what was left out and says why.</p>
+  </section>
+
+  <section class="explain wrap" aria-labelledby="email-title">
+    <h2 id="email-title">What the weekly email looks like</h2>
+    <p class="intro">Plain text, with no attachment and no link. It says what is new on the list, what is no longer there, what is still there, and what was left out. After a complete read it also says how many prices changed since the last one, but not which.</p>
+    <figure class="mail">
+      <figcaption>Excerpt. <strong>The store is fictional.</strong> Subject: Catalog Watch, fictional-store: 2 new since January 4, 2027</figcaption>
+<pre>Hello,
+
+This is the Catalog Watch report for fictional-store. We read your public product feed on January 11, 2027 and compared it with the read of January 4, 2027. Since then 3 prices have changed, no product was added and none was taken off.
+
+New since January 4, 2027 (2)
+
+A bigger quantity priced below a smaller one (1)
+1. Amber Glass Jars 4 oz: 48 pcs is $74.40 and 144 pcs is $18.60, so the bigger quantity is priced $55.80 below the smaller one.
+
+Listed at $0.00 and marked available (1)
+2. Nitrile Exam Gloves, Medium, Case of 1000: listed at $0.00 and marked available, while another option of it has a price.
+
+No longer there since January 4, 2027 (1)
+
+A bigger pack that costs $25.00 or more above the same count bought in the smaller pack (1)
+1. Foam Cups 12 oz: Sleeve of 25 is $3.75 and Case of 1000 is $189.00, which is $39.00 more than 40 x Sleeve of 25 ($150.00). Now: Sleeve of 25 is $3.75 and Case of 1000 is $139.00.</pre>
+    </figure>
+  </section>
+
+  <section class="explain wrap" aria-labelledby="acted-title">
+    <h2 id="acted-title">What changed on a second look?</h2>
+    <p class="intro">We checked 19 stores again on December 25, 2026. Four no longer showed the price gap we had flagged. We don’t know when or why those listings changed. <a href="pack-price-study/">Read the study and its limits</a>.</p>
+    <p class="intro">Those stores were not Catalog Watch customers. Catalog Watch is new, and its rules are stricter: it leaves out some of the gaps we flagged then.</p>
+  </section>
+
+  <section class="explain wrap" aria-labelledby="how-title">
+    <h2 id="how-title">How it works</h2>
+    <ol class="steps">
+      <li><strong>Subscribe.</strong> Pay $29 through Stripe and type your store address at checkout. One subscription covers one store. There is no login and nothing to install.</li>
+      <li><strong>The first report arrives.</strong> There is nothing to set up after checkout. The report comes from Hunter Konopasek to your checkout email and lists what we found. It comes within two business days, or later if a person has to check your list or your store address first. Its subject begins with “Catalog Watch”. If there is nothing to list, it says so and names what we looked for. Many $0.00 products, or many shared SKUs, come together in one line that names up to ten of them.</li>
+      <li><strong>Every Monday, we read the list again.</strong> It is the public product feed, which any browser can open. Nothing in your store is changed.</li>
+      <li><strong>You get one email a week.</strong> It comes on Monday, or later if a person has to look at the list first. You decide what to fix. Expect weeks with nothing new. The email then says so and, after a complete read, how many prices changed since the last one.</li>
+    </ol>
+  </section>
+
+  <section class="ask-wrap wrap" aria-labelledby="terms-title">
+    <div class="ask">
+      <h2 id="terms-title">$29 a month, cancel any time</h2>
+      <p>$29 is charged every month until you cancel. To cancel, reply to any report or write to <a href="mailto:hunter@hunterworkflowconsulting.com?subject=Catalog%20Watch">hunter@hunterworkflowconsulting.com</a> and say so. A person ends the subscription, so please write at least two business days before your next payment. Once we have read your message, no more reports are sent, even if the month you paid for is not over.</p>
+      <p class="ask-actions">
+        <a class="button" href="https://buy.stripe.com/28E4gz22Y7WOao2dRhbZe0f?client_reference_id=catalog_watch_page_terms&amp;utm_source=pack-check&amp;utm_medium=page&amp;utm_campaign=catalog_watch_29" target="_blank" rel="noopener">Start Catalog Watch · $29 a month</a>
+        <a href="whole-store-check.html">See the one-time $195 whole-store check</a>
+      </p>
+      <p class="fine-light">The weekly rows come from your public product feed and are not confirmed on your live pages. The one-time $195 whole-store check covers pack prices only and confirms each pack price row on the live page, with a person’s sign-off.</p>
+    </div>
+  </section>
+
+  <section id="questions" class="explain wrap" aria-labelledby="questions-title">
+    <h2 id="questions-title">Questions</h2>
+    <dl class="questions">
+      <dt>Do you need access to my store?</dt>
+      <dd>No. We read the public product feed. There is no login, no app and no staff account, and nothing in the store is changed.</dd>
+      <dt>Does someone confirm each row on my live page?</dt>
+      <dd>Not in Catalog Watch. A script finds the rows in the public product feed, and every report says that they were not confirmed on your pages. If you want pack prices confirmed on the live page with a person’s sign-off, order the one-time <a href="whole-store-check.html">$195 whole-store check</a>. It does not cover $0.00 options or one SKU on two products.</dd>
+      <dt>What does a row mean?</dt>
+      <dd>A question to check, not a verdict. Some stores price a pack that way on purpose; such a row stays in the email while its prices stay as they are. The feed cannot show quantity rules, wholesale price lists, discounts or bundle apps, so each row tells you what the list says and leaves the decision to you.</dd>
+      <dt>What if my prices are fine today?</dt>
+      <dd>If nothing makes the list, your first report says so. That means no row of the four kinds made the list, not that every price in the store is right: a wrong price on an item that comes in one size, say $18.60 instead of $186.00, has nothing to be compared with. Prices change each time somebody edits or imports them, so we read the list again every Monday.</dd>
+      <dt>Why not just use the free check?</dt>
+      <dd><a href="./">Use it first</a>. It shows the pack prices worth a look, and one SKU at two prices, on the day you run it, for up to 2,500 products. Catalog Watch also lists options at $0.00, reads up to 25,000 products and runs every Monday without you: each email says what is new since the last read. The free check also shows rows that the weekly email does not list: packs priced the same as a smaller one, pack gaps under $25.00, and pairs that the email only counts, such as sets and marked-down sizes.</dd>
+      <dt>Which stores does it work for?</dt>
+      <dd>Shopify stores that sell in US dollars, with listings in English, up to 25,000 products. We must be able to read the product feed: a store password, or a setting that turns automated readers away, leaves nothing to read. Without SKUs we cannot look for one SKU at two prices, and a big pack of a made-to-order item that costs more than the small ones is left out unless the gap is very large. The other checks still run. For another platform, <a href="mailto:hunter@hunterworkflowconsulting.com?subject=Catalog%20Watch">email Hunter</a> and describe your catalog.</dd>
+      <dt>What if you cannot read my store one week?</dt>
+      <dd>Then the email says that instead of a list, and the next good read is compared with the last good one. If we cannot read your store for the first report, an email within the same two business days says so, and we try again every business day. Your subscription goes on meanwhile; if you would rather stop, reply and say so. An email can also come later when a person has to look first: when the address you typed cannot be used, when very many rows are new or gone, when the read looks incomplete, or when our rules have changed.</dd>
+      <dt>Who is behind this?</dt>
+      <dd>Hunter Konopasek, owner of Hunter &amp; Co. Workflow Consulting LLC in Franklin, Wisconsin. Questions go to <a href="mailto:hunter@hunterworkflowconsulting.com?subject=Catalog%20Watch">hunter@hunterworkflowconsulting.com</a>.</dd>
+    </dl>
+    <p class="offer-actions">
+      <a class="button" href="https://buy.stripe.com/28E4gz22Y7WOao2dRhbZe0f?client_reference_id=catalog_watch_page_questions&amp;utm_source=pack-check&amp;utm_medium=page&amp;utm_campaign=catalog_watch_29" target="_blank" rel="noopener">Start Catalog Watch · $29 a month</a>
+      <a href="./">Run the free check first</a>
+    </p>
+    <p class="fine">You type your store address at checkout. The first report comes to your checkout email. To cancel, reply to any report and say so.</p>
+  </section>
+</main>
+
+<footer class="foot wrap">
+  <p><a href="./">Run the free pack and price check</a> on your own store. It runs in your browser.</p>
+  <p><strong>Hunter &amp; Co. Workflow Consulting LLC</strong>, Franklin, Wisconsin. <a href="mailto:hunter@hunterworkflowconsulting.com">hunter@hunterworkflowconsulting.com</a></p>
+  <p>This page loads no trackers, runs no scripts and sets no cookies. Checkout is handled by Stripe. Not affiliated with Shopify.</p>
+</footer>
+</body>
+</html>

@@ -2,6 +2,8 @@
 
 **Pre-Import CI/CD Gate for B2B PIM & ERP Feeds**
 
+**Did anyone pay the case price?** [Match two Shopify exports in your browser](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/pack-orders.html) or [download the offline version](examples/pack-orders/README.md). Find paid order lines with the same SKU and price as a flagged larger pack. No upload or price template needed.
+
 Catch a case-pack change before a distributor imports its next feed. This tool compares two complete UTF-8 CSV snapshots from the same seller and flags new or removed SKUs, changed pack or selling-unit fields, blank keys, and keys that appear more than once. It runs with Python 3.8 or later using the standard library. Your files stay on the machine where you run it.
 
 Run the Action between export and import, with the approved file as the baseline. A proposed carton of eight against an approved pack of six stops the workflow for a release decision. The CLI writes a JSON report to standard output. With `--fail-on-change`, a finding exits 1 and invalid input exits 2.

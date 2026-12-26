@@ -80,6 +80,17 @@
     </div>
     <h2 id="results-title"></h2>
     <p id="results-summary" class="summary"></p>
+    <aside id="order" class="order" hidden aria-labelledby="order-title">
+      <h3 id="order-title">Which prices can shoppers actually select?</h3>
+      <p id="order-text"></p>
+      <p id="order-example"></p>
+      <p>We check every public product in your store and verify each flagged price on the live page. Get a spreadsheet and a one-page summary by email within two business days.</p>
+      <p class="actions entry-actions"><a id="order-link" class="button" target="_blank" rel="noopener" href="https://buy.stripe.com/8x2aEX8rmdh8dAecNdbZe0e?client_reference_id=packcheck_results&amp;utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=whole_store_195">Order the whole-store check · $195</a>
+        <a href="samples/whole-store-check-sample.csv" download>Download sample CSV</a>
+      </p>
+      <p class="fine"><strong>Full refund if fewer than five rows are confirmed.</strong> Only verified pack price differences count. We exclude hidden options and sale-only differences. Get one $195 credit on a $750 catalog audit ordered within 14 days of delivery.</p>
+      <p class="fine">Enter your store address at Stripe checkout. Your scan stays here. No call or login. <a href="whole-store-check.html" target="_blank" rel="noopener noreferrer">See the sample and terms ↗</a> · <a href="#rows">Review free results</a></p>
+    </aside>
     <details id="brief" hidden>
       <summary>Share a review brief with your team</summary>
       <p id="brief-scope"></p>
@@ -136,12 +147,6 @@
     </div>
     <ol id="rows" class="rows"></ol>
     <button type="button" id="more" class="quiet" hidden></button>
-    <aside id="order" class="order" hidden aria-labelledby="order-title">
-      <h3 id="order-title">Want every row confirmed on your live pages?</h3>
-      <p id="order-text"></p>
-      <p class="actions"><a id="order-link" class="button" target="_blank" rel="noopener" href="https://buy.stripe.com/8x2aEX8rmdh8dAecNdbZe0e?client_reference_id=packcheck_results&amp;utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=whole_store_195">Order the whole-store check · $195</a></p>
-      <p class="fine">No call or signed order. Checkout is handled by Stripe and asks for your store address; nothing from this check is sent with the order. Full refund if fewer than five rows are confirmed. The $195 is credited once toward a $750 catalog audit ordered within 14 days of delivery. <a href="whole-store-check.html">See a sample spreadsheet</a>.</p>
-    </aside>
     <div id="aside" class="aside" hidden></div>
     <p id="order-options" class="order-options" hidden>Comparing case and each prices from a supplier? <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#pack-choice" target="_blank" rel="noopener noreferrer">Try the pack calculator and see the offline CSV validator</a>. Your data stays here.</p>
   </section>
@@ -171,7 +176,7 @@
         <a id="ask-mail" href="mailto:hunter@hunterworkflowconsulting.com?subject=Pack%20check">Email Hunter instead</a>
         <a href="https://hunterworkflowconsulting.com/data-audits?utm_source=pack-check&amp;utm_medium=tool#catalog" target="_blank" rel="noopener">Read what the audit covers</a>
       </p>
-      <p class="other-option">Want your whole Shopify store checked for you? <a id="ask-order" href="https://buy.stripe.com/8x2aEX8rmdh8dAecNdbZe0e?client_reference_id=packcheck_ask&amp;utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=whole_store_195" target="_blank" rel="noopener">Order the whole-store pack and price check for $195</a>. One spreadsheet within two business days, with a full refund if fewer than five rows are confirmed. No call or signed order. <a href="whole-store-check.html">See what you get and a sample</a>.</p>
+      <p class="other-option">Want your whole Shopify store checked for you? <a id="ask-order" href="https://buy.stripe.com/8x2aEX8rmdh8dAecNdbZe0e?client_reference_id=packcheck_ask&amp;utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=whole_store_195" target="_blank" rel="noopener">Order the whole-store pack and price check for $195</a>. One spreadsheet within two business days, with a full refund if fewer than five rows are confirmed. No call or signed order. <a href="whole-store-check.html" target="_blank" rel="noopener noreferrer">See what you get and a sample ↗</a>.</p>
       <p class="other-option">Preparing one supplier price list for ERP import? <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import" target="_blank" rel="noopener noreferrer">Try the $299 offline validator’s sample</a>. Edition 1 requires Python 3.9 or later.</p>
       <p class="fine">Comparing bids or checking invoices every month? <a href="https://hunterworkflowconsulting.com/supplier-bid-comparison" target="_blank" rel="noopener noreferrer">See Catalog Check Pro at $149/month</a>. It includes the offline pack. Use the supplier template for these checks and sign in with ChatGPT to subscribe.</p>
     </div>
@@ -215,6 +220,6 @@
 <noscript><p class="wrap">This check needs JavaScript, because it runs in your browser rather than on a server.</p></noscript>
 <script src="packcheck.js?v=priceedit1"></script>
 <script src="brief.js?v=priceedit1"></script>
-<script src="app.js?v=order2"></script>
+<script src="app.js?v=order3"></script>
 </body>
 </html>

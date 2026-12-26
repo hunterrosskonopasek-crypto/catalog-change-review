@@ -491,17 +491,39 @@
     // Only recommend this service for distinct live products with supported price evidence.
     var order = $('order');
     if (order) {
-      var qualified = new Set();
+      var qualified = new Set(), candidates = [];
       if (domain && name === domain && P.priceContext) {
         (screen || P.priceContext(result)).groups.forEach(function (g) {
-          if (g.handle && (g.status === 'persists' || g.status === 'none')) qualified.add(g.handle);
+          if (g.handle && (g.status === 'persists' || g.status === 'none')) {
+            qualified.add(g.handle);
+            candidates.push(g);
+          }
         });
       }
       order.hidden = qualified.size < 5;
+      var preview = $('order-example');
+      if (preview) preview.textContent = '';
       $('order-text').textContent = order.hidden ? '' :
-        plural(qualified.size, 'product has', 'products have') + ' a price warning worth checking. The free scan cannot confirm what shoppers can select. ' +
-        'For $195, Hunter & Co. checks the whole public store at ' + domain +
-        ', confirms pack prices on the live product pages and emails a spreadsheet within two business days. Sale-only and hidden options are set aside.';
+        plural(candidates.length, 'price warning', 'price warnings') + ' across ' +
+        plural(qualified.size, 'product', 'products') + ' at ' + domain +
+        '. These come from the product list. The store page can show different options.';
+      if (!order.hidden) {
+        var sample = candidates.find(function (g) { return g.status === 'persists'; }) || candidates[0];
+        if (preview && sample.url && sample.small && sample.big) {
+          var link = el('a', '', sample.product || sample.handle);
+          link.href = sample.url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          function pack(side) { return side.label + ' at ' + (side.price / 100).toFixed(2); }
+          preview.append(el('strong', '', 'Check one now. '), link,
+            (sample.variantGroup ? ' · ' + sample.variantGroup : '') + ' — ' +
+            pack(sample.small) + ' vs. ' + pack(sample.big) + ' in store currency.');
+        }
+        if (screen && $('context-next')) {
+          $('context-next').href = '#order';
+          $('context-next').textContent = 'See the $195 whole-store check';
+        }
+      }
     }
     $('results').hidden = false;
     renderBrief(result, held, hits, name === 'Fictional example' || name === 'Example revision',
@@ -553,6 +575,8 @@
     clearSkus();
     if ($('order-options')) $('order-options').hidden = true;
     if ($('order')) $('order').hidden = true;
+    if ($('order-example')) $('order-example').textContent = '';
+    if ($('order-text')) $('order-text').textContent = '';
     $('copy-link').hidden=true;
     $('ask-title').textContent = originalHeading;
     $('ask-form').textContent = 'Ask Hunter about a review';

@@ -48,7 +48,7 @@
         <div class="verdict">Bigger pack costs less</div>
         <div class="tag"><span class="tag-pack">144 pcs</span><span class="tag-units">144 units</span><span class="tag-value"><mark>$18.60</mark></span></div>
       </div>
-      <figcaption>Fictional example from the sample spreadsheet. At the 48-piece rate, 144 pieces would cost $223.20. The listing says $18.60, a $204.60 gap on one order.</figcaption>
+      <figcaption>Fictional example from the sample spreadsheet. Three 48-packs cost $223.20. One 144-pack lists for $18.60. The $204.60 difference compares listed prices. Actual sales would require order records.</figcaption>
     </figure>
   </section>
 
@@ -73,13 +73,13 @@
         </tbody>
       </table>
     </div>
-    <p class="intro"><a href="samples/whole-store-check-sample.csv" download>Download the sample spreadsheet</a> or <a href="samples/whole-store-check-sample-summary.txt">read the sample summary</a>. Both were made by the same tool that reads your store.</p>
+    <p class="intro"><a href="samples/whole-store-check-sample.csv" download>Download the sample spreadsheet</a> or <a href="samples/whole-store-check-sample-summary.txt">read the sample summary</a>. In the sample, <code>live_recheck</code> means the product data matched on a second read. For a paid check we also verify that shoppers can select both packs at the listed prices. Only confirmed price rows count toward the five. Shipping weights and shared SKUs never count.</p>
   </section>
 
   <section class="explain wrap" aria-labelledby="acted-title">
-    <h2 id="acted-title">What stores did when they saw one row</h2>
-    <p class="intro">In December 2026 we wrote to more than two dozen stores, each with a row from its own public listing. Four changed that price within three days. One of them did it within half an hour of our email.</p>
-    <p class="intro">Nobody gave us a login. Everything in the spreadsheet comes from the product list your store already shows to every shopper’s browser.</p>
+    <h2 id="acted-title">What changed on a second look?</h2>
+    <p class="intro">We checked 20 stores again on December 25, 2026. Four no longer showed the price gap we had flagged. We don’t know when or why those listings changed. <a href="pack-price-study/">Read the study and its limits</a>.</p>
+    <p class="intro">A price gap is a reason to check a listing. A quantity rule or an intentional discount can explain the difference. To see what shoppers paid, <a href="pack-orders.html">compare a product export with actual orders</a> in your browser.</p>
   </section>
 
   <section class="explain wrap" aria-labelledby="how-title">
@@ -88,7 +88,7 @@
       <li><strong>Order.</strong> Pay $195 through Stripe and type your store address at checkout. There is no app to install.</li>
       <li><strong>We read your public product list.</strong> It is the same data a shopper’s browser loads. Nothing in your store is changed.</li>
       <li><strong>Each row is confirmed.</strong> Every pack and price row is checked against your live product page. Sale-only rows and hidden options are set aside.</li>
-      <li><strong>The spreadsheet arrives.</strong> It goes to your checkout email within two business days.</li>
+      <li><strong>The spreadsheet arrives.</strong> It goes to your checkout email within two business days of payment.</li>
     </ol>
   </section>
 
@@ -110,7 +110,7 @@
       <dt>Do you need access to my store?</dt>
       <dd>No. The check reads the public product list and the public product pages. There is no login, no app and no staff account, and nothing in the store is changed.</dd>
       <dt>What does a row mean?</dt>
-      <dd>A question to check, not a verdict. Some stores price a case row per unit on purpose. The listing cannot show quantity rules, wholesale price lists, discounts or bundle apps, so each row tells you exactly what the page shows and what the difference is on one order.</dd>
+      <dd>Some stores price a case row per unit on purpose. The listing cannot show quantity rules, wholesale price lists, discounts or bundle apps, so each row tells you exactly what the page shows and what the difference is on one order.</dd>
       <dt>What if my catalog is clean?</dt>
       <dd>Then you get your money back. Fewer than five confirmed rows means a full refund.</dd>
       <dt>Does it work outside Shopify?</dt>

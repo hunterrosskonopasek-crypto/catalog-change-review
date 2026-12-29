@@ -2,6 +2,10 @@
 
 **Pre-Import CI/CD Gate for B2B PIM & ERP Feeds**
 
+**Which pack should your buyer flag?** In this [30-clip example](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=whole-packs#results), five 6-packs cost $49.95. Three 10-packs cost $54.00. The same quantity costs $4.05 more in the larger packs. Open the team note under the comparison to see exactly what a colleague would receive.
+
+[Check your own Shopify export](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?upload=1#upload) and open **Share this finding or ask for help**. Record what the cart showed, then copy one dated note or save it as text. Product details stay out by default. You can preview an email to Hunter & Co. for a second look before sending it yourself. Your CSV stays on your device.
+
 **Did anyone pay the case price?** [Match two Shopify exports in your browser](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/pack-orders.html) or [download the offline version](examples/pack-orders/README.md). Find paid order lines with the same SKU and price as a flagged larger pack. No upload or price template needed.
 
 Catch a case-pack change before a distributor imports its next feed. This tool compares two complete UTF-8 CSV snapshots from the same seller and flags new or removed SKUs, changed pack or selling-unit fields, blank keys, and keys that appear more than once. It runs with Python 3.8 or later using the standard library. Your files stay on the machine where you run it.

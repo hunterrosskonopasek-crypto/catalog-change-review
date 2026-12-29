@@ -1,5 +1,30 @@
 # Which fruit catalog rows need a decision?
 
+**You have 33 alerts before tonight’s import. Which one goes to purchasing?** Try the three lines below with a colleague. Each of you can make a decision before opening the answer. The exercise uses two public USDA fruit lists. The release decision is a practice scenario.
+
+| Material | FY2026 pack | FY2027 pack | What would you do? |
+| --- | --- | --- | --- |
+| 110561 | 12/3 lb bag | 12/3-pound bag | Change the receiving quantity or leave it alone? |
+| 100283 | 34-39 lb case | 34–39-pound case | Keep a range or assign a fixed weight? |
+| 100523 | 40 lb case | No row | Remove the product or request evidence? |
+
+<details>
+<summary>Compare decisions and copy a handoff for purchasing</summary>
+
+**110561** still describes twelve 3-pound bags. Leave the quantity alone. **100283** retains both endpoints. A fixed weight could distort the inventory value. **100523** needs a buyer decision. Hold any removal until purchasing checks the current ordering system.
+
+> Purchasing, please verify whether material 100523 can still be ordered. It appears in the FY2026 fruit list and is missing from the FY2027 extract. Please return the current status and a dated source before we change the item record.
+
+**Cross-check your rule.** Material 110470 also starts with 12, but its bags weigh 2.5 pounds. Swapping those packs would turn 36 pounds into 30. A check that reads only the first number would miss six pounds per case.
+
+</details>
+
+[Open the 33-row decision file](fruit-review.csv) to sort by `review_action` and see both source values. The comparison preserves the original text. It makes no changes to an ordering system.
+
+**What if both packs are still on the shelf?** [Try the free two-lot exercise](https://hunterworkflowconsulting.com/catalog-release-rehearsal?utm_source=github&utm_medium=example&utm_campaign=fruit_handoff). Decide how to handle a fictional supplier’s switch from six to eight units per case. You can also preview Hunter & Co.’s optional $1,000 kit for one internal team of up to 12 people.
+
+## What the full comparison found
+
 A distributor updating its reference data may see a long list of edits when a publisher changes how it writes units. We ran Catalog Change Review 1.0.0 on the complete fruit sections of USDA's fiscal 2026 and 2027 TEFAP Foods Available lists, joining on the USDA WBSCM material identifier.
 
 | Check | Result | Reviewer's disposition |

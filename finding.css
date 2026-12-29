@@ -1,0 +1,13 @@
+.issue .finding{grid-column:1/-1;min-width:0;max-width:100%;border-top:1px solid #cbd3c7;padding-top:.65rem;margin-top:.35rem;color:var(--green)}
+.finding summary{cursor:pointer;font:700 .97rem/1.5 var(--body);text-decoration:underline;text-underline-offset:.2rem}
+.finding-panel{margin-top:.7rem;background:var(--white);padding:clamp(.8rem,2vw,1.25rem);border-radius:5px}
+.finding-status{font-size:1rem;display:flex;gap:.4rem 1rem;align-items:center;flex-wrap:wrap}
+.finding-status select{max-width:100%;border:1px solid #8b9c91;border-radius:4px;font:inherit;padding:.5rem;background:var(--white);color:var(--ink)}
+.finding-include{display:flex;align-items:flex-start;gap:.6rem;margin:.8rem 0;font:normal .97rem/1.45 var(--body)}
+.finding-include input[type=checkbox]{accent-color:var(--green);width:1.1rem;height:1.1rem;flex:none;margin:.12rem 0 0}
+.finding textarea{display:block;width:100%;min-height:14rem;background:var(--paper);color:var(--ink);font:1rem/1.45 var(--body);padding:.7rem;border:1px solid var(--line);resize:vertical;border-radius:3px}
+.finding .actions{align-items:center;margin-top:.8rem;gap:.7rem 1rem}
+.finding .fine{margin-top:.85rem;max-width:68ch}
+.finding .fine:empty{display:none}
+.finding [role=status]{color:var(--green);font-weight:700}
+@media(max-width:38rem){.finding .actions>*{width:100%;text-align:center}.finding-status select{font-size:1rem;width:100%}}

@@ -94,7 +94,78 @@
     return block;
   }
 
-  function rowNode(item) {
+  function findingPanel(item, f, group) {
+    var capture = state.capture;
+    var helper = window.PackFinding;
+    var demo = capture.kind === 'example';
+    var box = el('details', 'finding');
+    box.appendChild(el('summary', '', demo ? 'Preview a team note for this example' : 'Share this finding or ask for help'));
+    box.addEventListener('toggle', function open() {
+      if (!box.open) return;
+      box.removeEventListener('toggle', open);
+      var panel = el('div', 'finding-panel');
+      var select = el('select');
+      helper.statuses.forEach(function (status) { select.add(new Option(status, status)); });
+      var check = el('label', 'finding-status', 'What did you see in the cart?');
+      check.appendChild(select);
+      var include = el('input');
+      include.type = 'checkbox';
+      include.checked = demo;
+      var privacy = el('label', 'finding-include');
+      privacy.append(include, ' Include product details, prices, SKUs and any listing link in this note');
+      var preview = el('textarea');
+      preview.setAttribute('aria-label', 'Exact text to copy, save or include in a draft');
+      preview.readOnly = true;
+      var copy = el('button', '', 'Copy finding');
+      var save = el('button', 'quiet', 'Save text file');
+      copy.type = save.type = 'button';
+      var draft = el('a', '', 'Draft email to Hunter');
+      var actions = el('div', 'actions');
+      actions.append(copy, save, draft);
+      var status = el('p', 'fine');
+      status.setAttribute('role', 'status');
+      var info = el('p', 'fine');
+      panel.append(check, privacy, preview, actions, info, status);
+      check.hidden = demo;
+      box.appendChild(panel);
+      function update() {
+        var note = helper.build(item, f, capture, group, select.selectedIndex, include.checked);
+        preview.value = note.text;
+        draft.hidden = !note.draft;
+        draft.removeAttribute('href');
+        if (note.draft) draft.href = note.draft;
+        info.textContent = demo ? 'Sample only. Check your own store or export to prepare a request.' :
+          (note.draft ? 'Review the text above. Email opens an unsent draft in your mail app.' :
+            'This note is too long for an email link. Copy it or save it for your team.') +
+          ' No catalog file is attached. Only share details you have permission to disclose.';
+        status.textContent = '';
+      }
+      select.addEventListener('change', update);
+      include.addEventListener('change', update);
+      copy.addEventListener('click', async function () {
+        var text = preview.value;
+        try {
+          await navigator.clipboard.writeText(text);
+          if (preview.value === text) status.textContent = 'Copied the note shown above.';
+        } catch (err) {
+          if (preview.value !== text) return;
+          preview.focus(); preview.select();
+          status.textContent = 'Text selected. Use Copy on your device or save the file.';
+        }
+      });
+      save.addEventListener('click', function () {
+        var a = el('a');
+        a.href = URL.createObjectURL(new Blob([preview.value], {type:'text/plain;charset=utf-8'}));
+        a.download = demo ? 'example-finding.txt' : 'catalog-finding.txt';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      });
+      update();
+    });
+    return box;
+  }
+
+  function rowNode(item, group) {
     var li = el('li', 'row');
     var title = el('p', 'row-title');
     if (item.url) {
@@ -115,6 +186,7 @@
       if (f.basket) issue.appendChild(orderExample(f));
       if (P.PRICE_KINDS.includes(f.kind) && P.priceScreen(f).status === 'sensitive')
         issue.appendChild(el('p', 'row-text', 'This warning clears at the reference prices. Check the selected options and promotion dates before changing a price.'));
+      if (window.PackFinding && state.capture) issue.appendChild(findingPanel(item, f, group || 'check'));
       li.appendChild(issue);
     });
     return li;
@@ -151,7 +223,7 @@
         d.appendChild(el('p', '', 'When half or more of a store\'s multi-pack products show the same thing, it is usually how the store is set up (flat-rate shipping, per-unit prices with a quantity rule, one SKU per product) rather than a slip. They are listed here in case that is not what you intended.'));
       }
       var list = el('ol', 'rows');
-      g.items.slice(0, SHOW).forEach(function (item) { list.appendChild(rowNode(item)); });
+      g.items.slice(0, SHOW).forEach(function (item) { list.appendChild(rowNode(item, g.reason ? 'hold' : 'pattern')); });
       d.appendChild(list);
       if (g.items.length > SHOW) d.appendChild(el('p', 'fine', 'Showing ' + SHOW + ' of ' + count(g.items.length) + '. The CSV download has them all.'));
       box.appendChild(d);
@@ -641,7 +713,7 @@
     var btn = $('copy-link');
     function done(ok) {
       btn.textContent = ok ? 'Link copied' : link;
-      setTimeout(function () { btn.textContent = 'Copy a link to this result'; }, ok ? 2000 : 12000);
+      setTimeout(function () { btn.textContent = 'Copy link to rerun this store check'; }, ok ? 2000 : 12000);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(function () { done(true); }, function () { done(false); });
     else done(false);
@@ -848,7 +920,8 @@
   if (!params.has('store') && !params.has('upload') && params.get('example') === 'whole-packs') {
     var packDemo = 'URL handle,Title,Option1 name,Option1 value,Price,SKU\n' +
       'example-clips,Fictional shelf clips,Pack,6 Pack,9.99,DEMO06\nexample-clips,,,10 Pack,18.00,DEMO10';
-    render('Fictional example', '', P.analyze(P.fromCsv(packDemo), ''), '');
+    var packRows = P.fromCsv(packDemo);
+    render('Fictional example', '', P.analyze(packRows, ''), '', packRows);
     $('results-title').textContent = 'Which pack costs less for 30 clips?';
     $('results-summary').textContent = 'Fictional example. Compare five 6-packs with three 10-packs. Both orders contain exactly 30 clips.';
     $('ask-title').textContent = originalHeading;

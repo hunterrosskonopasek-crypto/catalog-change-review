@@ -139,7 +139,7 @@ WordPress agencies can [try the checker in Playground or install the plugin](wor
 
 [Compare two industrial tool feeds](examples/industrial-diameters/README.md). Run the sample to see why a rounded diameter can be accepted while a change to drill-point geometry needs a source check.
 
-[Worked public-data example with USDA fruit catalogs](examples/usda-tefap/README.md). A comparison of 33 previous and 32 current rows separates packaging wording from an item missing in the new list.
+[Which of 33 alerts goes to purchasing?](examples/usda-tefap/README.md) Make three decisions from two USDA fruit lists, compare your answers and [download the full review](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/raw/refs/heads/main/examples/usda-tefap/fruit-review.csv). No Python needed.
 
 ## Share a decision brief
 

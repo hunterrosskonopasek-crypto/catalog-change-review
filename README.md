@@ -6,6 +6,10 @@
 
 [Check your own Shopify export](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?upload=1#upload) and open **Share this finding or ask for help**. Record what the cart showed, then copy one dated note or save it as text. Product details stay out by default. You can preview an email to Hunter & Co. for a second look before sending it yourself. Your CSV stays on your device.
 
+**Importing one USD price list?** In this [three-row supplier file](https://hunterworkflowconsulting.com/erp-pack-preview/supplier.csv), 24 pieces of SKU `00017` cost $60 as two cases or $66 as singles. [See both prices in staging](https://hunterworkflowconsulting.com/erp-pack-preview/import-staging.csv) and [the box held for a missing count](https://hunterworkflowconsulting.com/erp-pack-preview/exceptions.csv).
+
+[Get the offline ERP validator · $299 once](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=marketplace&utm_campaign=case_each) for one business, with Python 3.9 or later. Use guest checkout or sign in to pay with Stripe. Catalog Check Pro already includes the pack.
+
 **Did anyone pay the case price?** [Match two Shopify exports in your browser](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/pack-orders.html) or [download the offline version](examples/pack-orders/README.md). Find paid order lines with the same SKU and price as a flagged larger pack. No upload or price template needed.
 
 Catch a case-pack change before a distributor imports its next feed. This tool compares two complete UTF-8 CSV snapshots from the same seller and flags new or removed SKUs, changed pack or selling-unit fields, blank keys, and keys that appear more than once. It runs with Python 3.8 or later using the standard library. Your files stay on the machine where you run it.
@@ -18,7 +22,7 @@ Run the Action between export and import, with the approved file as the baseline
 
 **One error before the fix. One error after it.** A supplier fixes the case of six for `0017` but accidentally turns `17` into a six-pack. An order for ten would now ship fifty extra pieces. [See the three rows and run the correction check](examples/catalog-recheck/README.md) or [add the recheck to GitHub Actions](examples/catalog-recheck/README.md#automate-a-recheck).
 
-[Check up to 25 SKUs in your browser](https://hunterworkflowconsulting.com/free-25-sku-diagnostic?utm_source=github&utm_medium=readme&utm_campaign=catalog_change_review) · [Try the free ERP pack example](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=readme&utm_campaign=catalog_change_review#example) · [Request a private quote for a full export](https://form.jotform.com/263065301224041?whatIs=Catalog&q4_textarea2=Please%20scope%20a%20pre-import%20catalog%20repair.%20I%20need%20a%20quote%20for%20the%20full%20export%20and%20proposed%20corrections%20for%20my%20team%20to%20test.%20Please%20confirm%20the%20secure%20file%20route%2C%20price%20and%20timing%20before%20I%20send%20data.%0AGitHub%20Catalog%20Change%20Review.)
+[Check up to 25 SKUs in your browser](https://hunterworkflowconsulting.com/free-25-sku-diagnostic?utm_source=github&utm_medium=readme&utm_campaign=catalog_change_review) · [Request a private quote for a full export](https://form.jotform.com/263065301224041?whatIs=Catalog&q4_textarea2=Please%20scope%20a%20pre-import%20catalog%20repair.%20I%20need%20a%20quote%20for%20the%20full%20export%20and%20proposed%20corrections%20for%20my%20team%20to%20test.%20Please%20confirm%20the%20secure%20file%20route%2C%20price%20and%20timing%20before%20I%20send%20data.%0AGitHub%20Catalog%20Change%20Review.)
 
 **Six rows went in. Six came back.** [Find the three changed SKUs](examples/erp-pack-staging/sku-text/README.md) with a free Excel review and a local recheck that follows each supplier line when rows move.
 

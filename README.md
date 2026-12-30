@@ -46,6 +46,28 @@ python3 review.py examples/before.csv examples/after.csv
 
 The example reports four review items. Before record 1 changes from six units per case to eight. After records 3 and 4 share a key, so that item needs a decision about its selling unit. One item was removed and one added. The tool outputs only record numbers, reason codes, and changed column names. The person reviewing the source decides which changes to approve.
 
+### What if the cheaper case costs more?
+
+A fictional supplier cuts a case from $25 to $22 and reduces its contents from 100 pieces to 80. [Try the buy-ahead calculator](https://hunterworkflowconsulting.com/buy-ahead-calculator?utm_source=github&utm_medium=marketplace&utm_campaign=case_threshold) with 1,100 pieces, then change the quantity to 1,101. One extra piece changes which order costs less.
+
+| Pieces needed | Buy now, including $28 freight and $14 holding cost | Wait, including $18 freight | Lower total |
+| ---: | ---: | ---: | --- |
+| 1,100 | 11 cases, $317 | 14 cases, $326 | Now by $9 |
+| 1,101 | 12 cases, $342 | 14 cases, $326 | Later by $16 |
+
+Reproduce the import warning from the repository root in a POSIX shell. The command writes two fictional files in a new temporary directory. Exit 1 is expected here. One SKU changed in both `pack_qty` and `case_usd`.
+
+```sh
+(
+  demo=$(mktemp -d) || exit 2
+  printf 'sku,selling_unit,pack_qty,case_usd\n00017,case,100,25.00\n' > "$demo/current.csv"
+  printf 'sku,selling_unit,pack_qty,case_usd\n00017,case,80,22.00\n' > "$demo/next.csv"
+  python3 review.py "$demo/current.csv" "$demo/next.csv" --field pack_qty --field case_usd --fail-on-change
+)
+```
+
+The file check flags the change. The calculator prices whole cases with no credit for spares. Confirm the count and freight with the supplier before updating the purchase order. For a mixed case and each price list, [inspect the staging and exception files](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#example).
+
 ## Choose a check for your export
 
 **Reviewing a revised Shopify file?** A correct case price can hide an accidental SKU change. [Work through five decisions](examples/shopify-revision/README.md) using two fictional exports, a field map and editable findings. [Compare your own exports in the browser](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?upload=1#upload).

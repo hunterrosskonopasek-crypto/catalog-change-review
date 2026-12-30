@@ -136,6 +136,7 @@
   var pending;
   function hideResults() {
     clearTimeout(pending);
+    if ($('unit-check')) { $('unit-check').textContent = ''; $('unit-check').hidden = true; }
     totals = current = null; measures = [];
     $('confirmed').checked = false; $('amounts').textContent = ''; $('worth').hidden = true;
     $('totals').textContent = ''; $('measure').textContent = ''; $('balance').hidden = true;
@@ -229,6 +230,8 @@
     if (r.newOnly.length) gaps.push('Only in the new file: ' + r.newOnly.join(', ') + '.');
     $('scope').textContent = gaps.length ? 'These columns were not compared. ' + gaps.join(' ') : !r.compared.length ? 'There are no other fields to compare.' : 'All columns are paired. Only matched records are compared.';
     offerTotals(r);
+    unitSummary();
+    if ($('unit-check') && !$('unit-check').hidden) $('results-title').textContent = 'General comparison · ' + $('results-title').textContent;
     setAsk(sample ? null : r);
     $('results').hidden = false; $('results').focus({ preventScroll: true });
     if ($('results').scrollIntoView) $('results').scrollIntoView({ block: 'start' });
@@ -252,6 +255,63 @@
     if (!$('old-key').value || !$('new-key').value) return say('Choose both ID columns.', true);
     if (files.old && files['new']) run(sampled);
   });
+  function unitSummary() {
+    const target = $('unit-check'), U = window.UnitPrice;
+    if (!target || !U) return;
+    const r = U.check(files.old, files['new']);
+    if (!r) return;
+    target.hidden = false;
+    const title = el('h3', '', (sampled ? 'Fictional example · ' : '') + 'Prices by SKU and selling unit');
+    title.id = 'unit-title';
+    target.appendChild(title);
+    if (r.hold) {
+      const why = {
+        headers:'Use the same five supplier headings in both files.',
+        ambiguous:'Keep only one column for each supplier heading.',
+        labels:'Check the SKU and unit labels for blanks, spaces at the ends, control characters or labels over 200 characters.',
+        duplicate:'A SKU and selling unit repeat together. Separate different suppliers or price tiers first.',
+        numbers:'Use a whole pack count above zero and a plain USD price with up to two decimal places. Limit each to 12 digits before the decimal point.',
+        currency:'Check the currency column. Each price must be in USD.',
+        keys:'Some SKU and selling unit combinations appear on only one side. Check for missing units and changed SKU text.',
+        pack:'The base unit or pack count changed. Confirm what each price buys first.'
+      };
+      target.appendChild(el('h4','','Price comparison on hold'));
+      target.appendChild(el('p','',why[r.hold]));
+      target.appendChild(el('a','value-next','Check the required columns')).href = '#unit-help';
+      return;
+    }
+    target.appendChild(el('h4','', r.matches ? plural(r.matches, 'new price matches','new prices match') + ' a different pack’s old price' : 'No unique cross-unit price matches'));
+    target.appendChild(el('p','',num(r.paired) + ' rows compared by SKU and selling unit. Prices changed on ' + num(r.changed) + '.'));
+    r.examples.forEach(({before, after, other, delta}) => {
+      const row=el('div','offset-row');
+      row.appendChild(el('strong','',before.sku + ' · ' + before.unit + ' (' + before.count + ' ' + before.base + ')'));
+      row.appendChild(el('span','',U.money(before.cents) + ' → ' + U.money(after.cents) + ' · matches the old ' + other.unit + ' price (' + other.count + ' ' + other.base + ')'));
+      row.appendChild(el('strong',delta < 0n ? 'offset-down' : 'offset-up',(delta>0n?'+':'') + U.money(delta) + ' per ' + before.unit));
+      target.appendChild(row);
+    });
+    target.appendChild(el('p','fine',(r.matches > 6 ? 'First six matches shown. ' : '') +
+      'A match means the new price equals exactly one old price for another pack count of the same SKU and base unit. Check the source quote and the unit on the order before changing a price. Actual sales and losses are unknown.'));
+    const links=el('div','actions');
+    if (sampled) links.appendChild(el('a','button','Compare my own files')).href='#check';
+    const a=el('a',sampled?'':'button','See the offline ERP pack · $299 once');
+    a.href='#supplier-pack'; links.appendChild(a); target.appendChild(links);
+    target.appendChild(el('p','fine','The general comparison and its saved summary below use one ID column. They exclude this separate price check.'));
+  }
+  function unitExample() {
+    $('check').reset();
+    const header = window.UnitPrice.columns.join(',') + '\n';
+    files.old = IC.parse(header + '00017,CS,EA,12,30.00\n00017,EA,EA,1,2.75');
+    files['new'] = IC.parse(header + '00017,EA,EA,1,30\n00017,CS,EA,12,2.75');
+    sampled = true; ready();
+    $('old-key').value = '0'; $('new-key').value = '0'; run(true);
+  }
+  if (window.UnitPrice && $('case-demo')) {
+    $('case-demo').addEventListener('click', unitExample);
+    $('unit-check').addEventListener('click', function (e) {
+      if (e.target.hash === '#unit-help' || e.target.hash === '#check') $('unit-help').open = true;
+    });
+    if (new URLSearchParams(location.search).get('example') === 'case-each') unitExample();
+  }
   function partsExample() {
     $('check').reset();
     files.old = IC.parse('Part ID,Description,On hand,Reserved,Unit cost,Currency\nFILTER-07,Filter,32,2,45,USD\nBELT-14,Belt,16,0,15,USD\nSEAL-03,Seal,40,6,3,USD\nCAP-02,Cap,12,1,5,USD');

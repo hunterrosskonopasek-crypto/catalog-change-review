@@ -32,6 +32,7 @@
   <section class="hero wrap">
     <div class="hero-copy">
       <h1>Did everything make it into the new system?</h1>
+      <p class="fine">Importing supplier prices? <button type="button" class="quiet" id="case-demo">Try a case and each price swap</button></p>
       <p class="fine">Working with utility bills? <a href="allocation-check.html">Compare usage and cost by fund</a> across an import and a correction.</p>
       <p class="fine">Already have a corrected export? <a href="recheck.html">Check what was fixed and what broke</a> across all three files.</p>
       <p class="lede">Export the same list from the old system and the new one. This page compares them record by record and counts what went missing, went blank or changed.</p>
@@ -51,6 +52,13 @@
         </div>
       </form>
       <p class="fine">Free. Your CSVs stay in this browser. For a value comparison, include a unique ID, <b>On hand</b> and <b>Unit cost</b> in each file.</p>
+      <details id="unit-help" class="fine">
+        <summary>How to compare one SKU sold in several units</summary>
+        <p>Use one supplier and one USD price tier. Export the approved list first and the proposed list second. Choose SKU as the record ID in both. The separate price check uses both SKU and selling unit, even when the general comparison skips a repeated SKU.</p>
+        <p>Include these five headings in both files. Enter pack counts as positive whole numbers and prices as plain USD amounts with up to two decimal places.</p>
+        <p>sku,<wbr>selling_unit,<wbr>base_unit,<wbr>base_units_per_selling_unit,<wbr>price_usd_per_selling_unit</p>
+        <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=unit_swap#prepare-file" target="_blank" rel="noopener noreferrer">Map your supplier columns for free</a>
+      </details>
       <p id="status" class="status" role="status" aria-live="polite"></p>
     </div>
     <figure class="hero-example" aria-label="Example of one record in both systems">
@@ -71,6 +79,7 @@
   </section>
 
   <section id="results" class="results wrap" hidden tabindex="-1" aria-labelledby="results-title">
+    <section id="unit-check" class="balance" hidden aria-labelledby="unit-title"></section>
     <h2 id="results-title"></h2>
     <p id="results-summary" class="summary"></p>
     <section class="balance" id="balance" hidden aria-labelledby="balance-title">
@@ -118,12 +127,14 @@
     </div>
   </section>
 
-  <aside class="wrap pack-offer" aria-labelledby="pack-title">
-    <div><h2 id="pack-title">Preparing a supplier price list?</h2>
-      <p>Check pack sizes, SKUs and units of measure in a supplier CSV before import. The offline SKU and UOM ERP Data Pack costs $299 once and requires Python 3.9 or later. One business per license. This tool checks supplier pricing files in USD. It doesn’t reconcile inventory or make changes in your ERP.</p></div>
+  <aside id="supplier-pack" class="wrap pack-offer" aria-labelledby="pack-title">
+    <div><h2 id="pack-title">Need staging and exception files for each price list?</h2>
+      <p>Run the validator on one supplier CSV at a time. Get separate files for staging and exceptions. Use the free comparison above to look for price swaps between versions. The offline SKU and UOM ERP Data Pack costs $299 once and requires Python 3.9 or later. One business per license. This tool checks supplier pricing files in USD. It doesn’t reconcile inventory or make changes in your ERP.</p></div>
     <div class="pack-links">
+      <a href="https://hunterworkflowconsulting.com/erp-pack-preview/import-staging.csv" target="_blank" rel="noopener noreferrer">See the sample staging CSV</a>
       <a class="button" href="https://hunterkonopasek.gumroad.com/l/sku-uom-erp-data-pack?wanted=true&amp;utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import" target="_blank" rel="noopener noreferrer">Buy the $299 pack on Gumroad</a>
       <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import" target="_blank" rel="noopener noreferrer">Check the file format and license</a>
+      <small>Catalog Check Pro already includes this pack.</small>
     </div>
   </aside>
   <section class="explain wrap" aria-labelledby="finds-title">
@@ -162,6 +173,7 @@
 <script src="importcheck.js?v=rawid1"></script>
 <script src="import-totals.js?v=units1"></script>
 <script src="inventory-value.js?v=units1"></script>
-<script src="import-app.js?v=units1"></script>
+<script src="unit-price.js?v=1"></script>
+<script src="import-app.js?v=unitprice2"></script>
 </body>
 </html>

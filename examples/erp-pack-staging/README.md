@@ -2,6 +2,21 @@
 
 The [public Edition 1 sample](https://hunterworkflowconsulting.com/erp-pack-preview/import-staging.csv) lists SKU `00017` twice. A case contains 12 each and costs $30.00. An each costs $2.75. The [approved.csv](approved.csv) fixture is that sample.
 
+## One SKU, two units and a price swap
+
+[Open the free comparison](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/import-check.html?example=case-each#results) or save [the approved rows](approved.csv) and [the fictional swapped rows](swapped.csv). Compare the two files using `sku` for both ID columns. Look under **Prices by SKU and selling unit**. The general check skips the repeated SKU. The separate check pairs each unit even when the rows move.
+
+| SKU | Selling unit | Approved | Proposed | Difference per selling unit |
+| --- | --- | ---: | ---: | ---: |
+| 00017 | Case of 12 | $30.00 | $2.75 | −$27.25 |
+| 00017 | Single | $2.75 | $30.00 | +$27.25 |
+
+The two changes cancel if you add one case and one single. An order for ten cases alone would differ by $272.50. Confirm the supplier quote and the selling unit before changing the import.
+
+To prepare staging and exception files from a single supplier list, [see the offline ERP Data Pack](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=example&utm_campaign=unit_swap). The free comparison above works without a license.
+
+## More checks
+
 **Six rows went in. Six came back.** [Find the three changed SKUs](sku-text/README.md) with a free Excel review and a local recheck that follows each supplier line when rows move.
 
 [Try the Excel exercise](case-or-each.md) to find the missing selling unit, compare case and each prices and keep the leading zeros on the SKU.

@@ -1,0 +1,3 @@
+supplier,price_list,item_code,uom,currency,rate,valid_from,valid_to
+Harbor Parts,Winter Buying,PART-41,Each,USD,6.00,2027-01-01,2027-03-31
+Harbor Supply,Winter Buying,PART-41,Case,USD,72.00,2027-02-01,2027-03-31

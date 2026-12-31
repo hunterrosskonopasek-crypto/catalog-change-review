@@ -2,6 +2,26 @@
 
 **Pre-Import CI/CD Gate for B2B PIM & ERP Feeds**
 
+Compare two supplier CSVs before importing a new price list. The [free GitHub Action](#use-in-github-actions) flags changes to selling units and pack sizes. [Run the example locally](#try-the-example).
+
+## Does $30 buy one piece or a case of 12?
+
+In this fictional [supplier CSV](https://hunterworkflowconsulting.com/erp-pack-preview/supplier.csv), SKU `00017` has two valid prices. Matching on SKU alone can put a case price on a single piece.
+
+| Supplier row | Price | Cost for 24 pieces | Import decision |
+| --- | ---: | ---: | --- |
+| `00017` · case of 12 | $30.00 | $60.00 | Keep the case price |
+| `00017` · each | $2.75 | $66.00 | Keep the single price |
+| `H-10` · box | $19.20 | Unknown | Ask how many pieces are in a box |
+
+[Inspect the two rows ready for staging](https://hunterworkflowconsulting.com/erp-pack-preview/import-staging.csv) · [See why the box was held](https://hunterworkflowconsulting.com/erp-pack-preview/exceptions.csv)
+
+**Have one supplier file to prepare?** The SKU and UOM ERP Data Pack splits a USD price list into a staging CSV and a list of exceptions on your computer. It requires Python 3.9 or later. You review the exceptions and map the fields to your ERP.
+
+**[Get the offline ERP Data Pack · $299 once for one business](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=marketplace&utm_campaign=case_each)** · Guest checkout and download through Gumroad. Catalog Check Pro subscribers already have the pack.
+
+## More catalog examples
+
 **Which width goes on the product page?** [Download the free Excel check for 20 SKUs](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/raw/refs/heads/main/examples/sku-evidence/SKU-evidence-check.xlsx). In the [two-minute example](examples/sku-evidence/README.md), both sources say 24 inches. One measures a carton. Trace the right field and compare inches, centimeters and millimeters before import.
 
 **Would you approve a $1,026 purchase order if the total matched?** In this [fictional order](examples/po-prices/README.md), one line is $792 high and another is $792 low. [Check a purchase order against approved unit prices](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/po-check.html) by vendor, SKU and unit. Both CSVs stay in your browser.
@@ -13,10 +33,6 @@
 **What price would work instead?** [Calculate the range for one case](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/pack-price-range.html) from cost, margin and unit discount. [Preview the seven-row worksheet](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/blob/main/examples/pack-price-planner/preview.pdf) or [open the example in Excel](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/raw/refs/heads/main/examples/pack-price-planner/example.xlsx). The fictional catalog shows two proposed changes and two sizes where no price fits.
 
 [Check your own Shopify export](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?upload=1#upload) and open **Share this finding or ask for help**. Record what the cart showed, then copy one dated note or save it as text. Product details stay out by default. You can preview an email to Hunter & Co. for a second look before sending it yourself. Your CSV stays on your device.
-
-**Importing one USD price list?** In this [three-row supplier file](https://hunterworkflowconsulting.com/erp-pack-preview/supplier.csv), 24 pieces of SKU `00017` cost $60 as two cases or $66 as singles. [See both prices in staging](https://hunterworkflowconsulting.com/erp-pack-preview/import-staging.csv) and [the box held for a missing count](https://hunterworkflowconsulting.com/erp-pack-preview/exceptions.csv).
-
-[Get the offline ERP validator · $299 once](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=marketplace&utm_campaign=case_each) for one business, with Python 3.9 or later. Use guest checkout or sign in to pay with Stripe. Catalog Check Pro already includes the pack.
 
 **Did anyone pay the case price?** [Match two Shopify exports in your browser](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/pack-orders.html) or [download the offline version](examples/pack-orders/README.md). Find paid order lines with the same SKU and price as a flagged larger pack. No upload or price template needed.
 

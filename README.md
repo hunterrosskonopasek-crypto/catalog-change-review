@@ -2,6 +2,8 @@
 
 **Pre-Import CI/CD Gate for B2B PIM & ERP Feeds**
 
+**Would you approve a $1,026 purchase order if the total matched?** In this [fictional order](examples/po-prices/README.md), one line is $792 high and another is $792 low. [Check a purchase order against approved unit prices](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/po-check.html) by vendor, SKU and unit. Both CSVs stay in your browser.
+
 **A case costs $30. A single costs $2.75. Would you catch a price swap?** [Try the free two-file check](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/import-check.html?example=case-each#results). The fictional import keeps both prices and both rows. It puts each price on the wrong unit. Compare your own USD supplier exports by SKU and selling unit in your browser. Your files stay on your device.
 
 **Which pack should your buyer flag?** In this [30-clip example](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/?example=whole-packs#results), five 6-packs cost $49.95. Three 10-packs cost $54.00. The same quantity costs $4.05 more in the larger packs.

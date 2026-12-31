@@ -1,0 +1,3 @@
+fictional_vendor_price_row_id,vendor,company,product,purchase_unit,pieces_per_unit,current_usd_per_unit,minimum_purchase_units,valid_from,valid_through
+example.vendor_row_case,Demo Supplier,Demo Company,Demo case product,CS,12,31.00,1,2027-01-01,2027-03-31
+example.vendor_row_each,Demo Supplier,Demo Company,Demo each product,EA,1,2.75,1,2027-01-01,2027-03-31

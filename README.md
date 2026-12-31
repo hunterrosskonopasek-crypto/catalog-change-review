@@ -24,6 +24,8 @@ In this fictional [supplier CSV](https://hunterworkflowconsulting.com/erp-pack-p
 
 ## More catalog examples
 
+**Updating Odoo vendor prices?** A case of 12 drops to $30. The next loose piece still costs $2.75. [Check a 13-piece invoice and match the two existing vendor records](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/blob/main/examples/odoo-vendor-prices/README.md) before changing either price.
+
 **Moving supplier prices into ERPNext?** The $72 case price looks right, but the supplier and start date both changed. [Download the free buying price check](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/raw/refs/heads/main/examples/erpnext-buying-prices/buying-price-check.zip) or [walk through the two-minute example](examples/erpnext-buying-prices/README.md). Compare your proposed prices locally before import.
 
 **Which width goes on the product page?** [Download the free Excel check for 20 SKUs](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/raw/refs/heads/main/examples/sku-evidence/SKU-evidence-check.xlsx). In the [two-minute example](examples/sku-evidence/README.md), both sources say 24 inches. One measures a carton. Trace the right field and compare inches, centimeters and millimeters before import.

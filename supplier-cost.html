@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Convert approved PO prices to a supplier CSV for ERP review | Hunter &amp; Co.</title>
+<meta name="description" content="Turn approved case and each prices into a seven-column supplier CSV on your device. Check pack counts and approval evidence before your next ERP import.">
+<link rel="canonical" href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/supplier-cost.html">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="supplier-cost.css">
+<script defer src="supplier-cost.js"></script>
+</head>
+<body>
+<header><a class="brand" href="https://hunterworkflowconsulting.com/"><b>H<span>·</span></b> Hunter &amp; Co.</a><nav><a href="po-check.html">PO checker</a><a href="#pack">Offline pack · $299</a></nav></header>
+<main>
+<section class="intro">
+<div><p class="label">Purchasing &nbsp; / &nbsp; Free CSV tool</p>
+<h1>How many pieces are in that box?</h1>
+<p class="lead">A price list can say $18 a box and still leave you guessing. Add the pack count and approval record before you hand the file to your ERP team.</p>
+<div class="buttons"><a class="button" href="#prepare">Prepare a price file ↓</a><a href="#cost">Is the paid pack worth it?</a></div></div>
+<aside><p class="label">Fictional supplier quote &nbsp; / &nbsp; 0041</p>
+<div class="line"><span>One piece</span><b>$6</b></div>
+<div class="line"><span>Case of 12</span><b>$72</b></div>
+<div class="line hold"><span>SKU 0095 · $18 per box</span><b>Count missing</b></div>
+<p>The quote confirms 12 per case for 0041. It says nothing about the box size for 0095. Keep that count blank until the supplier confirms it.</p>
+<button class="link" id="try" type="button">Open these three rows ↓</button></aside>
+</section>
+<noscript>Enable JavaScript for local CSV preparation. The sample files and ordering links below work without it.</noscript>
+<section class="card" id="prepare">
+<p class="label">01 &nbsp; / &nbsp; Check the missing fields</p>
+<h2>Start with approved prices</h2>
+<p>Choose the <strong>approved-prices.csv</strong> format from the <a href="po-check.html#files">purchase order checker</a>. Use one vendor’s prices in USD per selling unit. Keep the actual order separate. Your file stays in this tab.</p>
+<details><summary>Which columns and units work?</summary>
+<p>Use exactly these four headings, in any order. Save as UTF-8 with at most 50 price rows and 100 KB. Use one row per SKU and selling unit, with prices up to six decimal places.</p>
+<code>Vendor,ProductSKU,ProductQuantityUoM,ProductUnitPrice</code>
+<p>Use each, case, box or pack sold in whole pieces. For other units, extra columns or larger lists, use the <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import#prepare-file">full supplier mapper ↗</a>.</p>
+</details>
+<div class="buttons"><label>Approved prices CSV<input type="file" id="file" accept=".csv,text/csv"></label><button id="example" type="button" class="link">Load fictional example</button><button id="clear" type="button" class="link">Clear</button></div>
+<p class="message" id="status" role="status" tabindex="-1"></p>
+<div id="work" hidden>
+<p>Confirm the base unit, pieces per selling unit, source reference and actual approval date for each price. Leave unknowns blank. Use a reference you can find again, such as a quote number and line.</p>
+<div id="rows"></div>
+<p id="counts" aria-live="polite"></p>
+<label class="confirm" id="attest"><input type="checkbox" id="usd"> I checked that each price is in US dollars for one selling unit and that the added fields match my source.</label>
+<div class="buttons"><button class="button" id="save" type="button" disabled>Download seven-column draft</button><a href="#pack">See how validation works ↓</a></div>
+<p class="fine">This draft leaves out the vendor column. Keep one file per vendor and retain the original. Import SKU codes as text to preserve leading zeros. Review every blank before staging.</p>
+</div>
+<p><a id="inquiry" href="https://form.jotform.com/263065301224041?whatIs=Import%20check&amp;q4_textarea2=I%20used%20the%20HWC%20supplier%20price%20file%20tool.%20Can%20you%20help%20me%20map%20my%20approved%20prices%20for%20ERP%20import%3F" target="_blank" rel="noopener noreferrer">Ask for help mapping my columns ↗</a> <span class="fine">Opens an editable request without your file.</span></p>
+</section>
+<section id="pack" class="offer">
+<div><p class="label">02 &nbsp; / &nbsp; Before you buy</p>
+<h2>Separate prices you can stage from rows that need a call.</h2>
+<p>For a one-off list, you can review the draft by hand. For recurring supplier files, the <strong>SKU and UOM ERP Data Pack, Edition 1</strong> runs locally on one seven-column USD file at a time and writes two CSVs. Your ERP administrator still maps and approves the import.</p>
+<p>Inspect a different, three-row example from the pack. SKU 00017 has a case price and an each price. H-10 has no box count.</p>
+<div class="samples"><a href="https://hunterworkflowconsulting.com/erp-pack-preview/supplier.csv">3 source rows ↓</a><a href="https://hunterworkflowconsulting.com/erp-pack-preview/import-staging.csv">2 staging rows ↓</a><a href="https://hunterworkflowconsulting.com/erp-pack-preview/exceptions.csv">1 exception ↓</a></div></div>
+<aside class="order">
+<p class="label">Offline validator &nbsp; / &nbsp; ZIP</p>
+<h3>$299 <small>USD once</small></h3>
+<p>One legal entity. Requires Python 3.9 or later. Includes templates, validation rules, examples and run instructions. Implementation and custom mapping are separate.</p>
+<p><strong>Already have Catalog Check Pro?</strong> <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#existing-pack">Open your included copy ↗</a></p>
+<a id="buy" class="button" rel="noreferrer" href="https://hunterkonopasek.gumroad.com/l/sku-uom-erp-data-pack?wanted=true&amp;utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import">Buy the pack · $299 ↗</a>
+<p class="fine">Gumroad guest checkout. Check for one $299 pack before tax. Your receipt includes the ZIP link.</p>
+<a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import">Read license and support details ↗</a>
+</aside>
+</section>
+<section id="cost" class="card">
+<p class="label">03 &nbsp; / &nbsp; Break-even check</p>
+<h2>How much time would it need to save?</h2>
+<p>Count only time you could actually use elsewhere. Include setup and training. Compare the result with a timed manual review of your own file.</p>
+<div class="figures">
+<label>Lists you expect to check<input id="lists" type="text" inputmode="numeric" autocomplete="off" maxlength="6"></label>
+<label>Staff cost per hour (USD)<input id="rate" type="text" inputmode="decimal" autocomplete="off" maxlength="8"></label>
+<label>One-time setup (minutes)<input id="setup" type="text" inputmode="numeric" autocomplete="off" maxlength="6"></label>
+</div>
+<p id="answer" role="status">Enter all three figures to see the minutes needed per list.</p>
+<p class="fine">($299 ÷ hourly cost × 60 + setup minutes) ÷ number of lists. Rounded up to a whole minute. Excludes tax, implementation fees and other costs. Actual time saved depends on your workflow.</p>
+<a href="#pack">Review the pack and outputs ↑</a>
+</section>
+</main>
+<footer>Hunter &amp; Co. Workflow Consulting LLC <a href="import-check.html">Compare two import files ↗</a></footer>
+</body>
+</html>

@@ -8,6 +8,10 @@
 <title>Convert approved PO prices to a supplier CSV for ERP review | Hunter &amp; Co.</title>
 <meta name="description" content="Turn approved case and each prices into a seven-column supplier CSV on your device. Check pack counts and approval evidence before your next ERP import.">
 <link rel="canonical" href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/supplier-cost.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Case or each? Check both prices before an ERP import.">
+<meta property="og:description" content="Compare $30 per case with $2.75 per piece. Try three sample rows and share a purchasing guide without sending your supplier file.">
+<meta property="og:url" content="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/supplier-cost.html">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="supplier-cost.css">
 <script defer src="supplier-cost.js"></script>
@@ -15,12 +19,44 @@
 <body>
 <header><a class="brand" href="https://hunterworkflowconsulting.com/"><b>H<span>·</span></b> Hunter &amp; Co.</a><nav><a href="po-check.html">PO checker</a><a href="#pack">Offline pack · $299</a></nav></header>
 <main>
-<section class="intro">
+<section id="team" aria-labelledby="teamHeading" tabindex="-1">
+  <div class="team-bar"><p class="label">Hunter &amp; Co. &nbsp; / &nbsp; Purchasing guide</p><a class="no-print" href="#calculator">Open free calculator ↓</a></div>
+  <h2 id="teamHeading">Do we need the offline price check?</h2>
+  <p class="team-name">SKU and UOM ERP Data Pack · Edition 1</p>
+  <div class="team-price"><strong>$299 USD once</strong><span>One legal entity · Before tax · Python 3.9 or later</span></div>
+  <p>For a single list, start with the free converter and review the draft manually. For repeat imports, the offline validator separates rows ready for review from exceptions. Your team still maps and approves each ERP import.</p>
+  <h3>What happens to three supplier prices?</h3>
+  <p class="team-caption">Fictional example · Input and expected output</p>
+  <table aria-label="Three fictional price rows and validation outcomes">
+    <thead><tr><th scope="col">SKU</th><th scope="col">Quote</th><th scope="col">Decision</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">00017</th><td>$30 per case of 12</td><td><strong>Stage</strong> the case price at $30.</td></tr>
+      <tr><th scope="row">00017</th><td>$2.75 each</td><td><strong>Stage</strong> the single price separately.</td></tr>
+      <tr><th scope="row">H-10</th><td>$19.20 per box</td><td><strong>Hold.</strong> Confirm pieces per box.</td></tr>
+    </tbody>
+  </table>
+  <p class="team-caption">The first two rows go to import-staging.csv. The last goes to exceptions.csv.</p>
+  <h3>What would cover the price?</h3>
+  <p>At an illustrative $30 per staff hour, 12 lists and one hour of setup, the tool would need to save about <strong>55 minutes per list</strong> to cover its price and setup. This excludes tax and other costs. Actual savings are unknown.</p>
+  <h3>Before approving</h3>
+  <p>Confirm that your team can prepare one supplier’s USD file in the seven required columns, run Python locally and map the output. Custom implementation is separate. Catalog Check Pro already includes the pack.</p>
+  <div class="team-path">Product details and receipt recovery<br><a target="_blank" rel="noopener noreferrer" href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack">hunterworkflowconsulting.com/sku-uom-erp-data-pack</a></div>
+  <div class="no-print">
+    <div id="shareActions" hidden>
+      <p class="fine">The public link includes only this guide. It leaves out your file, edits and cost inputs.</p>
+      <div class="buttons"><button type="button" class="link" id="copyTeam">Copy guide link</button><button type="button" class="link" id="printTeam">Print or save as PDF</button></div>
+      <input id="manualTeam" hidden readonly aria-label="Public guide link">
+      <p role="status" id="teamStatus"></p>
+    </div>
+    <div class="buttons"><a class="button" href="#pack">See sample files and pricing ↓</a><a href="#cost">Use our own numbers</a></div>
+  </div>
+</section>
+<section class="intro" id="calculator">
 <div class="story"><p class="label">Purchasing &nbsp; / &nbsp; Free CSV tool</p>
 <h1>One SKU.<br>Two valid prices.</h1>
 <p class="lead">Keep both rows for <strong>00017</strong>. A case of 12 costs $30. A single piece costs $2.75. For 24 pieces, that’s <strong>$60 by the case or $66 as singles.</strong></p>
 <div class="buttons"><button type="button" class="button" id="try">Try the three rows ↓</button><a href="#prepare">Use my CSV</a></div>
-<p class="explain"><a href="#pack">See the two outputs</a> or <a href="#cost">check the $299 cost</a>.</p></div>
+<p class="explain"><a href="#pack">See the two outputs</a> · <a href="#cost">Check the $299 cost</a><br><a href="#team">Share a one-page guide with purchasing →</a></p></div>
 <aside class="quote" aria-labelledby="quote-name">
 <p class="label" id="quote-name">Fictional quote &nbsp; / &nbsp; SKU 00017</p>
 <div id="mixControls" hidden><label for="pieces">Pieces needed</label><input id="pieces" type="text" inputmode="numeric" autocomplete="off" value="24" aria-describedby="mix-note"></div>
@@ -76,6 +112,7 @@
 <p>One legal entity. Requires Python 3.9 or later. Includes templates, validation rules, examples and run instructions. Implementation and custom mapping are separate.</p>
 <p><strong>Already have Catalog Check Pro?</strong> <a target="_blank" rel="noopener noreferrer" href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#existing-pack">Open your included copy ↗</a></p>
 <a id="buy" class="button" target="_blank" rel="noopener noreferrer" href="https://hunterkonopasek.gumroad.com/l/sku-uom-erp-data-pack?wanted=true&amp;utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import&amp;utm_content=supplier_cost">Buy the pack · $299 ↗</a>
+<p><a href="#team">Need approval? Get the one-page guide</a></p>
 <p class="fine">Gumroad guest checkout. Check for one $299 pack before tax. Your receipt includes the ZIP link.</p>
 <a target="_blank" rel="noopener noreferrer" href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import">Read license and support details ↗</a>
 </aside>

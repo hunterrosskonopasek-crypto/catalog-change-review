@@ -60,3 +60,45 @@ footer{margin-top:2rem;border-top:1px solid var(--line)}[hidden]{display:none!im
  .story .buttons .button{width:auto;padding:.75rem .9rem}
  .story .buttons{font-size:.94rem}
 }
+#team{display:none;max-width:52rem;background:white;border:1px solid var(--line);border-radius:.9rem;padding:clamp(.9rem,4vw,2.8rem);margin:1.4rem auto;scroll-margin-top:1rem;overflow-wrap:anywhere}
+#team:target{display:block}
+.team-bar,.team-price{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4rem}
+.team-bar{border-bottom:1px solid var(--line);padding-bottom:.8rem;font-size:.9rem}
+#team h2{margin:1.3rem 0 .45rem}
+#team h3{font-size:1.55rem;margin:1.25rem 0 .5rem}
+#team p{max-width:none;margin:.6rem 0}
+#team .team-name{font-weight:650;letter-spacing:.01em}
+.team-price{background:var(--mint);border-left:.25rem solid var(--green);padding:.75rem 1rem;margin:.95rem 0}
+.team-price strong{font-size:1.18rem}
+.team-price span,.team-caption,.team-path{font-size:.9rem}
+#team table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+#team td,#team th{vertical-align:top;padding:.65rem .5rem;border-bottom:1px solid var(--line)}
+#team th:first-child{width:17%;white-space:nowrap;padding-left:0}
+#team th:nth-child(2){width:31%}
+#team thead{background:var(--soft)}
+.team-path{margin:1.25rem 0;padding-top:1rem;border-top:2px solid var(--green)}
+.team-path span{font-weight:700}
+#teamStatus{min-height:1.5em}
+#team .buttons{margin:1rem 0}
+#manualTeam{width:100%;font-size:.94rem}
+@media(max-width:530px){
+ #team table{font-size:.86rem;line-height:1.35}
+ #team td,#team th{padding:.6rem .25rem}
+ #team th:first-child{width:22%}
+ #team th:nth-child(2){width:32%}
+ #team .buttons .button{padding:.8rem}
+}
+@media print{
+ body:has(#team:target){background:white;color:#102e26}
+ body:has(#team:target)>:not(main),main:has(#team:target)>:not(#team),#team .no-print{display:none!important}
+ main:has(#team:target){margin:0;width:100%}
+ #team:target{max-width:none;margin:0;padding:0;border:none;outline:none;font:10.5pt/1.32 Arial,sans-serif}
+ #team:target h2{font-size:24pt;margin:12pt 0 5pt}
+ #team:target h3{font-size:15pt;margin:11pt 0 4pt}
+ #team:target p{margin:5pt 0}
+ #team:target .team-price{margin:8pt 0;padding:6pt 9pt}
+ #team:target .team-price strong{font-size:13pt}
+ #team:target :is(.team-path,.team-price span,.team-caption){font-size:10pt}
+ #team:target .team-path{margin-top:11pt;padding-top:6pt}
+ #team:target td,#team:target th{padding:5pt}
+}

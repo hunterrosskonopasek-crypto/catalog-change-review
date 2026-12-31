@@ -241,5 +241,30 @@
       (result===1?' whole minute':' whole minutes')+' per list on average.';
   }
   for (const id of ['lists','rate','setup']) el(id).oninput=estimate;
+  // Copy a fixed public URL only. No query, quote, file or calculation is used.
+  const share=el('shareActions');
+  if(share) {
+    const guide='https://hunterrosskonopasek-crypto.github.io/catalog-change-review/supplier-cost.html#team';
+    const manual=el('manualTeam'),note=el('teamStatus');
+    share.hidden=false;
+    el('copyTeam').onclick=async()=>{
+      note.textContent='';
+      manual.hidden=true;
+      try {
+        await navigator.clipboard.writeText(guide);
+        note.textContent='Public guide link copied.';
+      } catch {
+        manual.value=guide;
+        manual.hidden=false;
+        manual.focus();
+        manual.select();
+        note.textContent='Copy the selected public link.';
+      }
+    };
+    el('printTeam').onclick=()=>{
+      if(location.hash==='#team' && window.CSS && CSS.supports('selector(body:has(#team:target))')) window.print();
+      else note.textContent='Open the public guide link in a current browser to print.';
+    };
+  }
   reset();
 })();

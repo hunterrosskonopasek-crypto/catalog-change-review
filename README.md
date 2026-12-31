@@ -22,6 +22,8 @@ In this fictional [supplier CSV](https://hunterworkflowconsulting.com/erp-pack-p
 
 ## More catalog examples
 
+**Moving supplier prices into ERPNext?** The $72 case price looks right, but the supplier and start date both changed. [Download the free buying price check](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/raw/refs/heads/main/examples/erpnext-buying-prices/buying-price-check.zip) or [walk through the two-minute example](examples/erpnext-buying-prices/README.md). Compare your proposed prices locally before import.
+
 **Which width goes on the product page?** [Download the free Excel check for 20 SKUs](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/raw/refs/heads/main/examples/sku-evidence/SKU-evidence-check.xlsx). In the [two-minute example](examples/sku-evidence/README.md), both sources say 24 inches. One measures a carton. Trace the right field and compare inches, centimeters and millimeters before import.
 
 **Would you approve a $1,026 purchase order if the total matched?** In this [fictional order](examples/po-prices/README.md), one line is $792 high and another is $792 low. [Check a purchase order against approved unit prices](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/po-check.html) by vendor, SKU and unit. Both CSVs stay in your browser.

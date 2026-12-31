@@ -16,6 +16,8 @@ In this fictional [supplier CSV](https://hunterworkflowconsulting.com/erp-pack-p
 
 [Inspect the two rows ready for staging](https://hunterworkflowconsulting.com/erp-pack-preview/import-staging.csv) · [See why the box was held](https://hunterworkflowconsulting.com/erp-pack-preview/exceptions.csv)
 
+**Quoted per hundred or thousand?** At $74.69 per 1,000 feet, rounding each foot to $0.07 drops $46.90 from a 10,000-foot order. [Check five fictional electrical supply rows](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/blob/main/examples/electrical-prices/README.md) or [convert a supplier CSV in your browser](https://hunterworkflowconsulting.com/supplier-price-basis).
+
 **Have one supplier file to prepare?** The SKU and UOM ERP Data Pack splits a USD price list into a staging CSV and a list of exceptions on your computer. It requires Python 3.9 or later. You review the exceptions and map the fields to your ERP.
 
 **[Get the offline ERP Data Pack · $299 once for one business](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=github&utm_medium=marketplace&utm_campaign=case_each)** · Guest checkout and download through Gumroad. Catalog Check Pro subscribers already have the pack.

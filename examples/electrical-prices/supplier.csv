@@ -1,0 +1,6 @@
+sku,selling_unit,base_unit,base_units_per_selling_unit,Quoted price,evidence_ref,approved_on,Currency,Price unit,Price basis quantity,Price denomination
+000017,EA,EA,1,275,DEMO-SINGLE,2026-12-08,USD,EA,1,Cents
+000017,CS,EA,12,30.00,DEMO-CASE,2026-12-08,USD,CS,1,Dollars
+000743,EA,EA,1,250.00,DEMO-FITTING,2026-12-08,USD,EA,100,Dollars
+009810,FT,FT,1,74.69,DEMO-WIRE,2026-12-08,USD,FT,1000,Dollars
+007520,BX,EA,20,1.20,DEMO-TERMINAL,2026-12-08,USD,EA,1,Dollars

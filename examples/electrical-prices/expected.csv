@@ -1,0 +1,6 @@
+sku,selling_unit,base_unit,base_units_per_selling_unit,price_usd_per_selling_unit,evidence_ref,approved_on
+000017,EA,EA,1,2.75,DEMO-SINGLE,2026-12-08
+000017,CS,EA,12,30.00,DEMO-CASE,2026-12-08
+000743,EA,EA,1,2.50,DEMO-FITTING,2026-12-08
+009810,FT,FT,1,0.07469,DEMO-WIRE,2026-12-08
+007520,BX,EA,20,,DEMO-TERMINAL,2026-12-08

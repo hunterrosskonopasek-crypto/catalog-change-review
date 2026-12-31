@@ -5,14 +5,15 @@
   const units = new Map([['EA','EA'],['EACH','EA'],['PC','EA'],['PCE','EA'],['CS','CS'],['CASE','CS'],['CTN','CS'],['BOX','BX'],['BX','BX'],['PK','PK'],['PACK','PK']]);
   const sample = [headings.join(','),'Harbor Parts,0041,ea,6','Harbor Parts,0041,case,72','Harbor Parts,0095,box,18'].join('\r\n')+'\r\n';
   function check(ok, reason) { if (!ok) throw new Error(reason); }
-  function safe(s) {
-    return typeof s === 'string' && s === s.trim() && s.length <= 120 &&
+  const maxBytes=2000000, maxRows=5000, perPage=10;
+  function safe(s,limit=120) {
+    return typeof s === 'string' && s === s.trim() && s.length <= limit &&
       !/[\p{Cc}\p{Cf}\u2028\u2029\ufffd]/u.test(s) && !/^[=+@\-＝＋＠－]/u.test(s);
   }
   function parse(text) {
-    check(typeof text === 'string' && new TextEncoder().encode(text).length <= 100000, 'Choose a UTF-8 file up to 100 KB.');
+    check(typeof text === 'string' && new TextEncoder().encode(text).length <= maxBytes, 'Choose a UTF-8 file up to 2 MB.');
     const lines = text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n');
-    check(lines.length >= 2 && lines.length <= 51, 'Use a header and 1 to 50 rows. Remove empty lines or use the full mapper.');
+    check(lines.length >= 2 && lines.length <= maxRows+1, 'Use a header and 1 to 5,000 price rows. Remove empty lines.');
     const records = lines.map((line,i) => {
       const fields = [];
       const field = /(?:"((?:[^"]|"")*)"|([^",]*))(?:,|$)/y;
@@ -23,7 +24,7 @@
         check(m && (j===3 ? !m[0].endsWith(',') && field.lastIndex === line.length : m[0].endsWith(',')),
           'Line '+(i+1)+' needs exactly four CSV fields. Check quotes and embedded line breaks.');
         const value = m[1] !== undefined ? m[1].replace(/""/g,'"') : m[2];
-        check(value && safe(value),'Check line '+(i+1)+' for blank, long or unsafe values and extra spaces.');
+        check(value && safe(value,160),'Check line '+(i+1)+' for blank or unsafe values, extra spaces or fields over 160 characters.');
         fields.push(value);
         pos = field.lastIndex;
       }
@@ -45,11 +46,11 @@
       return {vendor,sku,unit,kind,price};
     });
   }
-  function makeDraft(source, details) {
+  function makeDraft(source, details, offset=0) {
     check(source.length === details.length && source.length>0,'Choose a price file.');
     let missing = 0;
     const rows = source.map(({sku,unit,kind,price},i) => {
-      const [base,count,ref,date] = details[i], line = 'Price row '+(i+1)+'. ';
+      const [base,count,ref,date] = details[i], line = 'Price row '+(offset+i+1)+'. ';
       check(base==='' || base==='EA',line+'Choose pieces as the base or leave it blank.');
       check(!count || (/^[1-9]\d{0,8}$/.test(count) && (kind!=='EA'||count==='1')),line+'Use a positive whole number of pieces. An each must have one.');
       check(!count || base==='EA',line+'Confirm the base unit for that count.');
@@ -73,27 +74,37 @@
     module.exports = {parse, makeDraft, minutes, sample}; return;
   }
   const el = id=>document.getElementById(id);
-  let sequence = 0, source = [], fields = [], example = false;
+  let sequence = 0, source = [], fields = [], example = false, details = [], offset = 0;
   const message = (s,error=false)=>{
     el('status').textContent=s;
     el('status').classList.toggle('error',error);
   };
   function reset() {
     sequence++;
-    source=[];fields=[];example=false;
+    source=[];fields=[];example=false;details=[];offset=0;
+    el('page').replaceChildren();el('range').hidden=el('paging').hidden=true;
     el('file').value='';el('work').hidden=true;el('save').disabled=true;
     el('rows').replaceChildren();el('usd').checked=false;el('counts').textContent='';message('');
   }
+  const incomplete = row=>row.some(value=>!value);
   function evaluate() {
     el('save').disabled=true;
     const counts=el('counts');
     try {
-      const draft=makeDraft(source,fields.map(row=>row.map(input=>input.value)));
-      counts.textContent=draft.missing ? draft.missing+' of '+source.length+' rows still need source details. Blanks stay in the draft.' :
+      // Validate visible controls before paging. Always validate the full file again on export.
+      const values=fields.map((row,i)=>{
+        check(row[3].validity.valid,'Price row '+(offset+i+1)+'. Finish the date or clear it.');
+        return row.map(input=>input.value);
+      });
+      makeDraft(source.slice(offset,offset+fields.length),values,offset);
+      values.forEach((row,i)=>{details[offset+i]=row;});
+      const missing=details.reduce((n,row)=>n+Number(incomplete(row)),0);
+      el('incomplete').hidden=!missing;
+      counts.textContent=missing ? missing+' of '+source.length+' rows still need source details. Blanks stay in the draft.' :
         'All fields filled. Check the values against your source before validation.';
       counts.className='';
       el('save').disabled=!(example || el('usd').checked);
-      return draft;
+      return true;
     } catch(error) {
       counts.textContent=error.message;counts.className='error';return null;
     }
@@ -105,7 +116,19 @@
     el('save').textContent=demo?'Download fictional draft':'Download seven-column draft';
     message(demo?'Fictional quote DEMO-1048, approved 2026-11-01. The box count is unknown.':
       records[0].vendor+' · '+records.length+' price rows loaded. No pack count was inferred.');
-    fields=records.map(({sku,unit,price},i)=>{
+    details=records.map((_,i)=>demo?['EA',['1','12',''][i],'DEMO-1048-'+(i+1),'2026-11-01']:['','','','']);
+    el('range').hidden=el('paging').hidden=records.length<=perPage;
+    for(let i=0;i<records.length;i+=perPage) {
+      el('page').add(new Option((i+1)+'–'+Math.min(i+perPage,records.length)+' of '+records.length,String(i)));
+    }
+    render();
+  }
+  function render() {
+    el('rows').replaceChildren();
+    el('page').value=String(offset);
+    el('previous').hidden=offset===0;el('next').hidden=offset+perPage>=source.length;
+    fields=source.slice(offset,offset+perPage).map(({sku,unit,price},local)=>{
+      const i=local+offset;
       const group=document.createElement('fieldset'), title=document.createElement('legend');
       title.textContent=(i+1)+'  /  '+sku+'  ·  $'+price+' per '+unit;
       group.append(title);
@@ -118,7 +141,7 @@
           input.type=j===3?'date':'text';input.autocomplete='off';
           if(j===1) input.inputMode='numeric';
         }
-        if(demo) input.value=['EA',['1','12',''][i],'DEMO-1048-'+(i+1),'2026-11-01'][j];
+        input.value=details[i][j];
         input.addEventListener('input',()=>{el('usd').checked=false;evaluate();});
         item.append(input);wrap.append(item);return input;
       });
@@ -126,12 +149,28 @@
     });
     evaluate();
   }
+  function go(index) {
+    if(!evaluate()){
+      el('page').value=String(offset);
+      el('counts').scrollIntoView({block:'center'});
+      return;
+    }
+    if(!Number.isInteger(index)||index<0||index>=source.length) return;
+    offset=Math.floor(index/perPage)*perPage;
+    render();
+    const input=fields[index-offset].find(field=>!field.value)||fields[index-offset][0];
+    input.focus();input.scrollIntoView({block:'center'});
+  }
+  el('page').onchange=()=>go(Number(el('page').value));
+  el('previous').onclick=()=>go(offset-perPage);
+  el('next').onclick=()=>go(offset+perPage);
+  el('incomplete').onclick=()=>go(details.findIndex(incomplete));
   el('file').addEventListener('change',async ()=>{
     const file=el('file').files[0];
     reset();const seq=sequence;
     if(!file) return;
     try {
-      check(file.size <= 100000,'Choose a CSV up to 100 KB.');
+      check(file.size <= maxBytes,'Choose a CSV up to 2 MB.');
       const data=await file.arrayBuffer();
       if(seq!==sequence) return;
       show(new TextDecoder('utf-8',{fatal:true}).decode(data),false);
@@ -145,8 +184,10 @@
   el('clear').onclick=()=>{reset();el('file').focus();};
   el('usd').onchange=evaluate;
   el('save').onclick=()=>{
-    const draft=evaluate();
-    if(!draft || el('save').disabled) return;
+    if(!evaluate() || el('save').disabled) return;
+    let draft;
+    try { draft=makeDraft(source,details); }
+    catch(e) { el('save').disabled=true; message(e.message,true); return; }
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([draft.csv],{type:'text/csv;charset=utf-8'}));
     a.download=example?'fictional-supplier-draft.csv':'supplier-draft.csv';

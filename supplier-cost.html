@@ -31,17 +31,26 @@
 <section class="card" id="prepare">
 <p class="label">01 &nbsp; / &nbsp; Check the missing fields</p>
 <h2>Start with approved prices</h2>
-<p>Choose the <strong>approved-prices.csv</strong> format from the <a href="po-check.html#files">purchase order checker</a>. Use one vendor’s prices in USD per selling unit. Keep the actual order separate. Your file stays in this tab.</p>
+<p>Choose the <strong>approved-prices.csv</strong> format from the <a href="po-check.html#files">purchase order checker</a>. Convert up to 5,000 rows from one vendor, priced in USD per selling unit. Keep the actual order separate. Your file stays in this tab.</p>
 <details><summary>Which columns and units work?</summary>
-<p>Use exactly these four headings, in any order. Save as UTF-8 with at most 50 price rows and 100 KB. Use one row per SKU and selling unit, with prices up to six decimal places.</p>
+<p>Use exactly these four headings, in any order. Save as UTF-8 with up to 5,000 price rows and 2 MB. Use one row per SKU and selling unit, with positive prices up to six decimal places.</p>
 <code>Vendor,ProductSKU,ProductQuantityUoM,ProductUnitPrice</code>
-<p>Use each, case, box or pack sold in whole pieces. For other units, extra columns or larger lists, use the <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import#prepare-file">full supplier mapper ↗</a>.</p>
+<p>Use each, case, box or pack sold in whole pieces. For other units or extra columns, use the <a target="_blank" rel="noopener noreferrer" href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import#prepare-file">full supplier mapper ↗</a>.</p>
 </details>
 <div class="buttons"><label>Approved prices CSV<input type="file" id="file" accept=".csv,text/csv"></label><button id="example" type="button" class="link">Load fictional example</button><button id="clear" type="button" class="link">Clear</button></div>
 <p class="message" id="status" role="status" tabindex="-1"></p>
 <div id="work" hidden>
 <p>Confirm the base unit, pieces per selling unit, source reference and actual approval date for each price. Leave unknowns blank. Use a reference you can find again, such as a quote number and line.</p>
-<div id="rows"></div>
+<div id="range" hidden>
+<p>Review ten rows at a time or <a href="#attest">download the entire draft</a> to finish offline. Your edits stay here while you switch rows. Download before replacing the file or leaving this tab.</p>
+<label>Price rows<select id="page"></select></label>
+</div>
+<div id="rows" tabindex="-1"></div>
+<div id="paging" class="buttons" hidden>
+<button id="previous" class="link" type="button">↑ Previous rows</button>
+<button id="next" class="link" type="button">Next rows ↓</button>
+<button id="incomplete" class="link" type="button">First incomplete row</button>
+</div>
 <p id="counts" aria-live="polite"></p>
 <label class="confirm" id="attest"><input type="checkbox" id="usd"> I checked that each price is in US dollars for one selling unit and that the added fields match my source.</label>
 <div class="buttons"><button class="button" id="save" type="button" disabled>Download seven-column draft</button><a href="#pack">See how validation works ↓</a></div>
@@ -60,7 +69,7 @@
 <h3>$299 <small>USD once</small></h3>
 <p>One legal entity. Requires Python 3.9 or later. Includes templates, validation rules, examples and run instructions. Implementation and custom mapping are separate.</p>
 <p><strong>Already have Catalog Check Pro?</strong> <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#existing-pack">Open your included copy ↗</a></p>
-<a id="buy" class="button" rel="noreferrer" href="https://hunterkonopasek.gumroad.com/l/sku-uom-erp-data-pack?wanted=true&amp;utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import">Buy the pack · $299 ↗</a>
+<a id="buy" class="button" target="_blank" rel="noopener noreferrer" href="https://hunterkonopasek.gumroad.com/l/sku-uom-erp-data-pack?wanted=true&amp;utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import&amp;utm_content=supplier_cost">Buy the pack · $299 ↗</a>
 <p class="fine">Gumroad guest checkout. Check for one $299 pack before tax. Your receipt includes the ZIP link.</p>
 <a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import">Read license and support details ↗</a>
 </aside>

@@ -2,6 +2,8 @@
 
 **Pre-Import CI/CD Gate for B2B PIM & ERP Feeds**
 
+**Which width goes on the product page?** [Download the free Excel check for 20 SKUs](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/raw/refs/heads/main/examples/sku-evidence/SKU-evidence-check.xlsx). In the [two-minute example](examples/sku-evidence/README.md), both sources say 24 inches. One measures a carton. Trace the right field and compare inches, centimeters and millimeters before import.
+
 **Would you approve a $1,026 purchase order if the total matched?** In this [fictional order](examples/po-prices/README.md), one line is $792 high and another is $792 low. [Check a purchase order against approved unit prices](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/po-check.html) by vendor, SKU and unit. Both CSVs stay in your browser.
 
 **A case costs $30. A single costs $2.75. Would you catch a price swap?** [Try the free two-file check](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/import-check.html?example=case-each#results). The fictional import keeps both prices and both rows. It puts each price on the wrong unit. Compare your own USD supplier exports by SKU and selling unit in your browser. Your files stay on your device.

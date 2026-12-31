@@ -47,11 +47,22 @@
 </details>
 <div class="actions"><button type="button" id="compare" disabled>Compare files</button><button type="button" class="link" id="clear">Clear files</button></div>
 <p id="message" role="status" aria-live="polite"></p>
+<a id="format-help" hidden target="_blank" rel="noopener noreferrer">Ask about mapping my CSV columns ↗</a>
 </section>
 <section id="results" class="box" tabindex="-1" hidden>
 <div class="title"><p id="which" class="kicker"></p><button type="button" class="link" id="save">Save review (.txt)</button></div>
 <h2 id="outcome"></h2><p id="context"></p>
 <div class="stats"><div>Above list <strong id="above"></strong></div><div>Below list <strong id="below"></strong></div><div>Net difference <strong id="net"></strong></div></div>
+<details id="quote" hidden>
+<summary>Request a quote for a second review</summary>
+<p id="suggestion"></p>
+<label class="share"><input type="checkbox" id="include-counts"> Include line counts in my request</label>
+<p class="kicker">Message preview</p>
+<p id="preview" aria-live="polite"></p>
+<p class="fine">Opening the form passes this message to Jotform in the link. Your files, vendor names, SKUs and prices stay here. Add your email, import system and deadline on the form. No purchase or file upload.</p>
+<a class="button" id="request" target="_blank" rel="noopener noreferrer">Open inquiry form ↗</a>
+</details>
+<p id="try-files" class="fine" hidden>These are sample results. <a href="#files">Check your own files</a> to request a review.</p>
 <div id="rows"></div><button class="link" id="more" type="button" hidden>Show more lines</button>
 <p class="fine">Each line rounds once to cents, half up. Net equals the order amount less the approved amount for the lines priced here. Resolve holds first. Differences are review items, not verified losses.</p>
 </section>
@@ -59,6 +70,6 @@
 <p>Try the free supplier CSV mapper. For recurring price lists, the $299 offline ERP Data Pack creates staging and exception files with Python. It covers supplier prices. This purchase order check stays free.</p></div>
 <a class="button" href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import#prepare-file" id="pack">Try the free mapper ↗</a></section>
 </main>
-<footer>Hunter &amp; Co. Workflow Consulting LLC <a href="mailto:hunter@hunterworkflowconsulting.com?subject=Purchase%20order%20CSV%20check">Ask about a file review</a></footer>
+<footer>Hunter &amp; Co. Workflow Consulting LLC <a href="mailto:hunter@hunterworkflowconsulting.com?subject=Purchase%20order%20CSV%20check">Email Hunter &amp; Co.</a></footer>
 </body>
 </html>

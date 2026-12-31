@@ -122,8 +122,28 @@
     'Confirm exceptions against the vendor quote before importing. Rounded per line. Holds excluded. No taxes or freight.',
     '', ...r.lines.map(x => x.label + ' · ' + x.flag + '\r\n' + x.note), '',
     'https://hunterrosskonopasek-crypto.github.io/catalog-change-review/po-check.html'].join('\r\n');
+  function inquiry(r, withCounts = false) {
+    const text = ['I would like a quote for a purchase order import review.'];
+    if (r === null) {
+      if (withCounts !== false) throw new Error('No comparison available.');
+      text.push('I need help mapping my order and price list columns.');
+    } else {
+      if (!r || r.demo !== false || typeof withCounts !== 'boolean')
+        throw new Error('Use a completed file comparison.');
+      const {compared, held, differences} = r;
+      if (![compared, held, differences].every(x => Number.isSafeInteger(x) && x >= 0) ||
+          compared + held < 1 || compared + held > 5000 || differences > compared)
+        throw new Error('Check the file counts.');
+      if (withCounts) text.push('Of ' + (compared + held) + ' order ' + (compared + held === 1 ? 'line' : 'lines') +
+          ', ' + differences + ' differed in price, ' + held + ' needed review and ' + (compared - differences) + ' matched.');
+    }
+    text.push('I used the HWC purchase order CSV checker.');
+    const note = text.join('\n');
+    return {note, href:'https://form.jotform.com/263065301224041?whatIs=Import%20check&q4_textarea2=' +
+        encodeURIComponent(note)};
+  }
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {sampleOrder, samplePrices, compare, report};
+    module.exports = {sampleOrder, samplePrices, compare, report, inquiry};
     return;
   }
   const el = id => document.getElementById(id);
@@ -134,11 +154,22 @@
     setTimeout(() => URL.revokeObjectURL(url),10000);
   }
   let revision = 0, last = null, count = 0;
+  function refreshRequest() {
+    if (!last || last.demo !== false) return;
+    const request = inquiry(last, el('include-counts').checked);
+    el('preview').textContent = request.note;
+    el('request').href = request.href;
+  }
   function reset(clearFiles) {
     revision++;
     last = null; count = 0;
     if (clearFiles) { el('po').value = ''; el('prices').value = ''; }
     el('results').hidden = true;
+    el('quote').open = false;
+    el('quote').hidden = el('try-files').hidden = el('format-help').hidden = true;
+    el('include-counts').checked = false;
+    el('preview').textContent = el('suggestion').textContent = '';
+    for (const id of ['request','format-help']) el(id).removeAttribute('href');
     for (const id of ['message','which','context','outcome','above','below','net','rows']) el(id).replaceChildren();
     el('compare').disabled = !(el('po').files.length && el('prices').files.length);
   }
@@ -156,6 +187,14 @@
   }
   function display(r, demo) {
     last = r; last.demo = demo;
+    el('try-files').hidden = !demo;
+    if (!demo) {
+      el('quote').hidden = false;
+      el('suggestion').textContent = r.held ? 'Resolve the held lines first. A reviewer can help check missing units, duplicate lines and price keys against the source files.' :
+        r.differences ? 'A reviewer can help check the exceptions against your approved prices and identify which lines need a decision before import.' :
+        'The compared prices match. If you also need to verify pack quantities or unit conversions, describe that in your request.';
+      refreshRequest();
+    }
     el('which').textContent = demo ? 'Fictional example · PO 1048' : 'File review · USD';
     el('outcome').textContent = r.summary;
     for (const k of ['context','above','below','net']) el(k).textContent=r[k];
@@ -170,6 +209,7 @@
   el('demo').onclick = e => {e.preventDefault();reset(false);display(compare(sampleOrder,samplePrices),true);};
   el('more').onclick = more;
   el('clear').onclick = () => reset(true);
+  el('include-counts').onchange = refreshRequest;
   el('po').onchange = el('prices').onchange = () => reset(false);
   el('compare').onclick = async () => {
     reset(false);
@@ -178,7 +218,13 @@
     try {
       const [po,prices]=await Promise.all([read(el('po').files[0]),read(el('prices').files[0])]);
       if(rev===revision) display(compare(po,prices),false);
-    } catch(e) { if(rev===revision) el('message').textContent=e.message; }
+    } catch(e) {
+      if(rev===revision) {
+        el('message').textContent=e.message;
+        el('format-help').href = inquiry(null).href;
+        el('format-help').hidden = false;
+      }
+    }
     finally { if(rev===revision) el('compare').disabled=false; }
   };
   el('save').onclick = () => {if(last) save('order-review.txt',report(last,last.demo),'text/plain');};

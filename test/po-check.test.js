@@ -1,6 +1,31 @@
 'use strict';
 const test=require('node:test'),a=require('node:assert/strict');
 const {compare, sampleOrder:po, samplePrices:ref, report}=require('../po-check.js');
+const {inquiry}=require('../po-check.js');
+test('quotes only share consented counts with Service Inquiry',()=>{
+  const r={...compare(po,ref),demo:false};
+  const base=inquiry(r), opt=inquiry(r,true), u=new URL(opt.href);
+  a.equal(u.origin+u.pathname,'https://form.jotform.com/263065301224041');
+  a.deepEqual([...u.searchParams.keys()],['whatIs','q4_textarea2']);
+  a.equal(u.searchParams.get('whatIs'),'Import check');
+  a.equal(u.searchParams.get('q4_textarea2'),opt.note);
+  a.doesNotMatch(base.note,/\d|Harbor|\$/);
+  a.match(opt.note,/Of 3 order lines, 2 differed in price, 0 needed review and 1 matched\./);
+  a.doesNotMatch(opt.note,/1048|Harbor|0041|0095|792|1,026|\$/);
+  a.deepEqual(inquiry({...r,vendor:'private',number:'secret',lines:[{label:'confidential'}]},true),opt);
+});
+test('rejects demo, absent state, count injection, nonsense totals and implicit opt-in',()=>{
+  const r={...compare(po,ref),demo:false};
+  for(const bad of [{demo:true},{demo:undefined},{held:'3'},{held:5001},{compared:0},{differences:5},{differences:-1}])
+    a.throws(()=>inquiry({...r,...bad},true));
+  a.throws(()=>inquiry(r,'true'));a.throws(()=>inquiry(null,true));
+  a.throws(()=>inquiry(undefined));a.match(inquiry(null).note,/mapping/);
+});
+test('held records remain distinct and count sharing is reversible',()=>{
+  const r={...compare(po,ref.replace('0041,ea','0042,ea')),demo:false};
+  a.match(inquiry(r,true).note,/1 differed in price, 1 needed review and 1 matched\./);
+  a.equal(inquiry(r,false).note,inquiry({...r,held:0},false).note);
+});
 const [ph,p1,p2,p3]=po.split('\r\n'),[rh,r1,r2,r3]=ref.split('\r\n');
 test('offsets stay separate and do not imply a loss',()=>{
   const r=compare(po,ref);

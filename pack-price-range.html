@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Case price calculator for distributors | Hunter &amp; Co.</title>
+<meta name="description" content="See which case prices meet your gross margin and give buyers a per-unit discount. Compare one pair of pack sizes privately in your browser.">
+<link rel="canonical" href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/pack-price-range.html">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="pack-price-range.css">
+<script defer src="pack-price-range.js"></script></head>
+<body><header><a class="brand" href="./">Hunter &amp; Co.</a><nav><a href="pack-price-study/">Pricing study</a><a href="#planner">Plan a full file</a></nav></header>
+<main>
+<p class="overline">Distributor worksheet &nbsp; / &nbsp; USD</p>
+<h1>What can you charge for a case?</h1>
+<p class="lead">Give a buyer a better unit price while protecting your gross margin. Compare the same item in two pack sizes, using the same unit throughout.</p>
+<div class="grid">
+<section aria-labelledby="figures">
+<div class="head"><h2 id="figures">Your figures</h2><button type="button" id="reset">Reset example</button></div>
+<p id="mode">Fictional example from our study with sample costs.</p>
+<div id="fields">
+<label>Units per small pack<input id="small" inputmode="numeric" value="10"></label>
+<label>Small pack price ($)<input id="price" inputmode="decimal" value="12.00"></label>
+<label>Units per case<input id="large" inputmode="numeric" value="100"></label>
+<label>Current case price ($)<input id="listed" inputmode="decimal" value="150.00"></label>
+<label class="span">Your total cost per case ($)<input id="cost" inputmode="decimal" value="75.00"></label>
+<label>Minimum margin (%)<input id="margin" inputmode="decimal" value="30"></label>
+<label>Unit discount (%)<input id="discount" inputmode="decimal" value="5"></label>
+</div>
+<p class="note">Figures stay in this tab. No upload, login or store changes.</p>
+</section>
+<section class="out" aria-labelledby="result" aria-live="polite" aria-atomic="true">
+<p class="overline" id="caption">Case price range</p>
+<h2 id="result">Enter your figures</h2>
+<p id="action">Enable JavaScript to calculate.</p>
+<div id="details" hidden>
+<dl><div><dt>Equal units at small pack rate</dt><dd id="equal"></dd></div>
+<div><dt>Lowest price meeting margin</dt><dd id="low"></dd></div>
+<div><dt>Highest price giving discount</dt><dd id="high"></dd></div>
+<div><dt>Current case margin</dt><dd id="current"></dd></div></dl>
+<p id="costline"></p>
+<button type="button" id="print">Print this comparison</button>
+</div></section>
+</div>
+<details><summary>How the numbers work</summary>
+<p>The small pack sets the comparison price per unit. We multiply that rate by the case quantity and apply your discount, rounding the maximum down to a cent. The minimum is the case cost divided by one minus the target margin as a fraction, rounded up to a cent. We require a positive selling price.</p>
+<p>Equal units is a rate comparison. If the case is not a whole multiple of the pack, customers may need extra packs to buy that many units. Check required quantities, tax, freight, rebates and channel fees separately. The displayed gross margin uses only the cost you enter. It is rounded for display. The limits use the exact inputs.</p>
+</details>
+<section id="planner"><div><p class="overline">For larger lists</p><h2>Compare a whole price file</h2>
+<p>Interested in the offline Pack Price Planner? Request a preview for your team. It is designed to compare several pack sizes per item and flag prices that cannot meet both targets. Keep your prices and costs private.</p>
+<a class="cta" id="interest" href="mailto:hunter@hunterworkflowconsulting.com?subject=Pack%20Price%20Planner%20preview&amp;body=Please%20send%20me%20the%20Pack%20Price%20Planner%20preview%20when%20available.%20My%20approximate%20number%20of%20items%20is%20">Request the preview by email ↗</a><p class="note">Opens a draft to hunter@hunterworkflowconsulting.com. No payment or subscription.</p></div>
+<div><h2>Preparing an ERP import?</h2><p>Check SKU and unit columns in a supplier file for free, or get the $299 offline validator. The validator requires Python 3.9 or later.</p><a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=calculator&amp;utm_campaign=case_range#prepare-file">See the ERP data pack and sample →</a></div></section>
+</main><footer><a href="./">Free pack checker</a> · <a href="pack-price-study/">Study and worksheet</a></footer></body></html>

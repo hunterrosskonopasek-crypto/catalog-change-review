@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Purchase order CSV checker for case and each prices | Hunter &amp; Co.</title>
+<meta name="description" content="Find case and each price swaps before importing a purchase order. Compare order lines to an approved price file by vendor, SKU and unit. Free and local.">
+<link rel="canonical" href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/po-check.html">
+<meta property="og:title" content="The purchase order total matches. Are the unit prices right?">
+<meta property="og:description" content="Find offsetting differences in a purchase order CSV and save the lines for review. Files stay in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23163c31'/%3E%3Ctext x='8' y='23' font-size='20' fill='white'%3EH%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="po-check.css">
+<script src="po-check.js" defer></script>
+</head>
+<body>
+<header><a class="brand" href="https://hunterworkflowconsulting.com/"><b>H<span>·</span></b> Hunter &amp; Co.</a><a href="import-check.html">Compare two exports ↗</a></header>
+<main>
+<section class="intro">
+<div><p class="kicker">Purchasing &nbsp; / &nbsp; Free CSV check</p>
+<h1>Right total.<br>Wrong unit prices?</h1>
+<p class="lead">Check each purchase order line against the approved price for that vendor, SKU and unit. Catch a case price billed per piece before you import.</p>
+<a class="button" href="#files">Check my purchase order ↓</a></div>
+<aside aria-label="Fictional order example">
+<p class="kicker">Example &nbsp; / &nbsp; PO 1048</p>
+<h2>Two lines cancel out.</h2>
+<div class="pair"><span>12 pieces at the case price</span><strong>+$792</strong></div>
+<div class="pair"><span>12 cases at the piece price</span><strong>−$792</strong></div>
+<div class="pair total"><span>Difference in total</span><strong>$0</strong></div>
+<a href="#results" id="demo">See the two errors ↓</a>
+</aside></section>
+<noscript>Enable JavaScript for local file checks. No upload is required.</noscript>
+<section id="files" class="box">
+<p class="kicker">Your files stay on this device</p>
+<h2>Compare one order to one price list</h2>
+<p>Use UTF-8 CSVs in USD, with the same vendor, price tier and effective date. Up to 5,000 data rows and 2 MB each.</p>
+<div class="inputs">
+<div><label for="po">1 &nbsp; Purchase order</label><input type="file" id="po" accept=".csv,text/csv"><button type="button" id="po-sample" class="link">Get example order CSV</button></div>
+<div><label for="prices">2 &nbsp; Approved unit prices</label><input type="file" id="prices" accept=".csv,text/csv"><button type="button" id="prices-sample" class="link">Get example prices CSV</button></div>
+</div>
+<details><summary>Required columns and scope</summary>
+<p><b>Order</b> &nbsp; <code>OrderNumber,Vendor,ProductSKU,ProductQuantity,ProductQuantityUoM,ProductUnitPrice</code></p>
+<p><b>Prices</b> &nbsp; <code>Vendor,ProductSKU,ProductQuantityUoM,ProductUnitPrice</code></p>
+<p>Use one row per SKU and unit in each file. Match spelling and case exactly. Preserve leading zeros. Use positive whole quantities and USD prices with up to six decimal places, without dollar signs or commas. Put each unit on its own price row. Include only the applicable tier. Extra columns are ignored.</p>
+<p>For an inFlow-style purchase order, confirm each unit against the product record. A missing unit is held here even if your system supplies a default. See <a href="https://www.inflowinventory.com/support/cloud/import-purchase-orders-units-of-measure" rel="noopener noreferrer">inFlow’s purchase order guide</a>. This independent check cannot verify pack conversions, stock, delivery, taxes or vendor terms.</p>
+</details>
+<div class="actions"><button type="button" id="compare" disabled>Compare files</button><button type="button" class="link" id="clear">Clear files</button></div>
+<p id="message" role="status" aria-live="polite"></p>
+</section>
+<section id="results" class="box" tabindex="-1" hidden>
+<div class="title"><p id="which" class="kicker"></p><button type="button" class="link" id="save">Save review (.txt)</button></div>
+<h2 id="outcome"></h2><p id="context"></p>
+<div class="stats"><div>Above list <strong id="above"></strong></div><div>Below list <strong id="below"></strong></div><div>Net difference <strong id="net"></strong></div></div>
+<div id="rows"></div><button class="link" id="more" type="button" hidden>Show more lines</button>
+<p class="fine">Each line rounds once to cents, half up. Net equals the order amount less the approved amount for the lines priced here. Resolve holds first. Differences are review items, not verified losses.</p>
+</section>
+<section class="next"><div><p class="kicker">Before the next price update</p><h2>Is the supplier file ready?</h2>
+<p>Try the free supplier CSV mapper. For recurring price lists, the $299 offline ERP Data Pack creates staging and exception files with Python. It covers supplier prices. This purchase order check stays free.</p></div>
+<a class="button" href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=tool&amp;utm_campaign=supplier_import#prepare-file" id="pack">Try the free mapper ↗</a></section>
+</main>
+<footer>Hunter &amp; Co. Workflow Consulting LLC <a href="mailto:hunter@hunterworkflowconsulting.com?subject=Purchase%20order%20CSV%20check">Ask about a file review</a></footer>
+</body>
+</html>

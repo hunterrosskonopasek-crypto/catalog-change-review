@@ -4,6 +4,16 @@
   const target = ['sku','selling_unit','base_unit','base_units_per_selling_unit','price_usd_per_selling_unit','evidence_ref','approved_on'];
   const units = new Map([['EA','EA'],['EACH','EA'],['PC','EA'],['PCE','EA'],['CS','CS'],['CASE','CS'],['CTN','CS'],['BOX','BX'],['BX','BX'],['PK','PK'],['PACK','PK']]);
   const sample = [headings.join(','),'Harbor Parts,0041,ea,6','Harbor Parts,0041,case,72','Harbor Parts,0095,box,18'].join('\r\n')+'\r\n';
+  // Same three records as the published Edition 1 example. Quantities
+  // entered in the illustration never change the approved CSV or its prices.
+  const quote = [headings.join(','),'Demo,00017,CASE,30.00','Demo,00017,EACH,2.75','Demo,H-10,BX,19.20'].join('\r\n')+'\r\n';
+  const quoteFields = [['EA','12','DEMO-PACK-A','2026-11-01'],['EA','1','DEMO-EACH-A','2026-11-01'],['EA','','DEMO-PACK-H','2026-11-01']];
+  function exactPieces(text) {
+    if (typeof text !== 'string' || !/^[1-9][0-9]{0,5}$/.test(text)) return null;
+    const count=Number(text), cases=Math.floor(count/12), singles=count%12;
+    const each=count*275, mix=cases*3000+singles*275;
+    return {count,cases,singles,each,mix,saved:each-mix};
+  }
   function check(ok, reason) { if (!ok) throw new Error(reason); }
   const maxBytes=2000000, maxRows=5000, perPage=10;
   function safe(s,limit=120) {
@@ -71,7 +81,7 @@
     return Math.ceil((29900*60+Number(setup)*cents)/(Number(lists)*cents));
   }
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {parse, makeDraft, minutes, sample}; return;
+    module.exports = {parse, makeDraft, minutes, sample, quote, quoteFields, exactPieces}; return;
   }
   const el = id=>document.getElementById(id);
   let sequence = 0, source = [], fields = [], example = false, details = [], offset = 0;
@@ -109,14 +119,14 @@
       counts.textContent=error.message;counts.className='error';return null;
     }
   }
-  function show(text, demo) {
+  function show(text, demo, fromQuote=false) {
     const records=parse(text);
     source=records;example=demo;
     el('work').hidden=false;el('attest').hidden=demo;
     el('save').textContent=demo?'Download fictional draft':'Download seven-column draft';
-    message(demo?'Fictional quote DEMO-1048, approved 2026-11-01. The box count is unknown.':
+    message(fromQuote?'Fictional price list. Keep both 00017 prices and leave the H-10 count blank until verified.':demo?'Fictional quote DEMO-1048, approved 2026-11-01. The box count is unknown.':
       records[0].vendor+' · '+records.length+' price rows loaded. No pack count was inferred.');
-    details=records.map((_,i)=>demo?['EA',['1','12',''][i],'DEMO-1048-'+(i+1),'2026-11-01']:['','','','']);
+    details=fromQuote?quoteFields.map(row=>row.slice()):records.map((_,i)=>demo?['EA',['1','12',''][i],'DEMO-1048-'+(i+1),'2026-11-01']:['','','','']);
     el('range').hidden=el('paging').hidden=records.length<=perPage;
     for(let i=0;i<records.length;i+=perPage) {
       el('page').add(new Option((i+1)+'–'+Math.min(i+perPage,records.length)+' of '+records.length,String(i)));
@@ -178,9 +188,40 @@
       if(seq===sequence) message(e instanceof TypeError?'Save the file as UTF-8.':e.message,true);
     }
   });
-  el('try').onclick=el('example').onclick=()=>{
-    reset();show(sample,true);el('status').focus();
-  };
+  function tryRows(fromQuote) {
+    if (source.length || el('file').files.length) {
+      message('There is already a file here. Download any edits and select Clear before loading an example.',true);
+    } else {
+      reset();
+      show(fromQuote?quote:sample,true,fromQuote);
+    }
+    el('status').focus();
+  }
+  el('try').onclick=()=>tryRows(true);
+  el('example').onclick=()=>tryRows(false);
+  function refreshQuote() {
+    const result=exactPieces(el('pieces').value);
+    const money=cents=>'$'+(cents/100).toFixed(2);
+    const describe=(n,item)=>n+' '+item+(n===1?'':'s');
+    el('pieces').setAttribute('aria-invalid', String(!result));
+    el('mixUnits').parentElement.hidden=el('eachUnits').parentElement.hidden=!result;
+    if (!result) {
+      el('mixSaving').textContent='Enter a whole number from 1 to 999999.';
+      return;
+    }
+    const {count,cases,singles,mix,each,saved}=result;
+    el('mixUnits').textContent=[cases&&describe(cases,'case'),singles&&describe(singles,'single')].filter(Boolean).join(' + ');
+    el('mixTotal').textContent=money(mix);
+    el('eachUnits').textContent=describe(count,'single');
+    el('eachTotal').textContent=money(each);
+    el('eachUnits').parentElement.hidden=!cases;
+    el('mixSaving').textContent=cases?'You save '+money(saved)+' with cases.':'Under 12 pieces, singles give the exact count.';
+  }
+  if (el('mixControls')) {
+    el('mixControls').hidden=false;
+    el('pieces').oninput=refreshQuote;
+    refreshQuote();
+  }
   el('clear').onclick=()=>{reset();el('file').focus();};
   el('usd').onchange=evaluate;
   el('save').onclick=()=>{

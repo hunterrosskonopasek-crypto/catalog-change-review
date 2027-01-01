@@ -16,6 +16,8 @@ In this fictional [supplier CSV](https://hunterworkflowconsulting.com/erp-pack-p
 
 [Inspect the two rows ready for staging](https://hunterworkflowconsulting.com/erp-pack-preview/import-staging.csv) · [See why the box was held](https://hunterworkflowconsulting.com/erp-pack-preview/exceptions.csv)
 
+**What if the $30 case drops to ten pieces?** For 120 pieces, cases now cost $360 and singles cost $330. [Compare both quotes locally](examples/erp-pack-staging/README.md#when-the-case-price-stays-flat) before changing an order.
+
 **Quoted per hundred or thousand?** At $74.69 per 1,000 feet, rounding each foot to $0.07 drops $46.90 from a 10,000-foot order. [Check five fictional electrical supply rows](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/blob/main/examples/electrical-prices/README.md) or [convert a supplier CSV in your browser](https://hunterworkflowconsulting.com/supplier-price-basis).
 
 **Have one supplier file to prepare?** The SKU and UOM ERP Data Pack splits a USD price list into a staging CSV and a list of exceptions on your computer. It requires Python 3.9 or later. You review the exceptions and map the fields to your ERP.

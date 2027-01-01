@@ -1,5 +1,30 @@
 # Compare ERP pack staging files
 
+## When the case price stays flat
+
+The supplier still quotes **$30 per case** for SKU `00017`. The case now holds ten pieces instead of twelve. The price per piece rose 20%, from $2.50 to $3.00. A single still costs $2.75. Which unit would you order?
+
+| Fictional quote | Buy exactly 120 pieces by the case | Buy 120 singles | Lower cost |
+| --- | ---: | ---: | --- |
+| [12 per case](approved.csv) | 10 × $30 = $300 | $330 | Cases by $30 |
+| [10 per case](ten-per-case.csv) | 12 × $30 = $360 | $330 | Singles by $30 |
+
+The $60 difference compares the two case orders. Switching to singles under the second quote saves $30 relative to the new case order. Confirm the pack specification before acting. A liner marked 40 × 46 inches gives its dimensions. Ask the supplier how many liners ship in one case.
+
+Run this free comparison from the repository root with Python 3.9 or later. It reads two CSVs locally and prints a summary.
+
+```sh
+python3 case_cost.py examples/erp-pack-staging/approved.csv examples/erp-pack-staging/ten-per-case.csv 00017 120
+```
+
+Replace the two paths, exact SKU and piece count to compare your own **reviewed** staging files. Check that both files refer to the same supplier, item and purchasing terms. The seven columns omit the supplier name. Resolve any exceptions separately. Keep private files outside the repository. Your shell may retain the command.
+
+Each file must have one `CS` row and one `EA` row for that SKU, both in pieces, with positive USD prices, counts, source references and dates. Other SKUs are outside this check. Use 1 to 999,999 pieces. The calculation assumes the vendor allows mixed quantities at those prices. It compares singles with as many full cases as fit plus loose pieces for the remainder. It excludes extra pieces, tier pricing, freight and tax.
+
+[Prepare a supplier CSV for free](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/supplier-cost.html#prepare). For recurring files the optional [SKU and UOM ERP Data Pack](https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#pack-fit) separates staged rows from exceptions before this comparison. It does not independently confirm physical counts.
+
+## Check the records
+
 The [public Edition 1 sample](https://hunterworkflowconsulting.com/erp-pack-preview/import-staging.csv) lists SKU `00017` twice. A case contains 12 each and costs $30.00. An each costs $2.75. The [approved.csv](approved.csv) fixture is that sample.
 
 ## One SKU, two units and a price swap

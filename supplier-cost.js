@@ -74,6 +74,15 @@
     const csv = [target,...rows].map(row=>row.map(v=>/[",]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v).join(',')).join('\r\n')+'\r\n';
     return {csv,missing};
   }
+  // Only fill pairs that are entirely blank. A partial entry may represent a different approval.
+  function fillQuote(rows,ref,date) {
+    check(ref && safe(ref),'Enter a source reference of up to 120 characters without outer spaces or formula markers.');
+    check(/^[1-9]\d{3}-\d\d-\d\d$/.test(date) && Number.isFinite(Date.parse(date)) &&
+      new Date(date).toISOString().slice(0,10)===date,'Enter a valid approval date.');
+    const indexes = [];
+    rows.forEach((row,i)=>{ if(!row[2] && !row[3]) indexes.push(i); });
+    return {indexes, ref, date};
+  }
   function minutes(lists,rate,setup) {
     if (!/^[1-9]\d{0,5}$/.test(lists) || !/^\d{1,5}(?:\.\d{1,2})?$/.test(rate) ||
         !/[1-9]/.test(rate) || !/^\d{1,6}$/.test(setup)) return null;
@@ -89,7 +98,16 @@
     el('status').textContent=s;
     el('status').classList.toggle('error',error);
   };
+  let applied=null;
   function reset() {
+    applied=null;
+    if(el('quoteBatch')){
+      el('quoteBatch').open=false;el('quoteBatch').hidden=true;
+      el('quoteRef').value=el('quoteDate').value='';
+      el('quotePreview').textContent=el('quoteStatus').textContent='';
+      el('undoQuote').hidden=true;el('applyQuote').disabled=true;
+      el('quoteRef').disabled=el('quoteDate').disabled=false;
+    }
     sequence++;
     source=[];fields=[];example=false;details=[];offset=0;
     el('page').replaceChildren();el('range').hidden=el('paging').hidden=true;
@@ -108,6 +126,7 @@
       });
       makeDraft(source.slice(offset,offset+fields.length),values,offset);
       values.forEach((row,i)=>{details[offset+i]=row;});
+      previewQuote();
       const missing=details.reduce((n,row)=>n+Number(incomplete(row)),0);
       el('incomplete').hidden=!missing;
       counts.textContent=missing ? missing+' of '+source.length+' rows still need source details. Blanks stay in the draft.' :
@@ -127,6 +146,7 @@
     message(fromQuote?'Fictional price list. Keep both 00017 prices and leave the H-10 count blank until verified.':demo?'Fictional quote DEMO-1048, approved 2026-11-01. The box count is unknown.':
       records[0].vendor+' · '+records.length+' price rows loaded. No pack count was inferred.');
     details=fromQuote?quoteFields.map(row=>row.slice()):records.map((_,i)=>demo?['EA',['1','12',''][i],'DEMO-1048-'+(i+1),'2026-11-01']:['','','','']);
+    if(el('quoteBatch')) el('quoteBatch').hidden=demo || records.length<2;
     el('range').hidden=el('paging').hidden=records.length<=perPage;
     for(let i=0;i<records.length;i+=perPage) {
       el('page').add(new Option((i+1)+'–'+Math.min(i+perPage,records.length)+' of '+records.length,String(i)));
@@ -158,6 +178,52 @@
       el('rows').append(group);return controls;
     });
     evaluate();
+  }
+  function previewQuote(){
+    if(!el('quoteBatch')) return;
+    const apply=el('applyQuote');
+    apply.disabled=true;
+    if(el('quoteBatch').hidden) return;
+    const ref=el('quoteRef').value,date=el('quoteDate').value;
+    const n=details.reduce((sum,r)=>sum+Number(!r[2]&&!r[3]),0);
+    el('quotePreview').textContent=n+' of '+details.length+' rows have both fields blank across all pages. Prices and quantities stay unchanged.';
+    apply.textContent='Fill '+n+' blank '+(n===1?'pair':'pairs');
+    if(!n || applied || !ref || !date) return;
+    try {fillQuote(details,ref,date);apply.disabled=false;}
+    catch(e){el('quotePreview').textContent=e.message;}
+  }
+  if(el('quoteBatch')){
+  for(const id of ['quoteRef','quoteDate']) el(id).oninput=previewQuote;
+  el('applyQuote').onclick=()=>{
+    if(!evaluate() || el('applyQuote').disabled) return;
+    applied=fillQuote(details,el('quoteRef').value,el('quoteDate').value);
+    for(const i of applied.indexes) {
+      details[i][2]=applied.ref;
+      details[i][3]=applied.date;
+    }
+    el('usd').checked=false;
+    el('undoQuote').hidden=false;
+    el('quoteRef').disabled=el('quoteDate').disabled=true;
+    el('quoteStatus').textContent='Filled '+applied.indexes.length+' rows. Undo keeps any pair you change afterward. Review before downloading.';
+    render();
+    el('undoQuote').focus();
+  };
+  el('undoQuote').onclick=()=>{
+    if(!applied || !evaluate()) return;
+    let restored=0;
+    for(const i of applied.indexes) {
+      const row=details[i];
+      if(row[2]!==applied.ref || row[3]!==applied.date) continue;
+      row[2]=row[3]='';restored++;
+    }
+    applied=null;
+    el('usd').checked=false;
+    el('undoQuote').hidden=true;
+    el('quoteRef').disabled=el('quoteDate').disabled=false;
+    el('quoteStatus').textContent='Removed '+restored+' unchanged shared entries. Other entries were kept.';
+    render();
+    el('quoteRef').focus();
+  };
   }
   function go(index) {
     if(!evaluate()){

@@ -1,4 +1,10 @@
 *{box-sizing:border-box}
+#quoteBatch{background:#eef5ed;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:.45rem;padding:1rem 1.25rem;margin:1.25rem 0}
+#quoteBatch[hidden],#undoQuote[hidden]{display:none}
+#quoteBatch p{max-width:72ch;overflow-wrap:anywhere}
+#quoteBatch p:empty{display:none}
+.quoteInputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem}
+.quoteInputs input{display:block;width:100%;min-width:0;margin-top:.4rem}
 :root{--green:#153d32;--mint:#d8eadc;--ink:#1a332c;--line:#c5d1c6;--soft:#f8f8f2;--gold:#f3c779;color:var(--ink);background:var(--soft);font:100%/1.55 system-ui,sans-serif;scroll-padding-top:1.3rem}
 body{margin:0}header,main,footer{width:min(92%,1100px);margin:auto}
 header,nav,footer,.brand,.line,.buttons,.samples{display:flex;align-items:center;flex-wrap:wrap;gap:1.15rem}

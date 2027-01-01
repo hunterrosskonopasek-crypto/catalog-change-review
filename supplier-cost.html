@@ -87,6 +87,18 @@
 <p>Review ten rows at a time or <a href="#attest">download the entire draft</a> to finish offline. Your edits stay here while you switch rows. Download before replacing the file or leaving this tab.</p>
 <label>Price rows<select id="page"></select></label>
 </div>
+<details id="quoteBatch" hidden>
+<summary>One approved quote covers several rows?</summary>
+<p>Use this only when a single reference and date apply to every row that has both fields blank. If the quote varies by line, enter the details separately.</p>
+<div class="quoteInputs">
+<label>Shared source reference<input id="quoteRef" type="text" autocomplete="off" placeholder="Quote number or file reference"></label>
+<label>Approval date<input id="quoteDate" type="date" autocomplete="off"></label>
+</div>
+<p id="quotePreview"></p>
+<div class="buttons"><button class="button" type="button" id="applyQuote" disabled>Fill blank pairs</button>
+<button class="link" type="button" id="undoQuote" hidden>Undo shared entries</button></div>
+<p class="fine" id="quoteStatus" role="status"></p>
+</details>
 <div id="rows" tabindex="-1"></div>
 <div id="paging" class="buttons" hidden>
 <button id="previous" class="link" type="button">↑ Previous rows</button>

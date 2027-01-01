@@ -20,26 +20,30 @@
     return typeof s === 'string' && s === s.trim() && s.length <= limit &&
       !/[\p{Cc}\p{Cf}\u2028\u2029\ufffd]/u.test(s) && !/^[=+@\-＝＋＠－]/u.test(s);
   }
-  function parse(text) {
-    check(typeof text === 'string' && new TextEncoder().encode(text).length <= maxBytes, 'Choose a UTF-8 file up to 2 MB.');
+  function table(text,cols,limit) {
+    check(typeof text === 'string' && new TextEncoder().encode(text).length <= limit, 'File exceeds the size limit.');
     const lines = text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n');
     check(lines.length >= 2 && lines.length <= maxRows+1, 'Use a header and 1 to 5,000 price rows. Remove empty lines.');
     const records = lines.map((line,i) => {
       const fields = [];
       const field = /(?:"((?:[^"]|"")*)"|([^",]*))(?:,|$)/y;
       let pos = 0;
-      for (let j=0;j<4;j++) {
+      for (let j=0;j<cols;j++) {
         field.lastIndex = pos;
         const m = field.exec(line);
-        check(m && (j===3 ? !m[0].endsWith(',') && field.lastIndex === line.length : m[0].endsWith(',')),
-          'Line '+(i+1)+' needs exactly four CSV fields. Check quotes and embedded line breaks.');
+        check(m && (j===cols-1 ? !m[0].endsWith(',') && field.lastIndex === line.length : m[0].endsWith(',')),
+          'Line '+(i+1)+' needs exactly '+cols+' CSV fields. Check quotes and embedded line breaks.');
         const value = m[1] !== undefined ? m[1].replace(/""/g,'"') : m[2];
-        check(value && safe(value,160),'Check line '+(i+1)+' for blank or unsafe values, extra spaces or fields over 160 characters.');
+        check((cols===7 || value) && safe(value,160),'Check line '+(i+1)+' for blank or unsafe values, extra spaces or fields over 160 characters.');
         fields.push(value);
         pos = field.lastIndex;
       }
       return fields;
     });
+    return records;
+  }
+  function parse(text) {
+    const records=table(text,4,maxBytes);
     const header = records.shift();
     const ix = headings.map(h=>header.indexOf(h));
     check(ix.every(n=>n>=0),'Choose the four-column approved prices CSV. For other columns use the full supplier mapper.');
@@ -55,6 +59,22 @@
       seen.add(key);
       return {vendor,sku,unit,kind,price};
     });
+  }
+  // A saved draft has no supplier field. Never replace source identifiers,
+  // prices or order, reuse a changed quote, or merge with in-progress edits.
+  const resumeLimit=4000000;
+  function resumeRows(source,text) {
+    const [header,...rows]=table(text,7,resumeLimit);
+    check(header.every((s,i)=>s===target[i]),'Choose the saved seven-column supplier draft.');
+    check(source.length && rows.length===source.length,'The number of price rows has changed.');
+    const restored=rows.map(([sku,unit,base,count,price,ref,date],i)=>{
+      const original=source[i];
+      check(sku===original.sku && unit===original.unit && price===original.price,
+        'Price row '+(i+1)+' differs. Check the SKU, selling unit, price and row order.');
+      return [base,count,ref,date];
+    });
+    makeDraft(source,restored);
+    return restored;
   }
   function makeDraft(source, details, offset=0) {
     check(source.length === details.length && source.length>0,'Choose a price file.');
@@ -90,7 +110,7 @@
     return Math.ceil((29900*60+Number(setup)*cents)/(Number(lists)*cents));
   }
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {parse, makeDraft, minutes, sample, quote, quoteFields, exactPieces}; return;
+    module.exports = {parse, resumeRows, makeDraft, minutes, sample, quote, quoteFields, exactPieces}; return;
   }
   const el = id=>document.getElementById(id);
   let sequence = 0, source = [], fields = [], example = false, details = [], offset = 0;
@@ -98,8 +118,25 @@
     el('status').textContent=s;
     el('status').classList.toggle('error',error);
   };
-  let applied=null;
+  let applied=null, dirty=false, started=false;
+  function changed() {
+    started=dirty=true;
+    if(el('resume')) {
+      el('resume').hidden=true;
+      el('resumeFile').value='';
+      el('sameSource').checked=false;
+      el('resumeFile').disabled=true;
+    }
+    el('usd').checked=false;
+  }
   function reset() {
+    started=dirty=false;
+    if(el('resume')){
+      el('resume').open=false;el('resume').hidden=true;
+      el('sameSource').checked=false;el('resumeFile').disabled=true;el('resumeFile').value='';
+      el('matchNote').textContent='Each SKU, unit and price must match in the original row order. Restore before editing.';
+      el('matchNote').classList.remove('error');
+    }
     applied=null;
     if(el('quoteBatch')){
       el('quoteBatch').open=false;el('quoteBatch').hidden=true;
@@ -140,7 +177,9 @@
   }
   function show(text, demo, fromQuote=false) {
     const records=parse(text);
+    reset();
     source=records;example=demo;
+    if(el('resume')) el('resume').hidden=demo;
     el('work').hidden=false;el('attest').hidden=demo;
     el('save').textContent=demo?'Download fictional draft':'Download seven-column draft';
     message(fromQuote?'Fictional price list. Keep both 00017 prices and leave the H-10 count blank until verified.':demo?'Fictional quote DEMO-1048, approved 2026-11-01. The box count is unknown.':
@@ -172,7 +211,7 @@
           if(j===1) input.inputMode='numeric';
         }
         input.value=details[i][j];
-        input.addEventListener('input',()=>{el('usd').checked=false;evaluate();});
+        input.addEventListener('input',()=>{changed();evaluate();});
         item.append(input);wrap.append(item);return input;
       });
       el('rows').append(group);return controls;
@@ -196,6 +235,7 @@
   for(const id of ['quoteRef','quoteDate']) el(id).oninput=previewQuote;
   el('applyQuote').onclick=()=>{
     if(!evaluate() || el('applyQuote').disabled) return;
+    changed();
     applied=fillQuote(details,el('quoteRef').value,el('quoteDate').value);
     for(const i of applied.indexes) {
       details[i][2]=applied.ref;
@@ -210,6 +250,7 @@
   };
   el('undoQuote').onclick=()=>{
     if(!applied || !evaluate()) return;
+    changed();
     let restored=0;
     for(const i of applied.indexes) {
       const row=details[i];
@@ -241,19 +282,56 @@
   el('previous').onclick=()=>go(offset-perPage);
   el('next').onclick=()=>go(offset+perPage);
   el('incomplete').onclick=()=>go(details.findIndex(incomplete));
+  const decode=bytes=>new TextDecoder('utf-8',{fatal:true}).decode(bytes);
   el('file').addEventListener('change',async ()=>{
     const file=el('file').files[0];
-    reset();const seq=sequence;
     if(!file) return;
+    const seq=++sequence;
+    el('file').value='';
     try {
+      check(!started,'Download any edits and choose Clear before loading a new list.');
       check(file.size <= maxBytes,'Choose a CSV up to 2 MB.');
       const data=await file.arrayBuffer();
       if(seq!==sequence) return;
-      show(new TextDecoder('utf-8',{fatal:true}).decode(data),false);
+      check(!started,'Download any edits and choose Clear before loading a new list.');
+      show(decode(data),false);
     } catch(e) {
-      if(seq===sequence) message(e instanceof TypeError?'Save the file as UTF-8.':e.message,true);
+      if(seq!==sequence) return;
+      const error=e instanceof TypeError?'Save the file as UTF-8.':e.message;
+      el('usd').checked=false;
+      if(!example) el('save').disabled=true;
+      message(error+(source.length?' Current rows kept for '+source[0].vendor+'.':''),true);
     }
   });
+  if(el('resume')){
+    el('sameSource').onchange=()=>{
+      sequence++;
+      el('resumeFile').disabled=!el('sameSource').checked;
+    };
+    el('resumeFile').onchange=async()=>{
+      const file=el('resumeFile').files[0];
+      if(!file || !source.length || example || started || !el('sameSource').checked) return;
+      const seq=++sequence, note=el('matchNote');
+      el('resumeFile').value='';
+      el('usd').checked=false;el('save').disabled=true;
+      try{
+        check(file.size<=resumeLimit,'Choose a draft under 4 MB.');
+        const bytes=await file.arrayBuffer();
+        if(seq!==sequence || started || !el('sameSource').checked) return;
+        const restored=resumeRows(source,decode(bytes));
+        changed();
+        details=restored;offset=0;
+        render();
+        message('Restored '+source.length+' rows for '+source[0].vendor+'. Confirm the evidence before downloading.');
+        el('status').focus();
+      }catch(e){
+        if(seq!==sequence || started) return;
+        note.textContent=(e instanceof TypeError?'Use UTF-8.':e.message)+' No rows changed.';
+        note.classList.add('error');
+        el('usd').checked=false;el('save').disabled=true;
+      }
+    };
+  }
   function tryRows(fromQuote) {
     if (source.length || el('file').files.length) {
       message('There is already a file here. Download any edits and select Clear before loading an example.',true);
@@ -288,7 +366,10 @@
     el('pieces').oninput=refreshQuote;
     refreshQuote();
   }
-  el('clear').onclick=()=>{reset();el('file').focus();};
+  el('clear').onclick=()=>{
+    if(dirty && !example && !window.confirm('Discard your unsaved edits? Cancel to download the draft first.')) return;
+    reset();el('file').focus();
+  };
   el('usd').onchange=evaluate;
   el('save').onclick=()=>{
     if(!evaluate() || el('save').disabled) return;
@@ -298,7 +379,7 @@
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([draft.csv],{type:'text/csv;charset=utf-8'}));
     a.download=example?'fictional-supplier-draft.csv':'supplier-draft.csv';
-    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    document.body.append(a);a.click();dirty=false;a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   };
   function estimate() {
     const result=minutes(el('lists').value,el('rate').value,el('setup').value);

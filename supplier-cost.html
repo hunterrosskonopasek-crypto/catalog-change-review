@@ -82,9 +82,16 @@
 <div class="buttons"><label>Approved prices CSV<input type="file" id="file" accept=".csv,text/csv"></label><button id="example" type="button" class="link">Try PO 1048 · separate example</button><button id="clear" type="button" class="link">Clear</button></div>
 <p class="message" id="status" role="status" tabindex="-1"></p>
 <div id="work" hidden>
+<details id="resume" hidden>
+<summary>Continue a saved draft</summary>
+<p>Use the seven-column CSV you saved from this price list. The draft omits the supplier name. Check the supplier and quote yourself before restoring.</p>
+<label class="confirm"><input id="sameSource" type="checkbox" autocomplete="off"> This draft belongs to the supplier and quote shown in my original file.</label>
+<label>Saved draft CSV<input type="file" disabled id="resumeFile" accept=".csv,text/csv"></label>
+<p class="fine" id="matchNote" role="status">Each SKU, unit and price must match in the original row order. Restore before editing.</p>
+</details>
 <p>Confirm the base unit, pieces per selling unit, source reference and actual approval date for each price. Leave unknowns blank. Use a reference you can find again, such as a quote number and line.</p>
 <div id="range" hidden>
-<p>Review ten rows at a time or <a href="#attest">download the entire draft</a> to finish offline. Your edits stay here while you switch rows. Download before replacing the file or leaving this tab.</p>
+<p>Review ten rows at a time or <a href="#attest">download the entire draft</a> to finish offline. Your edits stay here while you switch rows. To resume later, keep both the original file and your saved draft. Clear the table before switching files.</p>
 <label>Price rows<select id="page"></select></label>
 </div>
 <details id="quoteBatch" hidden>

@@ -108,3 +108,10 @@ footer{margin-top:2rem;border-top:1px solid var(--line)}[hidden]{display:none!im
  #team:target .team-path{margin-top:11pt;padding-top:6pt}
  #team:target td,#team:target th{padding:5pt}
 }
+
+#resume{margin:1rem 0;border:1px solid #9bbab0;border-radius:.65rem;background:#f4faf7;color:#183e39;padding:.85rem 1rem}
+#resume summary{cursor:pointer;font-weight:750}
+#resume .confirm{margin:1rem 0}
+#resumeFile:disabled{opacity:.58}
+#matchNote{margin:.75rem 0 0}
+#matchNote.error{color:#932f20}

@@ -20,6 +20,8 @@ In this fictional [supplier CSV](https://hunterworkflowconsulting.com/erp-pack-p
 
 **Did freight move into the case price?** [Compare two quotes by piece](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/case-freight/). Separate the product cost from freight and see which figure you still need from the supplier. You can run the check in your browser without uploading a price list.
 
+**Would a 3% alert catch a move from $10 to $10.20 to $10.40?** Neither step reaches the threshold. [Check the cumulative change](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/price-drift/) per piece on up to 3,000 items. The example shows $240 more for 600 pieces. The check runs locally in the browser.
+
 **Quoted per hundred or thousand?** At $74.69 per 1,000 feet, rounding each foot to $0.07 drops $46.90 from a 10,000-foot order. [Check five fictional electrical supply rows](https://github.com/hunterrosskonopasek-crypto/catalog-change-review/blob/main/examples/electrical-prices/README.md) or [convert a supplier CSV in your browser](https://hunterworkflowconsulting.com/supplier-price-basis).
 
 **Have one supplier file to prepare?** The SKU and UOM ERP Data Pack splits a USD price list into a staging CSV and a list of exceptions on your computer. It requires Python 3.9 or later. You review the exceptions and map the fields to your ERP.

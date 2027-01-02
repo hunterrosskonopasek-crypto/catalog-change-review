@@ -291,6 +291,16 @@
     });
     target.appendChild(el('p','fine',(r.matches > 6 ? 'First six matches shown. ' : '') +
       'A match means the new price equals exactly one old price for another pack count of the same SKU and base unit. Check the source quote and the unit on the order before changing a price. Actual sales and losses are unknown.'));
+    target.appendChild(el('h4','',r.scaleFlags ? plural(r.scaleFlags,'price needs','prices need') + ' scale or zero-price review' : 'No exact 10×, 100×, 1,000× or new-zero price changes'));
+    r.scaleExamples.forEach(({before, after, scale}) => {
+      const row=el('div','offset-row');
+      row.appendChild(el('strong','',before.sku + ' · ' + before.unit + ' (' + before.count + ' ' + before.base + ')'));
+      row.appendChild(el('span','',U.money(before.cents) + ' → ' + U.money(after.cents) + ' · proposed CSV row ' + after.number));
+      row.appendChild(el('strong',after.cents < before.cents ? 'offset-down' : 'offset-up',scale === 'zero' ? 'New zero price' : scale + ' price'));
+      target.appendChild(row);
+    });
+    target.appendChild(el('p','fine',(r.scaleFlags > 6 ? 'First six scale or zero-price flags shown. ' : '') +
+      'These are exact arithmetic signals, not confirmed pricing errors. Check the original supplier quote, decimal convention and unit before release. Other large or rounded changes may still require review.'));
     const links=el('div','actions');
     if (sampled) links.appendChild(el('a','button','Compare my own files')).href='#check';
     const a=el('a',sampled?'':'button','See the offline ERP pack · $299 once');

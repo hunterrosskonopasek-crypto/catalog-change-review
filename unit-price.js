@@ -39,13 +39,27 @@
     const a = read(oldTable, left), b = read(newTable, right);
     if (a.hold || b.hold) return {hold:a.hold || b.hold};
     if (a.pairs.size !== b.pairs.size) return {hold:'keys'};
-    const out = {paired:a.pairs.size, changed:0, matches:0, examples:[]};
+    const out = {paired:a.pairs.size, changed:0, matches:0, examples:[], scaleFlags:0, scaleExamples:[]};
     for (const [key, before] of a.pairs) {
       const after = b.pairs.get(key);
       if (!after) return {hold:'keys'};
       if (before.base !== after.base || before.count !== after.count) return {hold:'pack'};
       if (before.cents === after.cents) continue;
       out.changed++;
+      // A price that becomes zero or changes by an exact power of ten can
+      // be intentional. Surface it for review without claiming a data error.
+      let scale = null;
+      if (before.cents > 0n && after.cents === 0n) scale = 'zero';
+      else if (before.cents > 0n && after.cents > 0n) {
+        for (const factor of [10n, 100n, 1000n]) {
+          if (after.cents === before.cents * factor) { scale = '×' + factor; break; }
+          if (before.cents === after.cents * factor) { scale = '÷' + factor; break; }
+        }
+      }
+      if (scale) {
+        out.scaleFlags++;
+        if (out.scaleExamples.length < 6) out.scaleExamples.push({before,after,scale});
+      }
       const other = a.prices.get(JSON.stringify([before.sku,before.base,String(after.cents)]));
       if (other && other.count !== before.count) {
         out.matches++;

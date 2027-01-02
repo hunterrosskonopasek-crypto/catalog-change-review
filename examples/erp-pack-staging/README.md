@@ -11,6 +11,14 @@ The supplier still quotes **$30 per case** for SKU `00017`. The case now holds t
 
 The $60 difference compares the two case orders. Switching to singles under the second quote saves $30 relative to the new case order. Confirm the pack specification before acting. A liner marked 40 × 46 inches gives its dimensions. Ask the supplier how many liners ship in one case.
 
+### Has freight moved into the invoice price?
+
+A different supplier quotes $30 for twelve pieces plus $6 shipping per case. The next quote is $36 for twelve, including the same $6 shipping. The invoice line rose 20%, but the delivered cost stayed at $3 per piece. Keeping the old $6 freight charge in your system would put the second quote at $3.50 per piece.
+
+[Check both quotes in your browser](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/case-freight/). Use the same product, destination and delivery terms. If the supplier includes freight but cannot break it out, you can still compare delivered prices. Ask for the freight amount before comparing the product alone.
+
+For repeated small changes, compare with the last price you approved for quoting customers as well as the last file you received. A move from $10 to $10.20 to $10.40 is below 3% at each step and 4% from the original price.
+
 Run this free comparison from the repository root with Python 3.9 or later. It reads two CSVs locally and prints a summary.
 
 ```sh

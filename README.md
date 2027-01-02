@@ -1,5 +1,7 @@
 # Shopify pack-size check
 
+[Compare case sizes and freight](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/case-freight/). Check two quotes for the same item, see cost per piece and isolate shipping before updating your purchase price. The figures stay in your browser.
+
 [Match flagged prices to paid Shopify order lines](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/pack-orders.html). Compare products and orders on your device. The example covers multiple lines, a different price on the same SKU, a promotion and a refund. Run the tests with `node --test test/pack-orders.test.js`.
 
 A free, static page that reads a Shopify store's public product list in the visitor's browser and

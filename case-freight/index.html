@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="description" content="Compare old and new case quantities, unit prices and freight. Catch a smaller pack at the same price or shipping that could get counted twice. Free, no uploads.">
+<title>Case price and freight comparison | Cost per piece</title>
+<style>
+:root{color-scheme:light;--paper:#f5f5ee;--ink:#143b34;--muted:#47635c;--edge:#c7d4cb;--leaf:#176053;--sand:#fff2d7;--rust:#853d19}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.48 system-ui,sans-serif}
+main{max-width:64rem;margin:auto;padding:1.45rem clamp(.85rem,3vw,2rem) 2.5rem}
+header,.row,.tools,.actions,h2{display:flex;align-items:center;gap:.6rem}
+header,.row{justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid var(--edge);padding-bottom:.9rem}
+.brand{display:flex;align-items:center;gap:.65rem;font-size:.85rem;font-weight:760;letter-spacing:.075em;text-transform:uppercase}
+small,.note,footer,p{color:var(--muted)}
+small,.note,footer,.tools{font-size:.875rem}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.9rem,5vw,3.1rem);letter-spacing:-.05em;line-height:1.09;margin:1.25rem 0 .55rem}
+h2{font-size:1.16rem;letter-spacing:-.02em}
+.actions,.tools{flex-wrap:wrap}
+.tools{justify-content:space-between;margin:1.1rem 0 .75rem}
+button,input,select{font:inherit;color:var(--ink);border:1px solid #8fa8a0;border-radius:.45rem;background:#fff;min-height:2.8rem;padding:.55rem .68rem}
+button{cursor:pointer;font-weight:650;background:transparent}
+button:hover{background:#e3ece5}
+:focus-visible{outline:3px solid #146aaa;outline-offset:3px}
+input,select{width:100%;min-width:0;display:block;margin-top:.32rem;font-size:1rem;font-weight:500;font-variant-numeric:tabular-nums}
+input[aria-invalid=true]{border-color:var(--rust);background:#fff5ee}
+label{font-size:.87rem;font-weight:650}
+.cards,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.card,.results{background:white;border:1px solid var(--edge);border-radius:.95rem;padding:1.1rem}
+.card{display:grid;gap:.9rem;align-content:start}
+.card h2{padding-bottom:.75rem;border-bottom:1px solid var(--edge)}
+.card h2 span{font-size:.81rem;padding:.2rem .52rem;background:#e1eee5;border-radius:.35rem;color:var(--leaf)}
+.card:last-child h2 span{background:var(--ink);color:#fff}
+.error{display:block;color:var(--rust);font-weight:600;font-size:.81rem}
+.results{margin-top:1rem;overflow:hidden;padding:0}
+.lead{background:var(--ink);color:white;padding:1rem 1.2rem}
+.lead p{color:#d5ebe1;font-size:.91rem;margin-top:.3rem}
+.inside{padding:.25rem 1.15rem 1.1rem}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;text-align:right}
+thead{color:var(--muted);font-size:.84rem}
+th,td{padding:.72rem .25rem;border-bottom:1px solid var(--edge);vertical-align:middle}
+th{font-weight:650}
+th:first-child{text-align:left}
+td:last-child{font-weight:700}
+td small{display:block}
+td.up,td.up small{color:var(--rust)}
+td.down,td.down small{color:var(--leaf)}
+.question{padding:.8rem 1rem;border-radius:.45rem;background:var(--sand);color:#643611;margin-top:.9rem}
+.question strong{display:block;margin-bottom:.18rem;font-size:.85rem}
+.inside .note{margin-top:.9rem}
+details{margin:1.1rem 0}
+summary{cursor:pointer;font-weight:650}
+details p{margin-top:.5rem}
+footer strong{display:block;font-size:1.08rem;color:var(--ink);margin-bottom:.3rem}footer a{display:inline-block;padding:.65rem 0}#duplicate{background:#e4f2e9;color:var(--ink)}footer{border-top:1px solid var(--edge);padding-top:1rem}
+a{color:var(--leaf);font-weight:700;text-underline-offset:3px}
+[hidden]{display:none!important}
+@media(max-width:44rem){
+.cards{grid-template-columns:1fr;gap:.75rem}
+.pair{gap:.55rem}
+.card,.inside,.lead{padding:.85rem}
+header{gap:.3rem}
+label,.note{font-size:.82rem}
+table,tbody,tr,td,th{display:block}
+thead{position:absolute;width:1px;height:1px;clip-path:inset(100%);overflow:hidden}
+tr{display:grid;grid-template-columns:1fr 1fr;column-gap:.55rem;text-align:left;border-bottom:1px solid var(--edge);padding:.65rem 0}
+th,td{border:0;padding:.15rem 0;overflow-wrap:anywhere}
+th,td:last-child{grid-column:1/-1}
+td:before{content:attr(data-label);display:block;font-size:.8rem;color:var(--muted);font-weight:500}
+td:last-child:before,td small{display:inline;margin-right:.4rem}
+td small{margin-left:.4rem}
+}
+@media print{body{background:#fff}.actions{display:none}.card,.results{break-inside:avoid}.lead,.lead p{background:#fff;color:#143b34}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg width="30" height="32" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 9 16 2l14 7v16l-14 7-14-7Z"/><path d="m2 9 14 7 14-7M16 16v16M9 5.5l14 7V19"/></svg>Case price check</div>
+<small>USD · Works offline</small>
+</header>
+<h1>What changed per piece?</h1>
+<p>Compare two invoices for the same item and delivery location. Use the case price shown on each invoice, before tax.</p>
+<div class="tools">
+<span id="mode">Fictional example · Edit any value to try your own.</span>
+<div class="actions"><button type="button" id="example">Load example</button><button type="button" id="clear">Clear both</button></div>
+</div>
+<div class="cards" id="cards"></div>
+<template id="card">
+<section class="card">
+<h2><span></span></h2>
+<div class="pair">
+<label>Pieces per case<input name="pieces" type="text" inputmode="numeric" autocomplete="off" required><span class="error"></span></label>
+<label>Case price ($)<input name="price" type="text" inputmode="decimal" autocomplete="off" required><span class="error"></span></label>
+</div>
+<label>Freight on this invoice<select name="basis" autocomplete="off">
+<option value="unknown">I’m not sure</option>
+<option value="extra">Charged separately</option>
+<option value="included">Included in case price</option>
+</select></label>
+<label class="freight" hidden><span></span><input name="freight" type="text" inputmode="decimal" autocomplete="off"><span class="error"></span></label>
+<p class="note"></p>
+</section>
+</template>
+<section class="results" aria-labelledby="result-title" aria-live="polite" aria-atomic="true">
+<div class="lead"><h2 id="result-title"></h2><p id="summary"></p></div>
+<div class="inside">
+<table aria-label="US dollars per piece" role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col">Per piece</th><th scope="col">Earlier</th><th scope="col">New</th><th scope="col">Change</th></tr></thead>
+<tbody id="values" role="rowgroup"></tbody>
+</table>
+<div class="question" id="duplicate" hidden><strong>Check for a second freight charge</strong><span id="warning"></span></div>
+<div class="question" id="ask" hidden><strong id="action"></strong><span id="question"></span></div>
+<p class="note">A dash means there isn’t enough information. Delivered cost here covers only the product and freight. Taxes, duties, other fees and profit are outside this check.</p>
+</div>
+</section>
+<details><summary>How the comparison works</summary>
+<p>The invoice row divides the case price by the piece count. That price may already include freight. Compare product and delivered rows to isolate the difference.</p>
+<p>For separate freight, the case price is the product cost. Add the confirmed charge per case for delivered cost. For included freight, the case price is the delivered cost. Subtract the confirmed freight portion to isolate the product cost.</p>
+<p>Use the amount allocated to one case, never the whole shipment charge. Enter 0 only when confirmed. Blank amounts stay unknown. Changes use unrounded costs and the earlier invoice as the baseline. Prices display to four decimal places per piece. Percentages display to two.</p>
+</details>
+<footer><strong>Preparing a supplier price list for import?</strong>
+The $299 SKU and UOM ERP Data Pack separates staging rows from exceptions for one supplier’s USD CSV at a time. It runs offline with Python 3.9+ and covers one business. Freight comparisons stay in this free calculator.<br>
+<a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#pack-fit" rel="noreferrer">See sample files and check whether the pack fits →</a><br>
+Hunter &amp; Co. Workflow Consulting · No uploads or saved entries.</footer>
+<noscript>Enable JavaScript locally to use the calculator.</noscript>
+</main>
+<script>
+'use strict';
+function cents(value) {
+  const s=value.trim();
+  if(!/^[0-9]{1,6}(?:\.[0-9]{1,2})?$/.test(s)) return null;
+  const [whole,frac='']=s.split('.');
+  return BigInt(whole)*100n + BigInt(frac.padEnd(2,'0'));
+}
+function invoice({pieces,price,basis,freight}) {
+  const count=/^[0-9]{1,6}$/.test(pieces.trim()) ? BigInt(pieces.trim()) : null;
+  const amount=cents(price);
+  const charge=basis==='unknown' ? null : cents(freight);
+  const errors={};
+  if(!count) errors.pieces='Use a whole number from 1 to 999,999.';
+  if(!amount) errors.price='Enter 0.01 to 999999.99 without commas.';
+  if(basis!=='unknown' && freight.trim() && charge===null)
+    errors.freight='Enter 0 to 999999.99 without commas.';
+  if(basis==='included' && charge!==null && amount && charge>=amount)
+    errors.freight='Included freight must be less than the case price.';
+  const valid=count && amount;
+  let product=null, delivered=null;
+  if(valid && basis==='extra'){
+    product=amount;
+    if(charge!==null) delivered=amount+charge;
+  }
+  if(valid && basis==='included'){
+    delivered=amount;
+    if(charge!==null && !errors.freight) product=amount-charge;
+  }
+  return {count,amount,basis,charge,errors,line:valid?amount:null,product,delivered};
+}
+// Exact integer ratios until the last displayed digit. Inputs are cents.
+function format(num,den,places,prefix,suffix,signed=false){
+  const scale=10n**BigInt(places);
+  const rounded=((num<0n?-num:num)*scale*2n+den)/(2n*den);
+  const sign=num<0n?'−':signed && num>0n?'+':'';
+  const parts=(rounded||num===0n?rounded:1n).toString().padStart(places+1,'0');
+  return sign+(num!==0n && !rounded?'<':'')+prefix+parts.slice(0,-places)+'.'+parts.slice(-places)+suffix;
+}
+function compare(a,b,key){
+  const unit=x=>x[key]===null?'—':format(x[key],100n*x.count,4,'$','');
+  const out={earlier:unit(a),later:unit(b),delta:'—',percent:'',trend:''};
+  if(a[key]===null || b[key]===null) return out;
+  const diff=b[key]*a.count-a[key]*b.count;
+  out.delta=format(diff,100n*a.count*b.count,4,'$','',true);
+  out.percent=format(diff*100n,a[key]*b.count,2,'','%',true);
+  out.trend=diff>0n?'up':diff<0n?'down':'';
+  return out;
+}
+function nextStep(pair){
+  for(const [i,x] of pair.entries()){
+    const label=i?'new':'earlier';
+    if(Object.keys(x.errors).length) return ['Check your entries','Review the highlighted fields for the '+label+' invoice.'];
+  }
+  for(const [i,x] of pair.entries()){
+    const label=i?'new':'earlier';
+    const item='the '+label+' invoice for '+x.count+' pieces per case';
+    if(x.basis==='unknown') return ['Ask the supplier','On '+item+', is freight included in the case price or billed separately, and how much freight applies to each case?'];
+    if(x.charge===null) return ['Ask the supplier','On '+item+', how much freight per case is '+(x.basis==='extra'?'charged separately':'included in the case price')+'?'];
+  }
+  return null;
+}
+</script>
+<script>
+const byId=id=>document.getElementById(id);
+const cards=['Earlier invoice','New invoice'].map((name,i)=>{
+  const card=byId('card').content.firstElementChild.cloneNode(true);
+  const heading=card.querySelector('h2');
+  heading.id='heading-'+i;
+  card.setAttribute('aria-labelledby',heading.id);
+  heading.querySelector('span').textContent='0'+(i+1);
+  heading.append(name);
+  card.setAttribute('role','group');
+  const fields={};
+  for(const field of card.querySelectorAll('input,select')){
+    fields[field.name]=field;
+    field.id=(i?'new':'old')+'-'+field.name;
+    const label=field.closest('label');
+    label.htmlFor=field.id;
+    const error=label.querySelector('.error');
+    if(error){
+      error.id=field.id+'-error';
+      field.setAttribute('aria-describedby',error.id);
+    }
+  }
+  card.querySelector('.note').id='note-'+i;
+  fields.freight.setAttribute('aria-describedby','note-'+i+' '+fields.freight.id+'-error');
+  fields.basis.setAttribute('aria-describedby','note-'+i);
+  card.addEventListener('input',event=>{
+    if(event.target===fields.basis) fields.freight.value='';
+    byId('mode').textContent=basedOnExample?'Editing the example · Clear both to start fresh.':'Updates as you type · USD per case';
+    render();
+  });
+  byId('cards').append(card);
+  return {card,fields};
+});
+const examples=[
+  {pieces:'12',price:'60.00',basis:'extra',freight:'6.00'},
+  {pieces:'10',price:'60.00',basis:'unknown',freight:''}
+];
+const blank={pieces:'',price:'',basis:'unknown',freight:''};
+let basedOnExample=true;
+function loadExample(show){
+  basedOnExample=show;
+  cards.forEach(({fields},i)=>{
+    for(const [key,val] of Object.entries(show?examples[i]:blank)) fields[key].value=val;
+  });
+  byId('mode').textContent=show?'Fictional example · Edit any value to try your own.':'Enter the price and piece count for both cases.';
+  render();
+}
+function render(){
+  const pair=cards.map(({card,fields})=>{
+    const raw=Object.fromEntries(Object.entries(fields).map(([key,field])=>[key,field.value]));
+    const x=invoice(raw);
+    const included=x.basis==='included';
+    const freight=card.querySelector('.freight');
+    freight.hidden=x.basis==='unknown';
+    freight.firstElementChild.textContent=included?'Freight portion per case ($)':'Extra freight per case ($)';
+    card.querySelector('.note').textContent=freight.hidden?'Only the invoice price per piece can be compared until you confirm freight.':
+      included?'Leave blank if the freight portion is unknown. The case price already includes delivery.':
+      'Use the freight allocated to one case. Leave blank if unknown. Enter 0 only if confirmed.';
+    for(const [key,field]of Object.entries(fields)){
+      if(key==='basis') continue;
+      const msg=raw[key].trim().length?x.errors[key]||'':'';
+      field.setAttribute('aria-invalid',String(Boolean(msg)));
+      byId(field.id+'-error').textContent=msg;
+    }
+    return x;
+  });
+  const [a,b]=pair;
+  const title=byId('result-title'),summary=byId('summary');
+  const line=compare(a,b,'line');
+  const changed=a.count!==b.count;
+  const flat=a.amount===b.amount;
+  if(a.line===null || b.line===null){
+    title.textContent='Compare two cases';
+    summary.textContent='Enter both piece counts and case prices to see the change.';
+  }else{
+    const pack=changed?a.count+' → '+b.count+' pieces per case':a.count+' pieces per case on both invoices';
+    title.textContent=(flat?'Same case price':'Case price changed')+' · '+pack;
+    summary.textContent=line.trend?'Invoice price per piece '+(line.trend==='up'?'rose ':'fell ')+line.percent.slice(1)+'. Check whether both prices cover the same freight.':'The invoice price per piece stayed the same. Freight can still change the delivered cost.';
+  }
+  const body=byId('values');
+  body.replaceChildren();
+  for(const [key,label]of [['line','Invoice price'],['product','Product only'],['delivered','Delivered']]){
+    const value=compare(a,b,key);
+    const row=document.createElement('tr');
+    row.setAttribute('role','row');
+    row.id='row-'+key;
+    const th=document.createElement('th');
+    th.scope='row';
+    th.textContent=label;
+    row.append(th);
+    for(const [label,amount]of [['Earlier',value.earlier],['New',value.later],['Change',value.delta]]){
+      const td=document.createElement('td');
+      td.dataset.label=label;
+      td.textContent=amount;
+      row.append(td);
+    }
+    if(value.percent){
+      const cell=row.lastElementChild;
+      cell.className=value.trend;
+      const percent=document.createElement('small');
+      percent.textContent=value.percent;
+      cell.append(' ',percent);
+    }
+    body.append(row);
+  }
+  const changedTerms=a.basis==='extra' && b.basis==='included' && a.line!==null && b.line!==null;
+  byId('duplicate').hidden=!changedTerms;
+  byId('warning').textContent=changedTerms?
+    'The new price includes freight. Check whether your system still adds the old charge.'+
+    (a.charge && !a.errors.freight ? ' Adding the old per-case charge to the new price would overstate the cost by '+
+      format(a.charge,100n*b.count,4,'$','')+' per piece.' : ''):'';
+  let step=nextStep(pair);
+  const incomplete=pair.some(x=>!x.count || !x.amount);
+  if(incomplete){
+    const missing=cards.findIndex(({fields})=>!fields.pieces.value.trim() || !fields.price.value.trim());
+    const problem=cards.some(({card})=>card.querySelector('[aria-invalid=true]'));
+    if(!problem && missing!==-1){
+      const which=missing===0?'earlier':'new';
+      const key=cards[missing].fields.pieces.value.trim()?'price':'pieces';
+      step=['Check the invoice',key==='pieces'?'How many pieces were in one case on the '+which+' invoice?':'What was the price for one case on the '+which+' invoice before tax?'];
+    }
+  }
+  const empty=cards.every(({fields})=>!fields.pieces.value && !fields.price.value && !fields.freight.value);
+  byId('ask').hidden=!step || empty;
+  byId('action').textContent=step?.[0]||'';
+  byId('question').textContent=step?.[1]||'';
+}
+byId('example').addEventListener('click',()=>loadExample(true));
+byId('clear').addEventListener('click',()=>{loadExample(false);cards[0].fields.pieces.focus()});
+loadExample(true);
+</script>
+</body>
+</html>

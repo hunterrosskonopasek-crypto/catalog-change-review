@@ -1,5 +1,7 @@
 # Shopify pack-size check
 
+[Check for cumulative supplier price increases](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/price-drift/). Paste three sets of pack counts and prices. See what changed per piece and which items add the most cost at your planned volume. A fictional example and an offline copy are included.
+
 [Compare case sizes and freight](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/case-freight/). Check two quotes for the same item, see cost per piece and isolate shipping before updating your purchase price. The figures stay in your browser.
 
 [Match flagged prices to paid Shopify order lines](https://hunterrosskonopasek-crypto.github.io/catalog-change-review/pack-orders.html). Compare products and orders on your device. The example covers multiple lines, a different price on the same SKU, a promotion and a refund. Run the tests with `node --test test/pack-orders.test.js`.

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; connect-src 'none'">
+<title>Supplier price increase calculator | Compare three price lists by piece</title>
+<meta name="description" content="Find small supplier increases that add up. Check three sets of pack sizes and prices, see the dollar change at planned volume, and print the items to review. Free, runs offline.">
+<link rel="canonical" href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/price-drift/">
+<style>
+:root{color-scheme:light;--paper:#f4f4ee;--green:#123c34;--mint:#dbf2e7;--leaf:#15644c;--edge:#cdd9d3;--muted:#47665f;--rust:#913b18}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--green);font:16px/1.5 system-ui,sans-serif}
+main{max-width:71rem;padding:1.25rem clamp(.9rem,3vw,2rem) 3rem;margin:auto}header,.bar,.buttons{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+header{border-bottom:1px solid var(--edge);padding-bottom:1rem;font-size:.9rem}
+.brand{display:flex;align-items:center;gap:.5rem;font-weight:750;letter-spacing:.07em;text-transform:uppercase;font-size:.8rem}
+svg{color:var(--leaf)}h1{font:normal clamp(2.2rem,5vw,3.65rem)/1.03 Georgia,serif;letter-spacing:-.035em;max-width:19ch;margin:1.6rem 0 .85rem}
+h2{font-size:1.22rem;letter-spacing:-.02em;line-height:1.25;margin:.25rem 0 .5rem}p{max-width:78ch;margin:.45rem 0 .9rem}
+a{color:var(--leaf);font-weight:660;text-underline-offset:3px}small,.note{font-size:.88rem;color:var(--muted)}
+button,input,select,textarea{min-width:0;max-width:100%;font:inherit;border:1px solid #88a59b;background:white;color:var(--green);padding:.62rem .82rem;border-radius:.47rem}
+button,select,summary{cursor:pointer}button{font-weight:640}.primary{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+button:hover{box-shadow:0 0 0 2px #619779}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #c07514;outline-offset:3px}
+.buttons{justify-content:flex-start;gap:.5rem}.tag{color:var(--rust);background:#fff0d7;padding:.25rem .57rem;border-radius:.4rem;font-size:.82rem;font-weight:700}
+.results,.panel{background:white;border:1px solid var(--edge);border-radius:1rem;margin-top:1.25rem;overflow:hidden}
+.panel{padding:clamp(.85rem,2.4vw,1.5rem)}.panel>p:last-child{margin-bottom:0}
+.lead{background:var(--green);color:white;padding:1.2rem 1.4rem;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:1rem}
+.lead p{margin:.35rem 0 0;color:#d4e7df;max-width:54ch}.lead h2{font-size:clamp(1.15rem,2.4vw,1.56rem);margin:0}
+.figure{border-left:1px solid #67877c;padding-left:1.4rem}.figure small{color:#dbf6ed}
+#total{font-size:clamp(1.65rem,3.5vw,2.3rem);font-weight:680;line-height:1.14;letter-spacing:-.03em;overflow-wrap:anywhere}
+#total.long{font-size:1.25rem}.inner{padding:1.15rem 1.35rem}.inputbar{margin-top:1.15rem}
+table{width:100%;border-collapse:collapse;margin-top:.5rem}td,th{text-align:right;padding:.8rem .5rem;border-bottom:1px solid var(--edge);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+thead th{font-size:.82rem;color:var(--muted);font-weight:600}th:first-child,td:last-child,th:last-child{text-align:left}
+td:last-child,th:last-child{padding-left:1.3rem}tbody th{max-width:12rem}th small,td small{display:block;font-weight:400;font-size:.8rem}
+.pos{color:var(--rust)}.neg{color:var(--leaf)}.notice{background:#fff5df;color:#653314}
+label{font-weight:650}input{width:5.1rem;text-align:center}textarea{width:100%;display:block;font:15px/1.65 ui-monospace,monospace;white-space:pre;overflow:auto;resize:vertical;margin:.75rem 0;tab-size:10}
+.help{background:#edf4ef;border-radius:.65rem;padding:.75rem 1rem;margin:.75rem 0;color:#214d41}
+summary{font-weight:660;margin:.75rem 0}#error{color:#872c0a;font-weight:650}footer{padding:1rem 0}footer a{display:inline-block;padding:.5rem 0}
+#page{margin:.65rem 0}.secondary{font-size:.92rem}.calc{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media(max-width:850px){.lead{grid-template-columns:1fr}.figure{padding-left:0;border-left:none;border-top:1px solid #67877c;padding-top:1rem}
+table,tbody,tr,td,th{display:block}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+tr{padding:10px 6px;border-bottom:1px solid var(--edge)}td,th,td:last-child{padding:.15rem .35rem;border:0}tbody th{max-width:none;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+td{display:flex;flex-wrap:wrap;gap:.25rem .5rem;justify-content:space-between}td::before{content:attr(data-title);font-size:.86rem;color:var(--muted)}
+td:last-child{padding-top:.35rem}.inner,.lead{padding:1rem}.bar{gap:.6rem}input{padding:.5rem}.inputbar button{font-size:.94rem}}
+@media print{body{background:white;font-size:10pt}header,.buttons,#entry,footer,.secondary,.inputbar,#filter,.filters,details{display:none}h1{font-size:22pt}
+main,.inner{padding:0}.lead,.lead p,.figure small{color:black;background:white}tr,.lead{break-inside:avoid}.results{border:0;overflow:visible}}
+</style>
+</head><body><main>
+<header><div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 28h28M4 23v-6h6v6m3 0V12h6v11m3 0V6h6v17M3 12l11-6 5 1 8-5"/></svg>Hunter &amp; Co. &nbsp; / &nbsp; Purchasing</div><span>USD · Runs in your browser</span></header>
+<h1>Which price increases slipped through?</h1>
+<p>Two small increases can slip past a 3% alert. Compare the cost per piece when you set your selling price with the last two supplier quotes, even if the pack size changed.</p>
+<div class="bar inputbar"><span id="mode" class="tag">Fictional example</span><div class="buttons"><button id="start" class="primary">Check my prices</button><button id="example">Load example</button><button id="clear">Clear</button></div></div>
+<section id="entry" class="panel" hidden>
+<h2>Paste eight columns from your spreadsheet</h2>
+<p>Use one row per item and selling unit. Use comparable pack costs in USD, with freight treated the same way in all three periods. Leave out the header, currency signs and commas.</p>
+<div class="help"><strong>1</strong> Item code &nbsp;·&nbsp; <strong>2–3</strong> Original pieces per pack and pack cost &nbsp;·&nbsp; <strong>4–5</strong> Previous pieces and cost &nbsp;·&nbsp; <strong>6–7</strong> Latest pieces and cost &nbsp;·&nbsp; <strong>8</strong> Planned pieces for the same period</div>
+<label for="rows">Item, then seven numbers</label>
+<textarea id="rows" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5" wrap="off" placeholder="Paste tab-separated rows here" aria-describedby="privacy"></textarea>
+<p class="note" id="privacy">Up to 3,000 rows. Your entries stay on this page. No upload or account. Use item codes only. Keep personal and confidential details out of the check.</p>
+<div class="buttons"><button id="run" class="primary">Compare all rows</button><button id="sample">Download sample TSV</button></div>
+</section>
+<div class="bar inputbar"><label for="limit">Flag increases of at least <input id="limit" type="text" value="3" maxlength="6" autocomplete="off" inputmode="decimal"> %</label>
+<button id="edit" aria-controls="entry" class="secondary">Show input rows</button></div>
+<p id="error" role="alert"></p>
+<section class="results" id="result" hidden>
+<div class="lead" role="status">
+<div><h2 id="headline"></h2><p id="explain"></p></div>
+<div class="figure"><div id="total"></div><small id="total-label"></small></div></div>
+<div class="inner">
+<div class="bar filters"><label for="filter">Review <select id="filter"><option value="all">All rows</option><option value="hidden">Missed increases</option><option value="pack">Pack changes</option><option value="flag">Above or at threshold</option></select></label><button class="secondary" id="print">Print this view</button></div>
+<table aria-label="Supplier cost comparison"><thead><tr><th scope="col">Item</th><th scope="col">First change</th><th scope="col">Latest change</th><th scope="col">Since pricing</th><th scope="col">Volume impact</th><th scope="col">What to check</th></tr></thead><tbody id="list"></tbody></table>
+<div class="bar" id="page"><span id="count" class="note"></span><div class="buttons"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+<p class="note">The headline covers all rows. The table ranks missed increases first, then dollar impact. A pack change always deserves a separate check.</p>
+<details><summary>How to read the numbers</summary><p>Each percentage compares the cost per piece. An increase is missed when neither step reaches your threshold but the full increase from the original price does. The check uses exact ratios before rounding.</p><p>Volume impact is the latest cost per piece minus the original cost per piece, times planned pieces. The headline adds only the increases missed by both alerts. It sums cent-rounded rows. These are estimates at constant volume. Whole-case ordering, sales mix, taxes and supplier discounts can change what you pay.</p><p>Changed shipping terms? <a href="https://hunterrosskonopasek-crypto.github.io/catalog-change-review/case-freight/">Separate freight from the case price first.</a></p></details>
+</div></section>
+<section class="panel"><h2>Preparing your next ERP import?</h2>
+<p>The free check above compares three prices. The $299 SKU and UOM ERP Data Pack checks a single supplier’s USD CSV for missing pack counts and other exceptions. It produces separate staging and exception files for your team to review. One business, offline Python 3.9+.</p>
+<a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack#pack-fit" rel="noreferrer">Check compatibility and see sample files →</a></section>
+<footer class="bar"><small>Hunter &amp; Co. Workflow Consulting</small><a href="index.html" download="supplier-price-check.html" id="save">Save the tool for offline use</a></footer>
+<noscript>Enable JavaScript to run the comparison.</noscript>
+</main>
+<script id="engine">
+'use strict';
+function amount(s, threshold=false) {
+  if(!/^\d{1,6}(\.\d{1,2})?$/.test(s)) return null;
+  const [d,f='']=s.split('.');
+  const n=100n*BigInt(d)+BigInt(f.padEnd(2,'0'));
+  return (n>0n && (!threshold || n<=10000n)) ? n : null;
+}
+function roundRatio(n,d) {
+  return (n<0n?-1n:1n)*((2n*(n<0n?-n:n)+d)/(2n*d));
+}
+function evaluateRows(text,thresholdString){
+  if(typeof thresholdString!=='string')throw Error('Enter an alert percentage.');
+  const limit=amount(thresholdString.trim(),true);
+  if(!limit)throw Error('Use a percentage from 0.01 to 100 with up to two decimal places.');
+  if(typeof text!=='string'||!text.trim())throw Error('Paste the eight columns below, or load the example.');
+  if(text.length>750000)throw Error('Use a smaller selection, up to 750,000 characters.');
+  const lines=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n');
+  if(lines.length>3000)throw Error('Check up to 3,000 rows at once.');
+  const seen=new Map();
+  return lines.map((line,i)=>{
+    const row=i+1,fail=reason=>{throw Error('Row '+row+' · '+reason)};
+    const fields=line.split('\t').map(x=>x.trim());
+    if(fields.length!==8)fail('Copy exactly eight columns, without a heading or blank rows.');
+    const sku=fields[0];
+    if(!sku||sku.length>80||/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069"]/.test(sku))fail('Use a plain item code up to 80 characters, without double quotes or control characters.');
+    if(seen.has(sku))fail('Same item code as row '+seen.get(sku)+'. Give each selling unit a distinct code.');
+    seen.set(sku,row);
+    const quantity=j=>{
+      const s=fields[j];
+      if(!/^[0-9]{1,6}$/.test(s)||BigInt(s)<1n)fail('Column '+(j+1)+' needs a whole piece count from 1 to 999999.');
+      return BigInt(s);
+    };
+    const cost=j=>{
+      const n=amount(fields[j]);
+      if(!n)fail('Column '+(j+1)+' needs a positive USD pack cost up to 999999.99. Omit currency signs and commas.');
+      return n;
+    };
+    const q=[quantity(1),quantity(3),quantity(5)],p=[cost(2),cost(4),cost(6)],units=quantity(7);
+    const diff=(a,b)=>p[b]*q[a]-p[a]*q[b];
+    const above=(a,b)=>diff(a,b)*10000n>=p[a]*q[b]*limit;
+    const percent=(a,b)=>[diff(a,b)*10000n,p[a]*q[b]];
+    const flag=above(0,2),hidden=flag&&!above(0,1)&&!above(1,2);
+    const cents=roundRatio(diff(0,2)*units,q[0]*q[2]);
+    return {sku,flag,hidden,changedPack:q[0]!==q[1]||q[1]!==q[2],cents,row,units,q,p,
+      steps:[percent(0,1),percent(1,2),percent(0,2)],latest:above(1,2),sign:Math.sign(Number(diff(0,2)))};
+  });
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const sample=['00017\t12\t120.00\t12\t122.40\t12\t124.80\t600','B-44\t12\t36.00\t10\t30.00\t10\t31.50\t400','A-16\t20\t80\t20\t79\t20\t78\t120','R-03\t4\t20\t4\t20\t4\t20\t240'].join('\n');
+const size=30;
+let data=[],start=0,example=true;
+function fmt(n,mark=''){
+  const a=n<0n?-n:n;
+  return (n<0n?'−':'')+mark+(a/100n).toLocaleString('en-US')+'.'+String(a%100n).padStart(2,'0');
+}
+function pct([n,d]){
+  const r=roundRatio(n,d);
+  if(!r&&n)return n<0n?'−<0.01%':'+<0.01%';
+  return (n>0n?'+':'')+fmt(r)+'%';
+}
+function draw(printing=false){
+  const key=el('filter').value,shown=data.filter(r=>key==='all'||(key==='pack'?r.changedPack:r[key]));
+  const tbody=el('list');tbody.replaceChildren();
+  for(const r of (printing?shown:shown.slice(start,start+size))){
+    const tr=tbody.insertRow();
+    const head=document.createElement('th');head.scope='row';head.textContent=r.sku;tr.append(head);
+    const note=(cell,t)=>{const low=document.createElement('small');low.textContent=t;cell.append(low)};
+    note(head,'Row '+r.row+' · '+r.units.toLocaleString('en-US')+' pcs');
+    const cell=(text,title)=>{const e=tr.insertCell();e.dataset.title=title;e.textContent=text;return e};
+    r.steps.forEach((step,i)=>{
+      const e=cell(pct(step),['First change','Latest change','Since pricing'][i]);
+      if(i===2){
+        if(r.flag)e.className='pos';
+        const cost=j=>{const v=roundRatio(r.p[j]*100n,r.q[j]);return v?'$'+(v/10000n)+'.'+String(v%10000n).padStart(4,'0'):'<$0.0001'};
+        note(e,cost(0)+' → '+cost(2)+' / pc');
+      }
+    });
+    const impact=cell((r.cents>0n?'+':'')+fmt(r.cents,'$'),'Volume impact');
+    if(r.cents)impact.className=r.cents>0n?'pos':'neg';
+    const reason=r.hidden?'Missed increase':r.latest?'Latest alert':r.flag?'Met threshold':r.changedPack?'Pack changed':'Below threshold';
+    const why=cell(reason,'What to check');
+    if(r.hidden)tr.className='notice';
+    if(r.changedPack)note(why,'Pack '+r.q.join(' → '));
+  }
+  el('count').textContent=shown.length?(printing?'All '+shown.length+' rows · '+el('filter').selectedOptions[0].textContent:(start+1)+'–'+Math.min(start+size,shown.length)+' of '+shown.length+' rows'):'No rows match this view.';
+  el('prev').hidden=start===0;el('next').hidden=start+size>=shown.length;el('print').disabled=!shown.length;
+}
+function invalidate(){
+  data=[];start=0;el('filter').value='all';el('result').hidden=true;
+  el('list').replaceChildren();el('error').textContent='';
+  for(const id of ['total','total-label','count','explain','headline'])el(id).textContent='';
+}
+function run(){
+  invalidate();
+  try{data=evaluateRows(el('rows').value,el('limit').value)}
+  catch(err){el('error').textContent=err.message;return}
+  data.sort((a,b)=>Number(b.hidden)-Number(a.hidden)||(a.cents>b.cents?-1:a.cents<b.cents?1:a.row-b.row));
+  const missed=data.filter(r=>r.hidden);
+  const total=missed.reduce((a,r)=>a+r.cents,0n);
+  el('headline').textContent=missed.length===0?'No cumulative increases missed':missed.length===1?'1 increase missed by both alerts':missed.length+' increases missed by both alerts';
+  const top=missed[0];
+  el('explain').textContent=top?'Row '+top.row+' changed by '+pct(top.steps[0])+' and then '+pct(top.steps[1])+'. That’s '+pct(top.steps[2])+' per piece since pricing.':'Checked '+data.length+' rows. Review individual alerts and changes in pack size below.';
+  el('total').textContent=fmt(total,'$');el('total').classList.toggle('long',el('total').textContent.length>13);
+  el('total-label').textContent='Extra cost on missed increases at planned volume';
+  el('result').hidden=false;draw();
+}
+function show(on){
+  el('entry').hidden=!on;el('edit').textContent=on?'Hide input rows':'Show input rows';
+  el('edit').setAttribute('aria-expanded',String(on));
+}
+function reset(useSample){
+  example=useSample;el('mode').textContent=example?'Fictional example':'Your rows · local only';
+  el('rows').value=example?sample:'';el('limit').value='3';show(!example);invalidate();if(example)run();
+}
+el('edit').onclick=()=>show(el('entry').hidden);
+el('start').onclick=()=>{if(example)reset(false);show(true);el('rows').focus()};
+el('clear').onclick=()=>{reset(false);el('rows').focus()};
+el('example').onclick=()=>reset(true);
+el('rows').oninput=()=>{example=false;invalidate();el('mode').textContent='Edited rows · local only'};
+el('run').onclick=run;el('limit').oninput=run;
+el('filter').onchange=()=>{start=0;draw()};
+el('prev').onclick=()=>{start=Math.max(0,start-size);draw()};
+el('next').onclick=()=>{start+=size;draw()};
+el('print').onclick=()=>window.print();
+window.addEventListener('beforeprint',()=>draw(true));window.addEventListener('afterprint',()=>draw());
+el('sample').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([sample+'\n'],{type:'text/tab-separated-values'}));
+  a.download='example-three-quotes.tsv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+el('save').hidden=location.protocol==='file:';
+window.addEventListener('pagehide',()=>reset(false));
+window.addEventListener('pageshow',e=>{if(e.persisted)reset(false)});
+reset(true);
+</script></body></html>

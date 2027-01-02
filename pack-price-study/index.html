@@ -227,6 +227,23 @@ details[open]>summary{margin-bottom:.625rem}
   .chart .halo{stroke:Canvas}
   .btn,.illus-tag{forced-color-adjust:none;background:CanvasText;color:Canvas}
 }
+/* Industrial breakdown of the published category data. */
+.study-jump{display:inline-block;font:600 .93rem/1.4 var(--font-ui);margin:.95rem 0 0;padding:.3rem 0}
+#industrial,#category-table{scroll-margin-top:1rem}
+#industrial{background:var(--surface);border:1px solid var(--rule);border-top:4px solid var(--accent);margin-top:2.2rem;padding:clamp(1rem,4vw,1.7rem);break-inside:avoid}
+#industrial h2{border:0;padding:0;margin:.25rem 0 .8rem;font-size:clamp(1.5rem,5vw,1.85rem)}
+#industrial .fig-no{color:var(--accent);font-weight:600}
+.i-bars{display:grid;row-gap:.6rem;list-style:none;margin:1rem 0 1.25rem;padding:0;font:500 .92rem/1.35 var(--font-ui)}
+.i-bars li{display:grid;grid-template-columns:4rem minmax(0,1fr) minmax(5rem,42%);align-items:center;gap:.8rem}
+.i-bars b{font:700 1.5rem/1 var(--font-display);text-align:right}
+.i-bars i{height:.72rem;background:var(--series-track);display:block}
+.i-bars i::after{content:"";display:block;height:100%;background:var(--series);width:var(--portion)}
+.i-bars li:last-child i::after{background:var(--accent)}
+#industrial .i-sources{display:flex;gap:.45rem 1.25rem;flex-wrap:wrap;margin-bottom:0;font:600 .91rem/1.45 var(--font-ui)}
+.i-offer{border-left:3px solid var(--rule);padding:0 0 0 1rem;margin:1.3rem 0 2rem;font:400 .95rem/1.5 var(--font-ui)}
+.i-offer strong{display:block;margin-bottom:.25rem}
+@media(max-width:37rem){.i-bars li{grid-template-columns:3.8rem 1fr;gap:.35rem .8rem}.i-bars i{grid-column:2;height:.45rem}.i-bars b{font-size:1.25rem}}
+@media print{.i-bars i{print-color-adjust:exact}.study-jump{display:none}}
 </style>
 </head>
 <body>
@@ -245,6 +262,7 @@ details[open]>summary{margin-bottom:.625rem}
 <div><dt>Source</dt><dd>Pages of a public directory of Shopify stores that list stores with a US location.</dd></div>
 <div><dt>Categories</dt><dd>Industrial, office, health and wellness, pets, baby and kids, hobbies and crafts, as HWC's list files name them.</dd></div>
 </dl>
+<a class="study-jump" href="#industrial">Jump to the industrial store findings ↓</a>
 </header>
 
 <main id="main">
@@ -257,6 +275,25 @@ details[open]>summary{margin-bottom:.625rem}
 <li><span class="t-val">$80.23</span><span class="t-lab">median gap among those 185 pairs</span><span class="t-sub">A difference between two listed prices. The feed holds prices, not sales.</span></li>
 </ul>
 </section>
+
+<section id="industrial" aria-labelledby="industrial-heading">
+<p class="fig-no">Industrial stores · December 22, 2026</p>
+<h2 id="industrial-heading">Where did the $25 pack gaps show up?</h2>
+<p>HWC read product feeds from 1,144 stores in the directory’s industrial category. At 296 stores, the scanner could compare different pack sizes of the same product. The scanner flagged 34 of those stores for listed price gaps of at least $25 for the same quantity. This count excludes sale prices and requires whole multiples.</p>
+<ul class="i-bars" aria-label="Industrial stores at each step">
+<li><b>1,144</b><span>Stores with readable feeds</span><i aria-hidden="true" style="--portion:100%"></i></li>
+<li><b>296</b><span>Stores with comparable packs</span><i aria-hidden="true" style="--portion:25.874126%"></i></li>
+<li><b>34</b><span>Stores with a gap of $25 or more</span><i aria-hidden="true" style="--portion:2.972028%"></i></li>
+</ul>
+<p>The 34 are part of the 56 stores flagged across all six categories. Claude, an AI model, reviewed 27 of the 56. The review kept 22 and set five aside.</p>
+<p class="small">The directory sample was nonrandom. It cannot establish rates for individual trades. A difference in listed prices alone does not establish a pricing error or a merchant loss.</p>
+<div class="i-sources"><a href="#category-table">Compare all six categories</a><a href="category-counts.csv" download>Download counts (CSV)</a><a href="pack-price-checklist.pdf">Check a price by hand (PDF)</a></div>
+</section>
+<aside class="i-offer" aria-label="Optional HWC product">
+<strong>Preparing a supplier price list for an ERP?</strong>
+HWC’s SKU and UOM ERP Data Pack keeps case and single prices separate and flags missing pack counts. It runs offline with Python 3.9+ on one supplier’s USD file at a time. You map and import the output. Edition 1 costs $299 USD once for one business.
+<a href="https://hunterworkflowconsulting.com/sku-uom-erp-data-pack?utm_source=pack-check&amp;utm_medium=study&amp;utm_campaign=pack_research#prepare-file">See the input columns and sample output</a>
+</aside>
 
 <section class="sec" id="downloads" aria-labelledby="use-the-data">
 <h2 id="use-the-data">What to check on your own price list</h2>
@@ -499,7 +536,7 @@ details[open]>summary{margin-bottom:.625rem}
 <h3>Where the stores came from</h3>
 <p>HWC's scanner was run on 3,347 online stores, each in a single pass: 1,489 on 22 December 2026 (12:48 to 13:06 UTC) and 1,858 on 25 December 2026 (02:04 to 02:11 UTC, the evening of 24 December in US Central time). The stores are domains taken from pages of a public directory of Shopify stores that list stores with a US location, in six categories that HWC's list files name industrial, office, health and wellness, pets, baby and kids, and hobbies and crafts.</p>
 <p>The stores are not a random sample and not every store of a category. The lists hold the directory pages HWC pulled: 1,194, 295, 1,198, 620, 20 and 20 stores. The 22 December stores are the industrial and office lists; the 25 December stores are the other four. The listing for 25 December stopped on the directory's rate limit (HTTP 429) in 9 of 10 categories. A store here is a domain. That each store is in the United States and runs on Shopify rests on the directory's listing and on the feed address that answered.</p>
-<div class="scroll">
+<div id="category-table" class="scroll">
 <table>
 <caption>Stores by directory list</caption>
 <thead>
